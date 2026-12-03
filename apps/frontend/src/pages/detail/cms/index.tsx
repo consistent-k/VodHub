@@ -6,9 +6,11 @@ import { useStyles } from './styles';
 
 import MediaInfo from '@/components/detail/MediaInfo';
 import PlayerWithEpisodes from '@/components/detail/PlayerWithEpisodes';
+import FavoriteButton from '@/components/FavoriteButton';
 import Loading from '@/components/Loading';
 import { detailApi } from '@/services';
 import type { DetailData } from '@/types';
+import { getHistoryId } from '@/utils/history';
 
 const CmsDetailPage: React.FC = () => {
     const { vodId } = useParams<{ vodId: string }>();
@@ -63,7 +65,8 @@ const CmsDetailPage: React.FC = () => {
     return (
         <div className={styles.page}>
             <div className={styles.content}>
-                <PlayerWithEpisodes detail={detail} site={site} />
+                <FavoriteButton target={{ id: getHistoryId(site, String(detail.vod_id)), title: detail.vod_name, posterUrl: detail.vod_pic, site, vodId: String(detail.vod_id) }} />
+                <PlayerWithEpisodes key={`${site}-${detail.vod_id}`} detail={detail} site={site} />
 
                 <div className={styles.tabs}>
                     <MediaInfo detail={detail} />

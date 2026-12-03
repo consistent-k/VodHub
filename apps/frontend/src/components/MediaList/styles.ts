@@ -1,6 +1,16 @@
 import { createStyles } from 'antd-style';
 
 export const useStyles = createStyles(({ css, token }) => ({
+    posterFallback: css`
+        position: absolute;
+        inset: 0;
+        height: 100%;
+        width: 100%;
+        display: grid;
+        place-items: center;
+        color: var(--color-text-tertiary);
+        background: var(--color-bg-elevated);
+    `,
     list: css`
         width: 100%;
     `,
@@ -11,6 +21,7 @@ export const useStyles = createStyles(({ css, token }) => ({
         margin-bottom: 16px;
     `,
     listTitle: css`
+        margin: 0;
         font-size: 20px;
         font-weight: 600;
         color: ${token.colorText};
@@ -19,15 +30,11 @@ export const useStyles = createStyles(({ css, token }) => ({
         display: inline-flex;
         align-items: center;
         gap: 10px;
-        &::before {
-            content: '';
-            width: 3px;
-            height: 20px;
-            background: ${token.colorPrimary};
-            border-radius: 2px;
-        }
     `,
     listMore: css`
+        border: 0;
+        background: transparent;
+        padding: 0;
         font-size: 14px;
         font-weight: 500;
         color: ${token.colorTextTertiary};
@@ -43,6 +50,28 @@ export const useStyles = createStyles(({ css, token }) => ({
         display: flex;
         flex-direction: column;
         cursor: pointer;
+        &:focus-visible > div:first-child {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-card);
+        }
+        &:focus-visible img {
+            transform: scale(1.025);
+        }
+        &:focus-visible .card-play {
+            opacity: 1;
+        }
+        @media (hover: hover) {
+            &:hover > div:first-child {
+                transform: translateY(-2px);
+                box-shadow: var(--shadow-card);
+            }
+            &:hover img {
+                transform: scale(1.025);
+            }
+            &:hover .card-play {
+                opacity: 1;
+            }
+        }
     `,
     cardCover: css`
         position: relative;
@@ -52,17 +81,13 @@ export const useStyles = createStyles(({ css, token }) => ({
         border-radius: 12px;
         background-color: ${token.colorBgContainer};
         box-shadow: var(--shadow-border-light);
-        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        &:hover {
-            transform: translateY(-4px);
-            box-shadow: var(--shadow-card);
-        }
-        &:hover img {
-            transform: scale(1.08);
-        }
-        &:hover .card-play {
-            opacity: 1;
-        }
+        transition:
+            transform var(--motion-duration) var(--motion-ease),
+            opacity var(--motion-duration) var(--motion-ease),
+            background-color var(--motion-fast) var(--motion-ease),
+            color var(--motion-fast) var(--motion-ease),
+            border-color var(--motion-fast) var(--motion-ease),
+            box-shadow var(--motion-fast) var(--motion-ease);
     `,
     cardPic: css`
         position: absolute !important;
@@ -74,7 +99,7 @@ export const useStyles = createStyles(({ css, token }) => ({
         align-items: center;
         justify-content: center;
         img {
-            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            transition: transform var(--motion-duration) var(--motion-ease);
         }
     `,
     cardBadge: css`
@@ -93,6 +118,7 @@ export const useStyles = createStyles(({ css, token }) => ({
         border: 1px solid var(--color-overlay-border);
     `,
     cardPlay: css`
+        z-index: 2;
         position: absolute;
         top: 50%;
         left: 50%;
@@ -105,7 +131,7 @@ export const useStyles = createStyles(({ css, token }) => ({
         align-items: center;
         justify-content: center;
         opacity: 0;
-        transition: opacity 0.3s;
+        transition: opacity var(--motion-duration) var(--motion-ease);
         backdrop-filter: blur(8px);
         box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
         svg {
@@ -118,15 +144,15 @@ export const useStyles = createStyles(({ css, token }) => ({
     `,
     cardTitle: css`
         text-align: left;
-        font-size: 13px;
-        font-weight: 500;
+        font-size: 14px;
+        font-weight: 600;
         display: block;
         text-overflow: ellipsis;
         overflow: hidden;
         white-space: nowrap;
         color: ${token.colorTextSecondary};
         line-height: 1.4;
-        transition: color 0.2s;
+        transition: color var(--motion-duration) var(--motion-ease);
         &:hover {
             color: ${token.colorText};
         }

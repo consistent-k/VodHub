@@ -1,6 +1,6 @@
-import { AppstoreOutlined, SettingOutlined, VideoCameraOutlined } from '@ant-design/icons';
+import { AppstoreOutlined, MenuOutlined, VideoCameraOutlined } from '@ant-design/icons';
 import { Button, Flex, Layout, Tooltip } from 'antd';
-import { useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 
 import { useStyles } from './styles';
 
@@ -11,74 +11,62 @@ import useAppConfigStore from '@/store/useAppConfigStore';
 import useSettingStore from '@/store/useSettingStore';
 import { useVodSitesStore } from '@/store/useVodSitesStore';
 
-const { Header } = Layout;
-
-const SiteHeader = () => {
-    const navigate = useNavigate();
+interface SiteHeaderProps {
+    onToggleNavigation: () => void;
+    mobileNavigationOpen: boolean;
+}
+export default function SiteHeader({ onToggleNavigation, mobileNavigationOpen }: SiteHeaderProps) {
     const { styles } = useStyles();
-
+    const navigate = useNavigate();
+    const { pathname } = useLocation();
     const { site_name, current_site } = useSettingStore();
-    const { tmdb_enabled } = useAppConfigStore();
-
+    const tmdb = useAppConfigStore((state) => state.tmdb_enabled);
     const { sites } = useVodSitesStore();
-
     const isTmdbView = useIsTmdbView();
-
+    const searchPage = pathname === '/search';
     return (
-        <Header className={styles.header}>
-            <Flex gap={20} align="center">
-                <Flex
-                    className={styles.logo}
-                    onClick={() => {
-                        navigate('/home');
-                    }}
-                    align="center"
-                    gap={10}
-                >
-                    <div className={styles.logoIcon}>
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M9 8L15 12L9 16V8Z" fill="currentColor" />
-                        </svg>
-                    </div>
+        <Layout.Header className={styles.header}>
+            <Flex gap={12} align="center" className={styles.brand}>
+                <Button
+                    className={styles.menuMobile}
+                    type="text"
+                    icon={<MenuOutlined />}
+                    aria-label="打开导航"
+                    aria-expanded={mobileNavigationOpen}
+                    aria-controls="mobile-navigation"
+                    onClick={onToggleNavigation}
+                />
+                <Link className={styles.logo} to={tmdb ? '/home' : '/cms'} aria-label="返回发现页">
+                    <span className={styles.logoIcon}>
+                        <VideoCameraOutlined />
+                    </span>
                     <span className={styles.title}>{site_name || 'VodNext'}</span>
-                </Flex>
-                {!isTmdbView && (
+                </Link>
+            </Flex>
+            <Flex gap={12} align="center" className={styles.actions}>
+                {!isTmdbView && pathname.startsWith('/cms') && (
                     <VodSites
                         options={sites}
                         value={current_site}
                         onChange={(value) => {
                             const source = sites?.find((s) => s.value === value);
-                            const name = (source?.label as string) || site_name;
-                            navigate(`/cms?id=${encodeURIComponent(value)}&name=${encodeURIComponent(name)}`);
+                            navigate(`/cms?id=${encodeURIComponent(value)}&name=${encodeURIComponent(String(source?.label || ''))}`);
                         }}
                     />
                 )}
-            </Flex>
-            <Flex gap={8} align="center">
-                {tmdb_enabled && (
-                    <Tooltip title={isTmdbView ? '切换到 CMS' : '切换到 TMDB'}>
+                {tmdb && (
+                    <Tooltip title={isTmdbView ? '按视频源浏览' : '发现电影、剧集'}>
                         <Button
                             type="text"
-                            className={styles.btn}
+                            aria-label={isTmdbView ? '按视频源浏览' : '发现电影、剧集'}
                             icon={isTmdbView ? <AppstoreOutlined /> : <VideoCameraOutlined />}
-                            onClick={() => {
-                                navigate(isTmdbView ? '/cms' : '/home');
-                            }}
+                            onClick={() => navigate(isTmdbView ? '/cms' : '/home')}
                         />
                     </Tooltip>
                 )}
-                <VodSearch site={current_site} />
-                <Button
-                    type="text"
-                    className={styles.btn}
-                    icon={<SettingOutlined />}
-                    onClick={() => {
-                        navigate('/setting');
-                    }}
-                />
+                {!searchPage && <VodSearch site={current_site} />}
+                {searchPage && <span className={styles.context}>搜索中心</span>}
             </Flex>
-        </Header>
+        </Layout.Header>
     );
-};
-
-export default SiteHeader;
+}

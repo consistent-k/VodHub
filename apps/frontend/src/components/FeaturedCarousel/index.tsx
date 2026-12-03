@@ -1,9 +1,11 @@
 import { Carousel, Rate, Tag } from 'antd';
-import React from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 
 import { useStyles } from './styles';
 
+import useReducedMotion from '@/hooks/useReducedMotion';
 import type { TmdbMediaItem } from '@/types/tmdb';
+import { getPageScrollContainer } from '@/utils/pageScroll';
 import { getBackdropUrl } from '@/utils/tmdb';
 
 interface FeaturedCarouselProps {
@@ -12,15 +14,33 @@ interface FeaturedCarouselProps {
 }
 
 const FeaturedCarousel: React.FC<FeaturedCarouselProps> = ({ items, onItemClick }) => {
+    const reduceMotion = useReducedMotion();
     const { styles } = useStyles();
+    const carouselRef = useRef<HTMLElement>(null);
+    const hasItems = items.length > 0;
+
+    useLayoutEffect(() => {
+        const carousel = carouselRef.current;
+        const container = getPageScrollContainer();
+        if (!carousel || !container) return;
+        const updateHeight = () => carousel.style.setProperty('--featured-available-height', `${container.clientHeight}px`);
+        updateHeight();
+        if (typeof ResizeObserver === 'undefined') {
+            window.addEventListener('resize', updateHeight);
+            return () => window.removeEventListener('resize', updateHeight);
+        }
+        const observer = new ResizeObserver(updateHeight);
+        observer.observe(container);
+        return () => observer.disconnect();
+    }, [hasItems]);
 
     if (items.length === 0) return null;
 
     return (
-        <div className={styles.carousel}>
-            <Carousel autoplay autoplaySpeed={5000} dots dotPlacement="bottom" effect="fade">
+        <section ref={carouselRef} className={styles.carousel} aria-label="精选推荐">
+            <Carousel speed={reduceMotion ? 0 : 240} arrows dots dotPlacement="bottom" effect="fade">
                 {items.slice(0, 10).map((item) => (
-                    <div key={item.id} className={styles.slide} onClick={() => onItemClick(item)}>
+                    <div key={`${item.mediaType}-${item.id}`} className={styles.slide} onClick={() => onItemClick(item)}>
                         <div
                             className={styles.backdrop}
                             style={{
@@ -44,7 +64,7 @@ const FeaturedCarousel: React.FC<FeaturedCarouselProps> = ({ items, onItemClick 
                     </div>
                 ))}
             </Carousel>
-        </div>
+        </section>
     );
 };
 

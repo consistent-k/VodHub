@@ -1,5 +1,6 @@
+import { Button } from 'antd';
 import { uniq } from 'lodash';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 
 import { useStyles } from './styles';
@@ -13,6 +14,8 @@ import { HomeVodData } from '@/types';
 const CmsHomePage: React.FC = () => {
     const [homeVodData, setHomeVodData] = useState<HomeVodData[]>([]);
     const [homeVodTypes, setHomeVodTypes] = useState<string[]>([]);
+    const requestRef = useRef(0);
+    const [failed, setFailed] = useState(false);
     const [loading, setLoading] = useState(true);
     const { current_site, site_name, updateSetting } = useSettingStore();
     const { styles } = useStyles();
@@ -35,19 +38,29 @@ const CmsHomePage: React.FC = () => {
     }, [currentSite, current_site, updateSetting]);
 
     const getHomeVod = useCallback(async (site: string) => {
+        const requestId = ++requestRef.current;
         try {
+            setFailed(false);
             setLoading(true);
             setHomeVodData([]);
             const res = await homeVodApi(site);
+            if (requestId !== requestRef.current) return;
             const { code, data } = res;
             if (code === 0) {
                 setHomeVodData(data);
                 setHomeVodTypes(uniq(data.map((item) => item.type_name)));
+            } else {
+                setFailed(true);
+                setHomeVodTypes([]);
             }
         } catch (error) {
+            if (requestId === requestRef.current) {
+                setFailed(true);
+                setHomeVodTypes([]);
+            }
             console.error(error);
         } finally {
-            setLoading(false);
+            if (requestId === requestRef.current) setLoading(false);
         }
     }, []);
 
@@ -58,6 +71,13 @@ const CmsHomePage: React.FC = () => {
             setLoading(false);
         }
     }, [currentSite, getHomeVod]);
+
+    useEffect(
+        () => () => {
+            requestRef.current++;
+        },
+        []
+    );
 
     return (
         <div className={styles.home}>
@@ -93,11 +113,13 @@ const CmsHomePage: React.FC = () => {
             ) : (
                 <div className={styles.empty}>
                     <svg width="64" height="64" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M4 4H20V16H4V4Z" stroke="#666666" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                        <path d="M8 20H16" stroke="#666666" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                        <path d="M12 16V20" stroke="#666666" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                        <path d="M4 4H20V16H4V4Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                        <path d="M8 20H16" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                        <path d="M12 16V20" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
-                    <span>暂无数据</span>
+                    <span>{failed ? '这个视频源暂时无法加载' : '当前视频源还没有影片'}</span>
+                    {currentSite && <Button onClick={() => getHomeVod(currentSite)}>重新加载</Button>}
+                    <Button onClick={() => navigate('/setting')}>管理视频源</Button>
                 </div>
             )}
         </div>

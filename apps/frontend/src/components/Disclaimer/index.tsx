@@ -1,26 +1,37 @@
-import { Modal } from 'antd';
-import { Typography } from 'antd';
+import { Modal, Typography } from 'antd';
 import { useState } from 'react';
 import store from 'store2';
 
 const { Paragraph } = Typography;
 
-const Disclaimer: React.FC = () => {
-    const [open, setOpen] = useState(() => !store.get('vod_next_disclaimer_agree'));
+interface DisclaimerProps {
+    open?: boolean;
+    onClose?: () => void;
+}
+
+const Disclaimer = ({ open = false, onClose }: DisclaimerProps) => {
+    const [needsConsent, setNeedsConsent] = useState(() => !store.get('vod_next_disclaimer_agree'));
+    const close = () => {
+        setNeedsConsent(false);
+        onClose?.();
+    };
 
     return (
         <Modal
-            title="🚨 免责声明"
-            open={open}
+            title="用户协议与免责声明"
+            open={needsConsent || open}
             centered
-            closeIcon={false}
+            closable={!needsConsent}
+            okText={needsConsent ? '同意并继续' : '我知道了'}
+            cancelText={needsConsent ? '不同意' : '关闭'}
             mask
             onOk={() => {
-                setOpen(false);
-                store.set('vod_next_disclaimer_agree', true);
+                if (needsConsent) store.set('vod_next_disclaimer_agree', true);
+                close();
             }}
             onCancel={() => {
-                window.open('about:blank', '_self');
+                if (needsConsent) window.open('about:blank', '_self');
+                else close();
             }}
         >
             <Paragraph>1. 本项目是一个开源的视频播放器，仅供个人合法地学习和研究使用，严禁将其用于任何商业、违法或不当用途，否则由此产生的一切后果由用户自行承担。</Paragraph>

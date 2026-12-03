@@ -7,10 +7,6 @@ request.interceptors.request.use((config) => {
     return config;
 });
 
-request.interceptors.response.use(async (response) => {
-    return response.data;
-});
-
 export interface CMSResponse {
     code: number;
     msg: string;
@@ -22,11 +18,11 @@ export interface CMSResponse {
 
 const newRequest = {
     async get<T>(url: string, config?: AxiosRequestConfig): Promise<CMSResponse & T> {
-        return await request(url, merge({}, config, { method: 'get' }));
+        return (await request<CMSResponse & T>(url, merge({}, config, { method: 'get' }))).data;
     },
 
     async post<T>(url: string, config?: AxiosRequestConfig): Promise<CMSResponse & T> {
-        return await request(url, merge({}, config, { method: 'post' }));
+        return (await request<CMSResponse & T>(url, merge({}, config, { method: 'post' }))).data;
     }
 };
 

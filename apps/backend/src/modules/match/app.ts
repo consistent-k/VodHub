@@ -24,6 +24,8 @@ matchApp.post('/', async (ctx: Context) => {
         if (!body.sources?.length) {
             return ctx.json({ code: ERROR_CODE, message: 'sources is required', data: [] });
         }
+        if (body.seasonNumber !== undefined && (body.mediaType !== 'tv' || !Number.isInteger(body.seasonNumber) || body.seasonNumber < 0 || body.seasonNumber > 1000))
+            return ctx.json({ code: ERROR_CODE, message: 'seasonNumber 无效', data: [] });
         if (!body.title) {
             return ctx.json({ code: ERROR_CODE, message: 'title is required', data: [] });
         }
@@ -54,6 +56,8 @@ matchApp.post('/stream', async (ctx: Context) => {
         if (!body.sources?.length) {
             return ctx.json({ code: ERROR_CODE, message: 'sources is required', data: [] });
         }
+        if (body.seasonNumber !== undefined && (body.mediaType !== 'tv' || !Number.isInteger(body.seasonNumber) || body.seasonNumber < 0 || body.seasonNumber > 1000))
+            return ctx.json({ code: ERROR_CODE, message: 'seasonNumber 无效', data: [] });
         if (!body.title) {
             return ctx.json({ code: ERROR_CODE, message: 'title is required', data: [] });
         }

@@ -20,6 +20,14 @@
     --color-overlay: rgba(0, 0, 0, 0.5);
     --color-overlay-border: rgba(255, 255, 255, 0.2);
 
+    /* 图片上的文案与遮罩保持稳定对比度，不随页面明暗主题反转。 */
+    --color-image-text: #ffffff;
+    --color-image-text-secondary: rgba(255, 255, 255, 0.86);
+    --color-image-backdrop: #171717;
+    --color-image-scrim-strong: rgba(0, 0, 0, 0.9);
+    --color-image-scrim: rgba(0, 0, 0, 0.65);
+    --color-image-scrim-soft: rgba(0, 0, 0, 0.2);
+
     /* Vercel工作流颜色 */
     --ship-red: #ff5b4f;
     --preview-pink: #de1d8d;
@@ -41,6 +49,7 @@ html,
     padding: 0;
     width: 100%;
     height: 100%;
+    overflow: hidden;
     color: var(--color-text);
     background: var(--color-bg);
     font-family: 'Inter', 'Roboto', 'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
@@ -82,4 +91,97 @@ html {
 ::selection {
     background: rgba(23, 23, 23, 0.1);
     color: var(--color-text);
+}
+
+/* One motion language: quick feedback, short travel, interruptible transitions. */
+:root {
+    --motion-fast: 120ms;
+    --motion-duration: 200ms;
+    --motion-enter: 240ms;
+    --motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+:where(button, a, input, [role='button'], [tabindex]):focus-visible {
+    outline: 2px solid var(--focus-blue);
+    outline-offset: 3px;
+}
+
+:where(button, [role='button']) {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
+
+:where(.vod-next-btn, [role='button']) {
+    transition: transform var(--motion-fast) var(--motion-ease);
+}
+
+:where(.vod-next-btn, [role='button']):active:not(:disabled) {
+    transform: scale(0.98);
+}
+
+.state-message {
+    min-height: 180px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 24px;
+    text-align: center;
+    color: var(--color-text-secondary);
+}
+
+@media (max-width: 767px) {
+    .search-dialog {
+        width: 100vw !important;
+        max-width: 100vw !important;
+        margin: 0 !important;
+        top: 0 !important;
+        padding-bottom: 0;
+    }
+
+    .search-dialog .vod-next-modal-body {
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+    .search-dialog .vod-next-modal-container {
+        min-height: 100dvh;
+        border-radius: 0;
+        animation: mobile-search-enter 180ms var(--motion-ease) both;
+    }
+
+    :where(.vod-next-btn, [role='button']) {
+        min-height: 44px;
+    }
+}
+
+@keyframes mobile-search-enter {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (hover: none) {
+    [role='button']:hover img {
+        transform: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .vod-next-wave {
+        display: none !important;
+    }
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }

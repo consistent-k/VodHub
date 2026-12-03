@@ -1,7 +1,46 @@
 import { createStyles } from 'antd-style';
 
 export const useStyles = createStyles(({ css }) => ({
+    shell: css`
+        width: 100%;
+        aspect-ratio: 16/9;
+    `,
+    floating: css`
+        position: fixed !important;
+        right: 16px;
+        bottom: 16px;
+        width: min(360px, calc(100vw - 32px)) !important;
+        height: auto !important;
+        z-index: 500;
+        box-shadow: var(--shadow-card);
+    `,
+    close: css`
+        position: absolute;
+        right: 8px;
+        top: 8px;
+        z-index: 30;
+        background: var(--color-bg-container);
+        color: var(--color-text);
+        border: 1px solid var(--color-border);
+        border-radius: 6px;
+        padding: 6px 10px;
+        cursor: pointer;
+    `,
+    notice: css`
+        position: absolute;
+        top: 20%;
+        left: 20%;
+        right: 20%;
+        z-index: 30;
+        padding: 10px;
+        text-align: center;
+        pointer-events: none;
+        background: var(--color-bg-container-alpha);
+        color: var(--color-text);
+        border-radius: 8px;
+    `,
     player: css`
+        position: relative;
         width: 100%;
         aspect-ratio: 16 / 9;
         margin-bottom: 16px;

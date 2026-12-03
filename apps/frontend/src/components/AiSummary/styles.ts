@@ -13,14 +13,31 @@ export const useStyles = createStyles(({ css, token }) => ({
         background: var(--color-primary-alpha-low);
         border: 1px solid var(--color-primary-alpha-medium);
         cursor: pointer;
-        transition: all 0.2s;
+        transition:
+            transform var(--motion-duration) var(--motion-ease),
+            opacity var(--motion-duration) var(--motion-ease),
+            background-color var(--motion-fast) var(--motion-ease),
+            color var(--motion-fast) var(--motion-ease),
+            border-color var(--motion-fast) var(--motion-ease),
+            box-shadow var(--motion-fast) var(--motion-ease);
         &:hover {
             background: var(--color-primary-alpha-hover);
         }
     `,
     panel: css`
         position: fixed;
-        width: 360px;
+        transition:
+            opacity var(--motion-duration) var(--motion-ease),
+            transform var(--motion-duration) var(--motion-ease),
+            visibility var(--motion-duration);
+        width: min(360px, calc(100dvw - 24px));
+        max-width: calc(100dvw - 24px);
+        max-height: min(480px, calc(100dvh - 24px));
+        @media (max-width: 600px) {
+            left: 12px !important;
+            top: auto !important;
+            bottom: 12px;
+        }
         max-height: 480px;
         z-index: 1000;
         border-radius: 12px;

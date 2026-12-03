@@ -17,14 +17,9 @@ export const useStyles = createStyles(({ css }) => ({
         padding: 40px;
     `,
     fullscreen: css`
-        position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background: var(--color-bg);
-        z-index: 9999;
-        padding: 0;
+        min-height: min(60dvh, 480px);
+        width: 100%;
+        padding: 24px;
     `,
     content: css`
         display: flex;

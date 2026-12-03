@@ -1,6 +1,6 @@
 import { CloseOutlined, LoadingOutlined, RobotOutlined, SendOutlined } from '@ant-design/icons';
 import { App, Button, Card, FloatButton, Tooltip, Typography } from 'antd';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { useStyles } from './styles';
 
@@ -30,15 +30,17 @@ const AiSummary: React.FC<AiSummaryProps> = ({ title, content, year, area, actor
     const [initialized, setInitialized] = useState(false);
 
     // 初始化面板位置到右下角
-    useEffect(() => {
+    useLayoutEffect(() => {
         if (expanded && !initialized) {
             setPosition({
-                x: window.innerWidth - PANEL_WIDTH - 24,
-                y: window.innerHeight - 480 - 24
+                x: Math.max(12, window.innerWidth - PANEL_WIDTH - 24),
+                y: Math.max(12, window.innerHeight - 480 - 24)
             });
             setInitialized(true);
         }
     }, [expanded, initialized]);
+
+    useEffect(() => () => abortRef.current?.abort(), []);
 
     // 拖动处理
     const handleMouseDown = useCallback((e: React.MouseEvent) => {
@@ -147,9 +149,6 @@ const AiSummary: React.FC<AiSummaryProps> = ({ title, content, year, area, actor
     const handleClose = useCallback(() => {
         handleStop();
         setExpanded(false);
-        setSummary('');
-        setError('');
-        setInitialized(false);
     }, [handleStop]);
 
     const handleToggle = useCallback(() => {
@@ -166,46 +165,62 @@ const AiSummary: React.FC<AiSummaryProps> = ({ title, content, year, area, actor
     return (
         <>
             {/* 展开状态：可拖动悬浮面板 */}
-            {expanded && (
-                <div ref={panelRef} className={styles.panel} style={{ left: position.x, top: position.y }}>
-                    <Card
-                        title={null}
-                        styles={{
-                            body: { padding: 0, display: 'flex', flexDirection: 'column', maxHeight: 480 }
-                        }}
-                    >
-                        <div className={styles.panelHeader} onMouseDown={handleMouseDown}>
-                            <span className={styles.panelTitle}>✨ AI 总结</span>
-                            <div className={styles.panelActions}>
-                                {loading && (
-                                    <Tooltip title="停止生成">
-                                        <Button type="text" size="small" danger icon={<LoadingOutlined />} onClick={handleStop} />
-                                    </Tooltip>
-                                )}
-                                <Tooltip title="关闭">
-                                    <Button type="text" size="small" icon={<CloseOutlined />} onClick={handleClose} />
+            <div
+                ref={panelRef}
+                className={styles.panel}
+                inert={!expanded}
+                aria-hidden={!expanded}
+                style={{
+                    left: position.x,
+                    top: position.y,
+                    opacity: expanded ? 1 : 0,
+                    visibility: expanded ? 'visible' : 'hidden',
+                    transform: expanded ? 'translateY(0)' : 'translateY(8px)',
+                    pointerEvents: expanded ? 'auto' : 'none'
+                }}
+            >
+                <Card
+                    title={null}
+                    styles={{
+                        body: { padding: 0, display: 'flex', flexDirection: 'column', maxHeight: 480 }
+                    }}
+                >
+                    <div className={styles.panelHeader} onMouseDown={handleMouseDown}>
+                        <span className={styles.panelTitle}>✨ AI 总结</span>
+                        <div className={styles.panelActions}>
+                            {loading && (
+                                <Tooltip title="停止生成">
+                                    <Button type="text" size="small" aria-label="停止生成" danger icon={<LoadingOutlined />} onClick={handleStop} />
                                 </Tooltip>
+                            )}
+                            <Tooltip title="关闭">
+                                <Button type="text" size="small" aria-label="收起总结" icon={<CloseOutlined />} onClick={handleClose} />
+                            </Tooltip>
+                        </div>
+                    </div>
+                    <div className={styles.panelContent}>
+                        {!summary && !loading && !error && (
+                            <div style={{ textAlign: 'center', padding: '24px 0' }}>
+                                <Button type="primary" icon={<SendOutlined />} onClick={handleSummarize} loading={loading}>
+                                    生成 AI 总结
+                                </Button>
                             </div>
-                        </div>
-                        <div className={styles.panelContent}>
-                            {!summary && !loading && !error && (
-                                <div style={{ textAlign: 'center', padding: '24px 0' }}>
-                                    <Button type="primary" icon={<SendOutlined />} onClick={handleSummarize} loading={loading}>
-                                        生成 AI 总结
-                                    </Button>
-                                </div>
-                            )}
-                            {(summary || loading) && (
-                                <Typography.Paragraph style={{ marginBottom: 0, whiteSpace: 'pre-wrap' }}>
-                                    {summary}
-                                    {loading && <span className={styles.cursor} />}
-                                </Typography.Paragraph>
-                            )}
-                            {error && <div className={styles.error}>{error}</div>}
-                        </div>
-                    </Card>
-                </div>
-            )}
+                        )}
+                        {(summary || loading) && (
+                            <Typography.Paragraph style={{ marginBottom: 0, whiteSpace: 'pre-wrap' }}>
+                                {summary}
+                                {loading && <span className={styles.cursor} />}
+                            </Typography.Paragraph>
+                        )}
+                        {error && (
+                            <div className={styles.error} role="alert">
+                                {error}
+                                <Button onClick={handleSummarize}>重试</Button>
+                            </div>
+                        )}
+                    </div>
+                </Card>
+            </div>
 
             {/* 收起状态：浮动触发按钮 */}
             {!expanded && (

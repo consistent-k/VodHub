@@ -1,17 +1,23 @@
 import { Form, Input, Button, Flex, App, Card, Typography, Space } from 'antd';
-import React from 'react';
-import { useNavigate } from 'react-router';
+import React, { useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router';
 
 import { useStyles } from './styles';
 
 import CmsManagement from '@/components/CmsManagement';
+import PlaybackPreferences from '@/components/PlaybackPreferences';
+import SourceHealth from '@/components/SourceHealth';
+import SubscriptionManager from '@/components/SubscriptionManager';
 import { ThemeSelector } from '@/components/ThemeSelector';
 import useSettingStore from '@/store/useSettingStore';
 
 const { Text } = Typography;
 
 const SettingPage: React.FC = () => {
+    const [params, setParams] = useSearchParams();
+    const section = ['general', 'sources', 'playback', 'data'].includes(params.get('section') || '') ? params.get('section')! : 'general';
     const { site_name, updateSetting } = useSettingStore();
+    const [dirty, setDirty] = useState(false);
     const [form] = Form.useForm();
     const { styles } = useStyles();
 
@@ -24,8 +30,8 @@ const SettingPage: React.FC = () => {
             const values = form.getFieldsValue(true);
 
             updateSetting(values);
-            message.success('保存配置成功');
-            navigate('/home');
+            setDirty(false);
+            message.success('已保存');
         } catch (error) {
             console.error(error);
         }
@@ -35,6 +41,18 @@ const SettingPage: React.FC = () => {
         <div className={styles.setting}>
             <div className={styles.page}>
                 <Flex gap={24} vertical>
+                    <Flex gap={8} wrap role="group" aria-label="设置分区">
+                        {[
+                            ['general', '基础与外观'],
+                            ['sources', '视频源'],
+                            ['playback', '播放'],
+                            ['data', '数据']
+                        ].map(([value, label]) => (
+                            <Button key={value} type={section === value ? 'primary' : 'default'} aria-pressed={section === value} onClick={() => setParams({ section: value })}>
+                                {label}
+                            </Button>
+                        ))}
+                    </Flex>
                     {/* 操作按钮 */}
                     <Card
                         className={styles.card}
@@ -42,7 +60,7 @@ const SettingPage: React.FC = () => {
                             body: { padding: '24px' }
                         }}
                     >
-                        <Flex justify="space-between" align="center">
+                        <Flex justify="space-between" align="center" wrap gap={12}>
                             <Button
                                 onClick={() => navigate('/home')}
                                 style={{
@@ -54,15 +72,20 @@ const SettingPage: React.FC = () => {
 
                             <Space>
                                 <Button
-                                    onClick={() => form.resetFields()}
+                                    disabled={!dirty}
+                                    onClick={() => {
+                                        form.resetFields();
+                                        setDirty(false);
+                                    }}
                                     style={{
                                         fontWeight: 500
                                     }}
                                 >
-                                    重置
+                                    撤销修改
                                 </Button>
                                 <Button
                                     type="primary"
+                                    disabled={!dirty}
                                     onClick={handleSubmit}
                                     style={{
                                         fontWeight: 500
@@ -75,6 +98,7 @@ const SettingPage: React.FC = () => {
                     </Card>
                     {/* 基础配置卡片 */}
                     <Card
+                        style={{ display: section === 'general' ? undefined : 'none' }}
                         title={
                             <Flex align="center" gap={8}>
                                 <span style={{ fontSize: '16px', fontWeight: 600, letterSpacing: '-0.32px' }}>基础配置</span>
@@ -87,6 +111,7 @@ const SettingPage: React.FC = () => {
                     >
                         <Form
                             form={form}
+                            onValuesChange={(_, values) => setDirty(values.site_name !== (site_name || 'VodNext'))}
                             layout="vertical"
                             initialValues={{
                                 site_name: site_name || 'VodNext'
@@ -101,7 +126,8 @@ const SettingPage: React.FC = () => {
                                 <Input
                                     placeholder="请输入网站名称"
                                     style={{
-                                        width: 280,
+                                        width: '100%',
+                                        maxWidth: 280,
                                         height: 40
                                     }}
                                 />
@@ -111,13 +137,15 @@ const SettingPage: React.FC = () => {
                         <Flex vertical gap={12}>
                             <Text style={{ fontWeight: 500, color: 'var(--color-text-secondary)' }}>主题设置</Text>
                             <ThemeSelector />
+                            <Text type="secondary">主题和视频源的修改会自动保存</Text>
                         </Flex>
                     </Card>
-                    {/* CMS地址管理 */}
+                    {/* 视频源管理 */}
                     <Card
+                        style={{ display: section === 'sources' ? undefined : 'none' }}
                         title={
                             <Flex align="center" gap={8}>
-                                <span style={{ fontSize: '16px', fontWeight: 600, letterSpacing: '-0.32px' }}>CMS地址管理</span>
+                                <span style={{ fontSize: '16px', fontWeight: 600, letterSpacing: '-0.32px' }}>视频源管理</span>
                             </Flex>
                         }
                         className={styles.card}
@@ -125,8 +153,15 @@ const SettingPage: React.FC = () => {
                             body: { padding: '24px' }
                         }}
                     >
-                        <CmsManagement />
+                        {section === 'sources' && (
+                            <>
+                                <SubscriptionManager />
+                                <SourceHealth />
+                                <CmsManagement />
+                            </>
+                        )}
                     </Card>
+                    {(section === 'playback' || section === 'data') && <PlaybackPreferences section={section} />}
                 </Flex>
             </div>
         </div>

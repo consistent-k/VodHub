@@ -21,10 +21,21 @@ export function ThemeSelector() {
                     <Card
                         key={theme.id}
                         hoverable
+                        role="button"
+                        tabIndex={0}
+                        aria-pressed={isSelected}
+                        aria-label={`使用${theme.name}主题`}
+                        onKeyDown={(event) => {
+                            if (event.key === 'Enter' || event.key === ' ') {
+                                event.preventDefault();
+                                setThemeId(theme.id as ThemeId);
+                            }
+                        }}
                         onClick={() => setThemeId(theme.id as ThemeId)}
                         className={cx(styles.card, isSelected && styles.cardSelected)}
                         style={{
                             width: 200,
+                            maxWidth: '100%',
                             cursor: 'pointer',
                             position: 'relative',
                             overflow: 'hidden'

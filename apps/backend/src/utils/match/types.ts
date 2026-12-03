@@ -10,6 +10,7 @@ export interface MatchRequest {
     title: string;
     originalTitle: string;
     year?: number;
+    seasonNumber?: number;
     sources: SourceInput[];
 }
 

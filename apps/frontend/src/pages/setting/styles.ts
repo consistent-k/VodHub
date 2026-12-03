@@ -5,8 +5,11 @@ export const useStyles = createStyles(({ css, token }) => ({
         height: 100%;
         width: 100%;
         margin: 0 auto;
-        padding: 24px;
-        background: ${token.colorBgLayout};
+        padding: 0;
+        @media (max-width: 600px) {
+            padding: 0;
+        }
+        background: transparent;
     `,
     page: css`
         max-width: 1200px;
@@ -17,7 +20,13 @@ export const useStyles = createStyles(({ css, token }) => ({
         border-radius: 8px !important;
         box-shadow: var(--shadow-border) !important;
         border: none !important;
-        transition: all 0.2s ease;
+        transition:
+            transform var(--motion-duration) var(--motion-ease),
+            opacity var(--motion-duration) var(--motion-ease),
+            background-color var(--motion-fast) var(--motion-ease),
+            color var(--motion-fast) var(--motion-ease),
+            border-color var(--motion-fast) var(--motion-ease),
+            box-shadow var(--motion-fast) var(--motion-ease);
         &:hover {
             box-shadow: var(--shadow-card) !important;
         }

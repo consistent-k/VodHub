@@ -87,7 +87,7 @@ const VodTypes: React.FC<VodTypesProps> = ({ site }) => {
             const scrollAmount = 200;
             container.scrollBy({
                 left: direction === 'left' ? -scrollAmount : scrollAmount,
-                behavior: 'smooth'
+                behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
             });
         }
     };

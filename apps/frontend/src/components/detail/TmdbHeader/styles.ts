@@ -8,14 +8,28 @@ export const useStyles = createStyles(({ css, token }) => ({
         padding: 24px;
         display: flex;
         gap: 24px;
+        min-width: 0;
+        @media (max-width: 600px) {
+            flex-direction: column;
+            padding: 16px;
+            gap: 16px;
+        }
     `,
+    posterFrame: css`
+        flex: 0 0 140px;
+        align-self: flex-start;
+        @media (max-width: 600px) {
+            flex-basis: auto;
+        }
+    `,
+
     poster: css`
         width: 140px;
         height: 210px;
         border-radius: 8px;
         object-fit: cover;
         flex-shrink: 0;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        box-shadow: var(--shadow-border);
     `,
     info: css`
         flex: 1;
@@ -41,6 +55,7 @@ export const useStyles = createStyles(({ css, token }) => ({
         font-size: 14px;
         color: ${token.colorTextTertiary};
         margin-top: -4px;
+        overflow-wrap: anywhere;
     `,
     tagline: css`
         font-size: 14px;
@@ -64,7 +79,7 @@ export const useStyles = createStyles(({ css, token }) => ({
         color: ${token.colorText};
     `,
     ratingStar: css`
-        color: #fadb14;
+        color: var(--color-text);
     `,
     genres: css`
         display: flex;

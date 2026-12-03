@@ -1,6 +1,6 @@
 import { ThemeConfig } from 'antd';
 
-export type ThemeId = 'vercel' | 'airbnb' | 'claude';
+export type ThemeId = 'vercel' | 'airbnb' | 'claude' | 'dark';
 
 export interface ThemeCssVariables {
     '--color-primary': string;
@@ -401,6 +401,46 @@ export const themes: Record<ThemeId, ThemeDefinition> = {
                     labelColor: '#5e5d59',
                     labelRequiredMarkColor: '#c96442'
                 }
+            }
+        }
+    },
+    dark: {
+        id: 'dark',
+        name: '深色',
+        description: '适合夜间观影',
+        isDark: true,
+        preview: { primary: '#ededed', background: '#111111', accent: '#4096ff' },
+        cssVariables: {
+            '--color-primary': '#ededed',
+            '--color-primary-light': '#a3a3a3',
+            '--color-bg': '#111111',
+            '--color-bg-container': '#171717',
+            '--color-bg-elevated': '#202020',
+            '--color-text': '#ededed',
+            '--color-text-secondary': '#b3b3b3',
+            '--color-text-tertiary': '#999999',
+            '--color-border': 'rgba(255, 255, 255, 0.16)',
+            '--color-border-secondary': 'rgba(255, 255, 255, 0.08)',
+            '--color-bg-container-alpha': 'rgba(23, 23, 23, 0.85)',
+            '--color-bg-elevated-alpha': 'rgba(32, 32, 32, 0.8)',
+            '--color-bg-elevated-hover': '#2e2e2e',
+            '--color-primary-alpha-low': 'rgba(255, 255, 255, 0.08)',
+            '--color-primary-alpha-medium': 'rgba(255, 255, 255, 0.3)',
+            '--color-primary-alpha-hover': 'rgba(255, 255, 255, 0.12)',
+            '--color-primary-shadow': 'rgba(0, 0, 0, 0.3)',
+            '--color-overlay': 'rgba(0, 0, 0, 0.6)',
+            '--color-overlay-border': 'rgba(255, 255, 255, 0.2)'
+        },
+        config: {
+            token: {
+                colorPrimary: '#4096ff',
+                colorBgLayout: '#111111',
+                colorBgContainer: '#171717',
+                colorBgElevated: '#202020',
+                colorText: '#ededed',
+                colorTextSecondary: '#b3b3b3',
+                colorTextTertiary: '#999999',
+                borderRadius: 8
             }
         }
     }

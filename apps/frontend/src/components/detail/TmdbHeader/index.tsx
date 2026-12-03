@@ -20,8 +20,12 @@ const TmdbHeader: React.FC<TmdbHeaderProps> = ({ detail }) => {
         <div className={styles.card}>
             {posterUrl && (
                 <Image
+                    alt={detail.title}
                     src={posterUrl}
+                    rootClassName={styles.posterFrame}
                     className={styles.poster}
+                    width={140}
+                    height={210}
                     preview={false}
                     fallback="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAIAAQMAAADOtka5AAAABlBMVEX///8AAABVwtN+AAAAAXRSTlMAQObYZgAAAAlwShavanJqcGAAAAyRJREFUeNrtwQEBAAAAgiD/r25IQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAfBp4DwABPq7bWwAAAABJRU5ErkJggg=="
                 />

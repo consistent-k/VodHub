@@ -41,13 +41,19 @@ export const useStyles = createStyles(({ css, token }) => ({
         border-radius: 10px;
         background-color: ${token.colorBgContainer};
         box-shadow: var(--shadow-border-light);
-        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        transition:
+            transform var(--motion-duration) var(--motion-ease),
+            opacity var(--motion-duration) var(--motion-ease),
+            background-color var(--motion-fast) var(--motion-ease),
+            color var(--motion-fast) var(--motion-ease),
+            border-color var(--motion-fast) var(--motion-ease),
+            box-shadow var(--motion-fast) var(--motion-ease);
         &:hover {
-            transform: translateY(-4px);
+            transform: translateY(-2px);
             box-shadow: var(--shadow-card);
         }
         &:hover img {
-            transform: scale(1.08);
+            transform: scale(1.025);
         }
     `,
     itemPic: css`
@@ -60,7 +66,7 @@ export const useStyles = createStyles(({ css, token }) => ({
         align-items: center;
         justify-content: center;
         img {
-            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            transition: transform var(--motion-duration) var(--motion-ease);
         }
     `,
     itemType: css`

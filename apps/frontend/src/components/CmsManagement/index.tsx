@@ -1,10 +1,11 @@
-import { PlusOutlined, EditOutlined, DeleteOutlined, EyeOutlined, DownloadOutlined, UploadOutlined, LinkOutlined, ReloadOutlined, ClearOutlined } from '@ant-design/icons';
+import { PlusOutlined, EditOutlined, DeleteOutlined, EyeOutlined, DownloadOutlined, UploadOutlined, LinkOutlined, ClearOutlined } from '@ant-design/icons';
 import type { CreateVideoSourceInput, ImportMode, ImportVideoSourceItem, VideoSource } from '@vodhub/shared/types/video-source';
-import { Button, Table, Tag, Space, Modal, Form, Input, Switch, message, Popconfirm, Typography, Descriptions, Radio, Upload } from 'antd';
+import { App, Button, Table, Tag, Space, Modal, Form, Input, Switch, Popconfirm, Typography, Descriptions, Radio, Upload } from 'antd';
 import type { Breakpoint } from 'antd';
 import { useEffect, useState } from 'react';
 
 import useSettingStore from '@/store/useSettingStore';
+import useSubscriptionStore from '@/store/useSubscriptionStore';
 import useVideoSourcesStore from '@/store/useVideoSourcesStore';
 import { useVodSitesStore } from '@/store/useVodSitesStore';
 
@@ -30,13 +31,14 @@ const downloadJson = (data: unknown, filename: string) => {
 };
 
 const CmsManagement = () => {
+    const { message } = App.useApp();
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isViewModalOpen, setIsViewModalOpen] = useState(false);
     const [isImportModalOpen, setIsImportModalOpen] = useState(false);
     const [editingCms, setEditingCms] = useState<VideoSource | null>(null);
     const [viewingCms, setViewingCms] = useState<VideoSource | null>(null);
     const [pendingImportItems, setPendingImportItems] = useState<ImportVideoSourceItem[] | null>(null);
-    const [importMode, setImportMode] = useState<ImportMode>('overwrite');
+    const [importMode, setImportMode] = useState<ImportMode>('merge');
     const [importUrl, setImportUrl] = useState('');
     const [isUrlImportMode, setIsUrlImportMode] = useState(false);
     const [isImporting, setIsImporting] = useState(false);
@@ -64,7 +66,7 @@ const CmsManagement = () => {
             message.error(error);
             clearError();
         }
-    }, [error, clearError]);
+    }, [error, clearError, message]);
 
     const handleAdd = () => {
         setEditingCms(null);
@@ -174,21 +176,24 @@ const CmsManagement = () => {
     };
 
     const handleExport = () => {
-        if (videoSources.length === 0) {
-            message.info('没有可导出的视频源');
+        if (!videoSources.some((source) => !source.subscriptionId)) {
+            message.info('没有可导出的本地视频源');
             return;
         }
-        const exportData = videoSources.map((s) => ({
-            name: s.name,
-            url: s.url,
-            description: s.description,
-            enabled: s.enabled
-        }));
+        const exportData = videoSources
+            .filter((s) => !s.subscriptionId)
+            .map((s) => ({
+                name: s.name,
+                url: s.url,
+                description: s.description,
+                enabled: s.enabled
+            }));
         downloadJson(exportData, 'video-sources-export.json');
         message.success('导出成功');
     };
 
     const handleClearAll = async () => {
+        useSubscriptionStore.getState().clear();
         clearVideoSources();
         updateSetting({
             site_name: site_name || '',
@@ -217,15 +222,20 @@ const CmsManagement = () => {
             message.warning('导入数据为空');
             return;
         }
-        const { imported } = importVideoSources(items, mode);
-        message.success(`成功导入 ${imported} 条视频源`);
+        try {
+            const { imported } = importVideoSources(items, mode);
+            message.success(`成功导入 ${imported} 条视频源`);
+        } catch (error) {
+            message.error(error instanceof Error ? error.message : '导入失败，请检查文件内容');
+            return;
+        }
         resetImportState();
         getVodTypes().catch(() => {});
     };
 
     const handleFileImport = () => {
         setIsUrlImportMode(false);
-        setImportMode('overwrite');
+        setImportMode('merge');
         setPendingImportItems(null);
         setIsImportModalOpen(true);
     };
@@ -248,7 +258,7 @@ const CmsManagement = () => {
 
     const handleUrlImport = () => {
         setIsUrlImportMode(true);
-        setImportMode('overwrite');
+        setImportMode('merge');
         setImportUrl('');
         setPendingImportItems(null);
         setIsImportModalOpen(true);
@@ -296,6 +306,7 @@ const CmsManagement = () => {
                     <Text strong>{text}</Text>
                     {current_site === `custom_${record.id}` && <Tag color="processing">默认</Tag>}
                     {!record.enabled && <Tag color="default">已禁用</Tag>}
+                    {record.subscriptionId && <Tag>订阅</Tag>}
                 </Space>
             )
         },
@@ -341,10 +352,26 @@ const CmsManagement = () => {
                     <Button type="text" size="small" disabled={!record.enabled || current_site === `custom_${record.id}`} onClick={() => handleSetDefault(record)}>
                         设为默认
                     </Button>
-                    <Button type="text" size="small" icon={<EyeOutlined />} onClick={() => handleView(record)} />
-                    <Button type="text" size="small" icon={<EditOutlined />} onClick={() => handleEdit(record)} />
+                    <Button type="text" size="small" aria-label={`查看${record.name}`} title="查看详情" icon={<EyeOutlined />} onClick={() => handleView(record)} />
+                    <Button
+                        type="text"
+                        size="small"
+                        disabled={Boolean(record.subscriptionId)}
+                        aria-label={`编辑${record.name}`}
+                        title={record.subscriptionId ? '订阅源由远程列表更新' : '编辑'}
+                        icon={<EditOutlined />}
+                        onClick={() => handleEdit(record)}
+                    />
                     <Popconfirm title="确定要删除这个视频源吗？" onConfirm={() => handleDelete(record.id)} okText="确定" cancelText="取消">
-                        <Button type="text" size="small" danger icon={<DeleteOutlined />} />
+                        <Button
+                            type="text"
+                            size="small"
+                            danger
+                            disabled={Boolean(record.subscriptionId)}
+                            aria-label={`删除${record.name}`}
+                            title={record.subscriptionId ? '请在订阅管理移除' : '删除'}
+                            icon={<DeleteOutlined />}
+                        />
                     </Popconfirm>
                 </Space>
             )
@@ -357,14 +384,12 @@ const CmsManagement = () => {
                 <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd} style={{ width: 124 }}>
                     添加视频源
                 </Button>
-                <Button icon={<ReloadOutlined />} onClick={fetchVideoSources} loading={isLoading}>
-                    刷新
-                </Button>
+
                 <Button icon={<DownloadOutlined />} onClick={handleDownloadTemplate} style={{ width: 124 }}>
                     下载模板
                 </Button>
-                <Button icon={<UploadOutlined />} onClick={handleExport} style={{ width: 124 }}>
-                    导出
+                <Button icon={<UploadOutlined />} onClick={handleExport} disabled={!videoSources.length} style={{ width: 124 }}>
+                    导出本地源
                 </Button>
                 <Button icon={<LinkOutlined />} onClick={handleUrlImport} style={{ width: 124 }}>
                     从 URL 导入
@@ -372,14 +397,14 @@ const CmsManagement = () => {
                 <Button icon={<UploadOutlined />} onClick={handleFileImport} style={{ width: 124 }}>
                     导入文件
                 </Button>
-                <Popconfirm title="确定要清空所有视频源吗？" onConfirm={handleClearAll} okText="确定" cancelText="取消">
-                    <Button danger icon={<ClearOutlined />} style={{ width: 124 }}>
+                <Popconfirm title="清空全部视频源？" description="此操作无法撤销，建议先导出备份。" onConfirm={handleClearAll} okText="确定" cancelText="取消">
+                    <Button danger disabled={!videoSources.length} icon={<ClearOutlined />} style={{ width: 124 }}>
                         清空全部
                     </Button>
                 </Popconfirm>
             </div>
 
-            <Table columns={columns} dataSource={videoSources} rowKey="id" loading={isLoading} pagination={{ pageSize: 10 }} />
+            <Table columns={columns} dataSource={videoSources} rowKey="id" loading={isLoading} scroll={{ x: 600 }} pagination={{ pageSize: 10, hideOnSinglePage: true }} />
 
             {/* 添加/编辑模态框 */}
             <Modal
@@ -454,8 +479,14 @@ const CmsManagement = () => {
                 title={isUrlImportMode ? '从 URL 导入' : '导入视频源'}
                 open={isImportModalOpen}
                 onOk={handleImportModalOk}
-                onCancel={handleImportModalCancel}
+                onCancel={isImporting ? undefined : handleImportModalCancel}
+                keyboard={!isImporting}
+                closable={!isImporting}
+                mask={{ closable: !isImporting }}
                 confirmLoading={isImporting}
+                okText={importMode === 'overwrite' ? '覆盖并导入' : '合并导入'}
+                okButtonProps={{ danger: importMode === 'overwrite', disabled: isUrlImportMode ? !importUrl.trim() : !pendingImportItems?.length }}
+                cancelButtonProps={{ disabled: isImporting }}
                 width={500}
                 centered
                 destroyOnHidden
@@ -478,10 +509,10 @@ const CmsManagement = () => {
                             <Radio value="overwrite">
                                 <Text strong>全覆盖</Text>
                                 <br />
-                                <Text type="secondary">清空现有视频源，仅保留导入的数据</Text>
+                                <Text type="secondary">替换本地视频源，保留订阅源；同地址导入项转为本地管理</Text>
                             </Radio>
                             <Radio value="merge">
-                                <Text strong>合并</Text>
+                                <Text strong>合并（推荐）</Text>
                                 <br />
                                 <Text type="secondary">将导入数据合并到现有列表，相同 URL 的源会被替换</Text>
                             </Radio>

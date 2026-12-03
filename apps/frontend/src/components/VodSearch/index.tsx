@@ -1,262 +1,111 @@
-import { useKeyPress } from 'ahooks';
-import { Button, Flex, Input, Modal, theme } from 'antd';
-import { debounce, trim } from 'lodash';
-import React, { useState } from 'react';
+import { SearchOutlined } from '@ant-design/icons';
+import { Button, Empty, Flex, Input, Spin } from 'antd';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 
-import SearchIcon from '../Icons/SearchIcon';
-import Loading from '../Loading';
-import MediaList, { MediaListItem } from '../MediaList';
+import MediaList from '../MediaList';
 import SearchTmdb from '../SearchTmdb';
 
-import useIsMobile from '@/hooks/useIsMobile';
+import SearchDialog from '@/components/SearchDialog';
 import { useIsTmdbView } from '@/hooks/useTmdb';
 import { searchApi } from '@/services';
-import { SearchData } from '@/types';
+import type { SearchData } from '@/types';
 
 export interface VodSearchProps {
     style?: React.CSSProperties;
     site: string;
 }
 
-interface SearchContentProps {
-    site: string;
-    onCancel: () => void;
-    style?: React.CSSProperties;
-    onItemClick?: (item: MediaListItem) => void;
-}
-
-const SearchContent: React.FC<SearchContentProps> = (props) => {
-    const { site, onCancel, style, onItemClick } = props;
-    const { token } = theme.useToken();
+function SearchContent({ site, onClose }: { site: string; onClose: () => void }) {
     const [value, setValue] = useState('');
-    const [dataSource, setDataSource] = useState<SearchData[]>([]);
+    const [items, setItems] = useState<SearchData[]>([]);
     const [loading, setLoading] = useState(false);
+    const [error, setError] = useState(false);
+    const requestRef = useRef(0);
+    const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-    const getSearchData = debounce(async (val: string) => {
-        setLoading(true);
-        try {
-            const res = await searchApi(site, {
-                keyword: val,
-                page: 1
-            });
-            const { code, data } = res;
-            if (code === 0) {
-                setDataSource(data);
+    const search = useCallback(
+        async (query: string) => {
+            clearTimeout(timerRef.current);
+            const requestId = ++requestRef.current;
+            if (!query.trim()) {
+                setLoading(false);
+                return;
             }
-        } catch (error) {
-            console.log(error);
-        } finally {
-            setLoading(false);
-        }
-    }, 800);
+            setLoading(true);
+            setError(false);
+            try {
+                const res = await searchApi(site, { keyword: query.trim(), page: 1 });
+                if (requestId !== requestRef.current) return;
+                if (res.code !== 0) throw new Error('搜索失败');
+                setItems(res.data);
+            } catch {
+                if (requestId === requestRef.current) setError(true);
+            } finally {
+                if (requestId === requestRef.current) setLoading(false);
+            }
+        },
+        [site]
+    );
+
+    useEffect(
+        () => () => {
+            clearTimeout(timerRef.current);
+            requestRef.current++;
+        },
+        []
+    );
 
     return (
-        <Flex
-            vertical
-            style={{
-                ...style
-            }}
-        >
-            <Flex
-                align="center"
-                justify="space-between"
-                gap={10}
-                style={{
-                    padding: 10
+        <Flex vertical style={{ height: '100%' }} gap={16}>
+            <Input
+                autoFocus
+                aria-label="搜索电影、剧集"
+                prefix={<SearchOutlined />}
+                placeholder="输入片名，自动搜索"
+                allowClear
+                value={value}
+                onChange={(event) => {
+                    const query = event.target.value;
+                    setValue(query);
+                    requestRef.current++;
+                    clearTimeout(timerRef.current);
+                    setItems([]);
+                    setError(false);
+                    setLoading(!!query.trim());
+                    if (query.trim()) timerRef.current = setTimeout(() => search(query), 300);
                 }}
-            >
-                <Input
-                    value={value}
-                    onChange={(e) => {
-                        setValue(e.target.value);
-                    }}
-                    prefix={
-                        <Button
-                            size="small"
-                            icon={
-                                <SearchIcon
-                                    style={{
-                                        color: token.colorTextPlaceholder
-                                    }}
-                                />
-                            }
-                            type="text"
-                        ></Button>
-                    }
-                    placeholder="请输入关键字后搜索"
-                />
-                <Button
-                    onClick={() => {
-                        if (!trim(value)) {
-                            return;
-                        }
-                        getSearchData(value);
-                    }}
-                    type="primary"
-                >
-                    搜索
-                </Button>
-                <Button onClick={onCancel}>取消</Button>
-            </Flex>
-
-            <div style={{ height: 'calc(100% - 60px)', overflowY: 'auto', padding: '0 16px 16px 16px' }}>
+                onPressEnter={() => search(value)}
+            />
+            <div style={{ overflowY: 'auto', flex: 1 }} aria-busy={loading}>
                 {loading ? (
-                    <Loading description="搜索中" />
-                ) : (
+                    <div className="state-message" role="status">
+                        <Spin />
+                        正在搜索…
+                    </div>
+                ) : error ? (
+                    <Empty description="搜索失败，请检查网络后重试">
+                        <Button onClick={() => search(value)}>重试</Button>
+                    </Empty>
+                ) : items.length ? (
                     <MediaList
-                        items={dataSource.map((vod): MediaListItem => ({
-                            id: vod.vod_id,
-                            title: vod.vod_name,
-                            posterUrl: vod.vod_pic,
-                            badge: vod.vod_remarks || undefined
-                        }))}
-                        onItemClick={onItemClick}
+                        items={items.map((vod) => ({ id: vod.vod_id, title: vod.vod_name, posterUrl: vod.vod_pic, badge: vod.vod_remarks || undefined }))}
+                        onItemClick={(item) => {
+                            onClose();
+                            window.open(`/detail/cms/${encodeURIComponent(String(item.id))}?site=${encodeURIComponent(site)}`, '_blank', 'noopener,noreferrer');
+                        }}
                     />
+                ) : (
+                    <div className="state-message" role="status">
+                        {value.trim() ? '没有找到相关影片，试试其他片名' : '输入片名，搜索当前视频源'}
+                    </div>
                 )}
             </div>
         </Flex>
     );
-};
+}
 
-const CmsVodSearch: React.FC<VodSearchProps> = (props) => {
-    const { style, site } = props;
-
-    const { token } = theme.useToken();
-    const { isMobile } = useIsMobile();
-
-    const [showSearch, setShowSearch] = useState(false);
-    useKeyPress(['meta.k'], () => {
-        setShowSearch(true);
-    });
-
-    useKeyPress(['ctrl.k'], () => {
-        setShowSearch(true);
-    });
-
-    useKeyPress(27, () => {
-        setShowSearch(false);
-    });
-
-    return (
-        <div style={{ display: 'inline-flex', justifyContent: 'center' }}>
-            {isMobile ? (
-                <SearchIcon
-                    style={{
-                        cursor: 'pointer'
-                    }}
-                    onClick={() => {
-                        setShowSearch(true);
-                    }}
-                />
-            ) : (
-                <Input
-                    onFocus={() => {
-                        setShowSearch(true);
-                    }}
-                    prefix={
-                        <Button
-                            size="small"
-                            icon={
-                                <SearchIcon
-                                    style={{
-                                        color: token.colorTextPlaceholder
-                                    }}
-                                />
-                            }
-                            type="text"
-                        ></Button>
-                    }
-                    suffix={
-                        <Flex
-                            style={{
-                                color: token.colorTextPlaceholder,
-                                border: `1px solid ${token.colorBorder}`,
-                                padding: '0 4px',
-                                fontSize: 12,
-                                borderRadius: 4
-                            }}
-                            gap={2}
-                        >
-                            <div>⌘</div>
-                            <div>K</div>
-                        </Flex>
-                    }
-                    placeholder="搜索"
-                    style={{ ...style, width: 200 }}
-                />
-            )}
-
-            {showSearch && isMobile && (
-                <div
-                    style={{
-                        position: 'fixed',
-                        inset: 0,
-                        width: '100dvw',
-                        height: '100dvh',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        backgroundColor: 'var(--color-bg)',
-                        zIndex: 1000
-                    }}
-                >
-                    <SearchContent
-                        site={site}
-                        onCancel={() => {
-                            setShowSearch(false);
-                        }}
-                        onItemClick={(media) => {
-                            setShowSearch(false);
-                            window.open(`/detail/cms/${encodeURIComponent(String(media.id))}?site=${site}`, '_blank', 'noopener,noreferrer');
-                        }}
-                        style={{
-                            height: '100%',
-                            overflowY: 'auto'
-                        }}
-                    ></SearchContent>
-                </div>
-            )}
-
-            {showSearch && !isMobile && (
-                <Modal
-                    open
-                    footer={null}
-                    title={null}
-                    closeIcon={null}
-                    mask
-                    width={800}
-                    styles={{
-                        body: {
-                            padding: 10
-                        }
-                    }}
-                >
-                    <SearchContent
-                        style={{
-                            height: 500
-                        }}
-                        site={site}
-                        onCancel={() => {
-                            setShowSearch(false);
-                        }}
-                        onItemClick={(media) => {
-                            setShowSearch(false);
-                            window.open(`/detail/cms/${encodeURIComponent(String(media.id))}?site=${site}`, '_blank', 'noopener,noreferrer');
-                        }}
-                    ></SearchContent>
-                </Modal>
-            )}
-        </div>
-    );
-};
-
-const VodSearch: React.FC<VodSearchProps> = (props) => {
+export default function VodSearch({ style, site }: VodSearchProps) {
     const isTmdbView = useIsTmdbView();
-
-    if (isTmdbView) {
-        return <SearchTmdb style={props.style} />;
-    }
-
-    return <CmsVodSearch {...props} />;
-};
-
-export default VodSearch;
+    if (isTmdbView) return <SearchTmdb style={style} />;
+    return <SearchDialog style={style}>{(onClose) => <SearchContent site={site} onClose={onClose} />}</SearchDialog>;
+}
