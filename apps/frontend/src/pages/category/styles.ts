@@ -5,6 +5,12 @@ export const useStyles = createStyles(({ css, token }) => ({
         height: 100%;
         width: 100%;
     `,
+    pagination: css`
+        display: flex;
+        justify-content: center;
+        margin-top: 28px;
+        padding-bottom: 8px;
+    `,
     filters: css`
         background: ${token.colorBgContainer};
         border-radius: 8px;

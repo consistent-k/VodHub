@@ -17,7 +17,9 @@ if (config.connect.listenInaddrAny) {
     }
 }
 
-logger.info(`⚙ Config: 👉 ${JSON.stringify(config, null, 2)}`);
+logger.info(
+    `⚙ Config: 👉 ${JSON.stringify({ ...config, tmdb: { ...config.tmdb, apiToken: config.tmdb.apiToken ? '[REDACTED]' : '' }, ai: { ...config.ai, apiKey: config.ai.apiKey ? '[REDACTED]' : '' } }, null, 2)}`
+);
 
 const server = serve({
     fetch: app.fetch,

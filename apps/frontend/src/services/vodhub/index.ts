@@ -1,8 +1,9 @@
+import type { CategoryResponse } from '@vodhub/shared';
 import { ApiResponse } from '@vodhub/shared/types';
 import type { VideoSource } from '@vodhub/shared/types/video-source';
 
 import useVideoSourcesStore from '@/store/useVideoSourcesStore';
-import { HomeData, HomeVodData, CategoryVodData, DetailData, PlayData, SearchData } from '@/types';
+import { HomeData, HomeVodData, DetailData, PlayData, SearchData } from '@/types';
 import type { TmdbDetailData, TmdbHomeData, TmdbSearchData, TmdbGenre, TmdbSeasonData } from '@/types/tmdb';
 import request from '@/utils/request';
 import type { BaseRequestConfig } from '@/utils/request';
@@ -89,10 +90,11 @@ export const homeVodApi = async (site_name: string) => {
     return Promise.reject(new Error('CMS source not found'));
 };
 
-export const categoryApi = async (site_name: string, params: CategoryParams) => {
+export const categoryApi = async (site_name: string, params: CategoryParams, config?: Pick<BaseRequestConfig, 'signal' | 'timeout'>) => {
     const cmsUrl = await getCmsUrl(site_name);
     if (cmsUrl) {
-        return request.get<ApiResponse<CategoryVodData[]>>(`/proxy`, {
+        return request.get<CategoryResponse>(`/proxy`, {
+            ...config,
             headers: {
                 'x-proxy-target': cmsUrl,
                 'x-proxy-action': 'category'
