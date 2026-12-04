@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Empty } from 'antd';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router';
 import store from 'store2';
 
 import { useStyles } from './styles';
 
-import Loading from '@/components/Loading';
 import MediaList, { MediaListItem } from '@/components/MediaList';
 import { categoryApi, homeApi } from '@/services';
 import { CategoryVodData, Filter, FilterItem, HomeData } from '@/types';
@@ -20,11 +20,13 @@ const CategoryPage = () => {
     const id = searchParams.get('id') || '';
     const name = searchParams.get('name') || '';
     const site = searchParams.get('site') || '';
+    const requestRef = useRef(0);
     const [filters, setFilters] = useState<Record<string, string>>({});
     const [currentData, setCurrentData] = useState<HomeData | undefined>();
 
     const getCategory = useCallback(
         async (id: string | number) => {
+            const requestId = ++requestRef.current;
             setLoading(true);
             try {
                 const res = await categoryApi(site, {
@@ -33,6 +35,7 @@ const CategoryPage = () => {
                     limit: 30,
                     ...filters
                 });
+                if (requestId !== requestRef.current) return;
                 const { code, data } = res;
                 if (code === 0) {
                     setCategoryList(
@@ -48,9 +51,10 @@ const CategoryPage = () => {
                     setCategoryList([]);
                 }
             } catch (error) {
+                if (requestId === requestRef.current) setCategoryList([]);
                 console.log(error);
             } finally {
-                setLoading(false);
+                if (requestId === requestRef.current) setLoading(false);
             }
         },
         [site, filters, name]
@@ -89,6 +93,13 @@ const CategoryPage = () => {
             .catch(() => {});
     }, [id, site]);
 
+    useEffect(
+        () => () => {
+            requestRef.current++;
+        },
+        []
+    );
+
     const typeMap: Record<string, string> = {
         class: '分类',
         area: '地区',
@@ -110,38 +121,49 @@ const CategoryPage = () => {
 
     return (
         <div className={styles.category}>
-            {loading ? (
-                <Loading fullscreen description="加载中" />
-            ) : (
-                <>
-                    {currentData?.filters?.length ? (
-                        <div className={styles.filters}>
-                            {currentData.filters.map((item: Filter) => {
-                                return (
-                                    <div key={item.type} className={styles.filter}>
-                                        <div className={styles.label}>{typeMap[item.type]}</div>
-                                        <div className={styles.options}>
-                                            {item.children.map((cItem: FilterItem) => {
-                                                const currentValue = filters[item.type] || '';
-                                                return (
-                                                    <div
-                                                        key={cItem.label}
-                                                        className={cx(styles.option, currentValue === cItem.value && styles.active)}
-                                                        onClick={() => {
+            <>
+                {currentData?.filters?.length ? (
+                    <div className={styles.filters}>
+                        {currentData.filters.map((item: Filter) => {
+                            return (
+                                <div key={item.type} className={styles.filter}>
+                                    <div className={styles.label}>{typeMap[item.type]}</div>
+                                    <div className={styles.options}>
+                                        {item.children.map((cItem: FilterItem) => {
+                                            const currentValue = filters[item.type] || '';
+                                            return (
+                                                <div
+                                                    key={cItem.label}
+                                                    className={cx(styles.option, currentValue === cItem.value && styles.active)}
+                                                    role="button"
+                                                    tabIndex={0}
+                                                    aria-pressed={currentValue === cItem.value}
+                                                    onKeyDown={(event) => {
+                                                        if (event.key === 'Enter' || event.key === ' ') {
+                                                            event.preventDefault();
                                                             handleFilterChange(item.type, cItem.label === '全部' ? '' : cItem.value);
-                                                        }}
-                                                    >
-                                                        {cItem.label}
-                                                    </div>
-                                                );
-                                            })}
-                                        </div>
+                                                        }
+                                                    }}
+                                                    onClick={() => {
+                                                        handleFilterChange(item.type, cItem.label === '全部' ? '' : cItem.value);
+                                                    }}
+                                                >
+                                                    {cItem.label}
+                                                </div>
+                                            );
+                                        })}
                                     </div>
-                                );
-                            })}
-                        </div>
-                    ) : null}
+                                </div>
+                            );
+                        })}
+                    </div>
+                ) : null}
 
+                <div role="status" style={{ height: 28, color: 'var(--color-text-secondary)', fontSize: 14 }}>
+                    {loading ? '正在筛选…' : `找到 ${categoryList.length} 部影片`}
+                </div>
+                {!loading && !categoryList.length && <Empty description="没有符合条件的影片，试试其他筛选条件" />}
+                <div aria-busy={loading} style={{ opacity: loading ? 0.5 : 1, transition: 'opacity var(--motion-fast) var(--motion-ease)', pointerEvents: loading ? 'none' : undefined }}>
                     <MediaList
                         items={categoryList.map((vod): MediaListItem => ({
                             id: vod.vod_id,
@@ -153,8 +175,8 @@ const CategoryPage = () => {
                             window.open(`/detail/cms/${encodeURIComponent(String(media.id))}?site=${site}`, '_blank', 'noopener,noreferrer');
                         }}
                     />
-                </>
-            )}
+                </div>
+            </>
         </div>
     );
 };

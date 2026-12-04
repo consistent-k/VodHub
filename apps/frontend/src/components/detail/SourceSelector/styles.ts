@@ -32,7 +32,13 @@ export const useStyles = createStyles(({ css, token }) => ({
         cursor: pointer;
         border: 1px solid ${token.colorBorderSecondary};
         background: ${token.colorBgElevated};
-        transition: all 0.2s;
+        transition:
+            transform var(--motion-duration) var(--motion-ease),
+            opacity var(--motion-duration) var(--motion-ease),
+            background-color var(--motion-fast) var(--motion-ease),
+            color var(--motion-fast) var(--motion-ease),
+            border-color var(--motion-fast) var(--motion-ease),
+            box-shadow var(--motion-fast) var(--motion-ease);
         &:hover {
             border-color: var(--color-primary-alpha-medium);
             background: var(--color-bg-elevated-hover);

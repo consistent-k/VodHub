@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 
+import useVideoSourcesStore from './useVideoSourcesStore';
+
 import type { CmsMatchResult } from '@/types/tmdb';
 
 interface MatchCacheEntry {
@@ -19,7 +21,14 @@ const CACHE_TTL = 10 * 60 * 1000;
 const useTmdbMatchStore = create<TmdbMatchStore>()((set, get) => ({
     cache: {},
     getMatch: (mediaType, id) => {
-        const key = `tmdb:${mediaType}:${id}`;
+        const key = JSON.stringify([
+            mediaType,
+            id,
+            useVideoSourcesStore
+                .getState()
+                .videoSources.filter((s) => s.enabled)
+                .map((s) => [s.id, s.url, s.name])
+        ]);
         const entry = get().cache[key];
         if (!entry) return undefined;
         if (Date.now() - entry.timestamp > CACHE_TTL) {
@@ -30,7 +39,14 @@ const useTmdbMatchStore = create<TmdbMatchStore>()((set, get) => ({
         return entry.results;
     },
     setMatch: (mediaType, id, results) => {
-        const key = `tmdb:${mediaType}:${id}`;
+        const key = JSON.stringify([
+            mediaType,
+            id,
+            useVideoSourcesStore
+                .getState()
+                .videoSources.filter((s) => s.enabled)
+                .map((s) => [s.id, s.url, s.name])
+        ]);
         set({
             cache: {
                 ...get().cache,

@@ -38,7 +38,13 @@ export const useStyles = createStyles(({ css, token }) => ({
         border-radius: 6px;
         color: ${token.colorTextSecondary};
         cursor: pointer;
-        transition: all 0.2s ease;
+        transition:
+            transform var(--motion-duration) var(--motion-ease),
+            opacity var(--motion-duration) var(--motion-ease),
+            background-color var(--motion-fast) var(--motion-ease),
+            color var(--motion-fast) var(--motion-ease),
+            border-color var(--motion-fast) var(--motion-ease),
+            box-shadow var(--motion-fast) var(--motion-ease);
         flex-shrink: 0;
         z-index: 2;
         margin: 0 8px;
@@ -94,7 +100,13 @@ export const useStyles = createStyles(({ css, token }) => ({
         font-size: 14px;
         font-weight: 500;
         cursor: pointer;
-        transition: all 0.2s ease;
+        transition:
+            transform var(--motion-duration) var(--motion-ease),
+            opacity var(--motion-duration) var(--motion-ease),
+            background-color var(--motion-fast) var(--motion-ease),
+            color var(--motion-fast) var(--motion-ease),
+            border-color var(--motion-fast) var(--motion-ease),
+            box-shadow var(--motion-fast) var(--motion-ease);
         white-space: nowrap;
         outline: none;
         &:hover {

@@ -2,11 +2,13 @@ import { createStyles } from 'antd-style';
 
 export const useStyles = createStyles(({ css, token }) => ({
     home: css`
-        height: 100%;
         width: 100%;
         display: flex;
         flex-direction: column;
-        gap: 40px;
+        gap: 36px;
+        @media (max-width: 767px) {
+            gap: 28px;
+        }
     `,
     section: css`
         display: flex;

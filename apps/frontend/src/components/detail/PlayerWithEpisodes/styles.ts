@@ -41,7 +41,13 @@ export const useStyles = createStyles(({ css, token }) => ({
         font-weight: 400;
         color: ${token.colorTextSecondary};
         cursor: pointer;
-        transition: all 0.2s;
+        transition:
+            transform var(--motion-duration) var(--motion-ease),
+            opacity var(--motion-duration) var(--motion-ease),
+            background-color var(--motion-fast) var(--motion-ease),
+            color var(--motion-fast) var(--motion-ease),
+            border-color var(--motion-fast) var(--motion-ease),
+            box-shadow var(--motion-fast) var(--motion-ease);
         text-align: center;
         box-shadow: var(--shadow-border);
         overflow: hidden;

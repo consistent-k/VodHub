@@ -15,7 +15,11 @@ const generateId = (): string => {
 };
 
 const normalizeUrl = (url: string): string => {
-    return url.trim().replace(/\/+$/, '').toLowerCase();
+    try {
+        return new URL(url.trim()).href.replace(/\/+$/, '');
+    } catch {
+        return url.trim().replace(/\/+$/, '');
+    }
 };
 
 const dedupByUrl = (sources: VideoSource[]): VideoSource[] => {
@@ -27,6 +31,7 @@ const dedupByUrl = (sources: VideoSource[]): VideoSource[] => {
 };
 
 interface VideoSourcesStore {
+    syncSubscription: (id: string, items: ImportVideoSourceItem[]) => void;
     videoSources: VideoSource[];
     isLoading: boolean;
     error: string | null;
@@ -41,12 +46,37 @@ interface VideoSourcesStore {
 
     clearError: () => void;
     clearVideoSources: () => void;
+    reorderSources: (ids: string[]) => void;
 }
 
 const useVideoSourcesStore = create<VideoSourcesStore>()(
     persist(
         (set, get) => ({
             videoSources: [],
+            syncSubscription: (id, items) =>
+                set((state) => {
+                    const now = new Date().toISOString();
+                    const existing = state.videoSources.filter((source) => source.subscriptionId === id);
+                    const occupied = new Set(state.videoSources.filter((source) => source.subscriptionId !== id).map((source) => normalizeUrl(source.url)));
+                    const incoming = new Map(items.filter((item) => !occupied.has(normalizeUrl(item.url))).map((item) => [normalizeUrl(item.url), item]));
+                    const updated = state.videoSources.flatMap((source) => {
+                        if (source.subscriptionId !== id) return [source];
+                        const item = incoming.get(normalizeUrl(source.url));
+                        if (!item) return [];
+                        incoming.delete(normalizeUrl(source.url));
+                        return [{ ...source, name: item.name, url: item.url, description: item.description || '', updatedAt: now }];
+                    });
+                    for (const item of incoming.values()) {
+                        const old = existing.find((source) => normalizeUrl(source.url) === normalizeUrl(item.url));
+                        updated.push({ ...item, id: old?.id || generateId(), enabled: old?.enabled ?? item.enabled ?? true, createdAt: old?.createdAt || now, updatedAt: now, subscriptionId: id });
+                    }
+                    return { videoSources: updated };
+                }),
+            reorderSources: (ids) =>
+                set((state) => {
+                    const rank = new Map(ids.map((id, index) => [id, index]));
+                    return { videoSources: [...state.videoSources].sort((a, b) => (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity)) };
+                }),
             isLoading: false,
             error: null,
 
@@ -104,6 +134,8 @@ const useVideoSourcesStore = create<VideoSourcesStore>()(
                     if (!existingSource) {
                         throw new Error('视频源未找到');
                     }
+                    if (existingSource.subscriptionId && (input.name !== undefined || input.url !== undefined || input.description !== undefined))
+                        throw new Error('订阅源的内容由订阅更新，请在订阅管理中刷新');
 
                     const updatedSource: VideoSource = {
                         ...existingSource,
@@ -136,6 +168,7 @@ const useVideoSourcesStore = create<VideoSourcesStore>()(
                     if (!source) {
                         throw new Error('视频源未找到');
                     }
+                    if (source.subscriptionId) throw new Error('请从订阅管理移除所属订阅');
 
                     set((state) => ({
                         videoSources: state.videoSources.filter((source) => source.id !== id),
@@ -158,7 +191,21 @@ const useVideoSourcesStore = create<VideoSourcesStore>()(
                 await get().updateVideoSource({ id, enabled: !source.enabled });
             },
 
-            importVideoSources: (items, mode = 'overwrite') => {
+            importVideoSources: (items, mode = 'merge') => {
+                for (const item of items) {
+                    if (
+                        !item ||
+                        typeof item.name !== 'string' ||
+                        !item.name.trim() ||
+                        typeof item.url !== 'string' ||
+                        (item.enabled !== undefined && typeof item.enabled !== 'boolean') ||
+                        (item.description !== undefined && typeof item.description !== 'string')
+                    ) {
+                        throw new Error('每条视频源需要名称和有效的 HTTP 地址');
+                    }
+                    const url = new URL(item.url);
+                    if (!['http:', 'https:'].includes(url.protocol)) throw new Error('视频源地址仅支持 HTTP 或 HTTPS');
+                }
                 const now = new Date().toISOString();
 
                 // 将导入项转换为 VideoSource，生成新 ID
@@ -177,7 +224,8 @@ const useVideoSourcesStore = create<VideoSourcesStore>()(
 
                 set((state) => {
                     if (mode === 'overwrite') {
-                        return { videoSources: deduped, isLoading: false };
+                        const localUrls = new Set(deduped.map((item) => normalizeUrl(item.url)));
+                        return { videoSources: [...deduped, ...state.videoSources.filter((source) => source.subscriptionId && !localUrls.has(normalizeUrl(source.url)))], isLoading: false };
                     }
 
                     // 合并模式：与已有源合并，同 URL 的旧源被替换
@@ -186,7 +234,7 @@ const useVideoSourcesStore = create<VideoSourcesStore>()(
                         const normalizedUrl = normalizeUrl(newSource.url);
                         const existingIndex = merged.findIndex((s) => normalizeUrl(s.url) === normalizedUrl);
                         if (existingIndex >= 0) {
-                            merged[existingIndex] = newSource;
+                            merged[existingIndex] = { ...newSource, id: merged[existingIndex].id, createdAt: merged[existingIndex].createdAt };
                         } else {
                             merged.push(newSource);
                         }

@@ -35,13 +35,25 @@ const SourceSelector: React.FC<SourceSelectorProps> = ({ sources, isMatching, pr
 
             {isMatching && allResults.length === 0 && <div className={styles.matchingNote}>正在搜索可用的播放源...</div>}
 
-            {!isMatching && allResults.length === 0 && <div className={styles.empty}>暂无可用播放源</div>}
+            {!isMatching && allResults.length === 0 && <div className={styles.empty}>没有找到可用播放源，可到设置中添加或启用视频源</div>}
 
             {allResults.length > 0 && (
                 <Row gutter={[10, 10]}>
                     {allResults.map((result) => (
                         <Col key={`${result.site}-${result.vod_id}`} xs={12} sm={8} md={6} lg={6} xl={4}>
-                            <div className={cx(styles.sourceCard, result.site === activeSourceId && styles.sourceCardActive)} onClick={() => onSelect(result.site, result.vod_id)}>
+                            <div
+                                className={cx(styles.sourceCard, result.site === activeSourceId && styles.sourceCardActive)}
+                                role="button"
+                                tabIndex={0}
+                                aria-pressed={result.site === activeSourceId}
+                                onKeyDown={(event) => {
+                                    if (event.key === 'Enter' || event.key === ' ') {
+                                        event.preventDefault();
+                                        onSelect(result.site, result.vod_id);
+                                    }
+                                }}
+                                onClick={() => onSelect(result.site, result.vod_id)}
+                            >
                                 {result.vod_pic && (
                                     <Image
                                         src={result.vod_pic}

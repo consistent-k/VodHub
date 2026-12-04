@@ -3,10 +3,12 @@ import { useNavigate, useLocation } from 'react-router';
 
 import Loading from '../Loading';
 
+import useSubscriptionRefresh from '@/hooks/useSubscriptionRefresh';
 import useAppConfigStore from '@/store/useAppConfigStore';
 import { useVodSitesStore } from '@/store/useVodSitesStore';
 
 export default function InitProvider({ children }: { children: React.ReactNode }) {
+    useSubscriptionRefresh();
     const { getVodTypes, isInitialized, hasError } = useVodSitesStore();
     const { tmdb_enabled, isConfigLoaded, fetchConfig } = useAppConfigStore();
 

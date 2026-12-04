@@ -9,7 +9,12 @@ export const useStyles = createStyles(({ css }) => ({
     `,
     main: css`
         flex: 1;
-        overflow-y: auto;
-        padding: 24px;
+        width: 100%;
+        max-width: 1600px;
+        margin: 0 auto;
+        padding: 28px;
+        @media (max-width: 767px) {
+            padding: 20px 16px;
+        }
     `
 }));

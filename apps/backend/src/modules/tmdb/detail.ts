@@ -74,6 +74,15 @@ const handler = async (ctx: Context) => {
                 originalLanguage: res.original_language,
                 episodeRunTime: res.episode_run_time,
                 numberOfSeasons: res.number_of_seasons,
+                seasons: res.seasons.map((season) => ({
+                    id: season.id,
+                    name: season.name,
+                    seasonNumber: season.season_number,
+                    episodeCount: season.episode_count,
+                    airDate: season.air_date || null,
+                    overview: season.overview,
+                    posterPath: season.poster_path || null
+                })),
                 numberOfEpisodes: res.number_of_episodes,
                 status: res.status,
                 tagline: res.tagline,

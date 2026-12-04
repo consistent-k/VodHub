@@ -3,7 +3,6 @@ import { Outlet } from 'react-router';
 
 import { useStyles } from './cmsPageLayoutStyles';
 
-import SiteHeader from '@/components/SiteHeader';
 import VodTypes from '@/components/VodTypes';
 import useSettingStore from '@/store/useSettingStore';
 
@@ -15,7 +14,6 @@ const CmsPageLayout = () => {
 
     return (
         <>
-            <SiteHeader />
             <VodTypes site={current_site} />
             <Content className={styles.content}>
                 <div className={styles.main}>

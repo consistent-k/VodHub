@@ -9,7 +9,11 @@ import CategoryPage from '@/pages/category';
 import CmsHomePage from '@/pages/cms';
 import CmsDetailPage from '@/pages/detail/cms';
 import TmdbDetailPage from '@/pages/detail/tmdb';
+import DiscoverPage from '@/pages/discover';
+import FavoritesPage from '@/pages/favorites';
+import HistoryPage from '@/pages/history';
 import HomePage from '@/pages/home';
+import SearchPage from '@/pages/search';
 import SettingPage from '@/pages/setting';
 
 const router = createBrowserRouter([
@@ -30,6 +34,10 @@ const router = createBrowserRouter([
                         children: [
                             { index: true, element: <Navigate to="/home" replace /> },
                             { path: 'home', element: <HomePage /> },
+                            { path: 'discover', element: <DiscoverPage /> },
+                            { path: 'search', element: <SearchPage /> },
+                            { path: 'history', element: <HistoryPage /> },
+                            { path: 'favorites', element: <FavoritesPage /> },
                             { path: 'detail/cms/:vodId', element: <CmsDetailPage /> },
                             { path: 'detail/tmdb/:tmdbId', element: <TmdbDetailPage /> },
                             { path: 'setting', element: <SettingPage /> },

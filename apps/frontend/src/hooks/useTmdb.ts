@@ -54,7 +54,7 @@ export const useTmdbHome = () => {
     }, [tmdb_enabled]);
 
     useEffect(() => {
-        if (tmdb_enabled && !fetchedRef.current) {
+        if (tmdb_enabled && !fetchedRef.current && !useTmdbStore.getState().isLoaded) {
             fetchedRef.current = true;
             fetch();
         }
@@ -71,6 +71,7 @@ export const useTmdbSearch = () => {
     const [isLoading, setIsLoading] = useState(false);
     const [totalPages, setTotalPages] = useState(0);
     const [totalResults, setTotalResults] = useState(0);
+    const [error, setError] = useState<string | null>(null);
     const abortRef = useRef(0);
 
     const search = useCallback(async (query: string, page = 1) => {
@@ -81,6 +82,7 @@ export const useTmdbSearch = () => {
 
         const requestId = ++abortRef.current;
         setIsLoading(true);
+        setError(null);
 
         try {
             const res = await tmdbSearchApi({ query, page });
@@ -88,8 +90,7 @@ export const useTmdbSearch = () => {
             if (requestId !== abortRef.current) return;
 
             if (res.code !== 0 || !res.data) {
-                if (page === 1) setResults([]);
-                return;
+                throw new Error('搜索暂时不可用');
             }
 
             const items = res.data.results;
@@ -104,6 +105,7 @@ export const useTmdbSearch = () => {
         } catch {
             if (requestId !== abortRef.current) return;
             if (page === 1) setResults([]);
+            setError('搜索失败，请检查网络后重试');
         } finally {
             if (requestId === abortRef.current) {
                 setIsLoading(false);
@@ -113,13 +115,21 @@ export const useTmdbSearch = () => {
 
     const reset = useCallback(() => {
         abortRef.current++;
+        setError(null);
         setResults([]);
         setTotalPages(0);
         setTotalResults(0);
         setIsLoading(false);
     }, []);
 
-    return { results, isLoading, totalPages, totalResults, search, reset };
+    useEffect(
+        () => () => {
+            abortRef.current++;
+        },
+        []
+    );
+
+    return { error, results, isLoading, totalPages, totalResults, search, reset };
 };
 
 export const useTmdbDetail = () => {

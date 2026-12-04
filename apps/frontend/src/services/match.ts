@@ -14,6 +14,7 @@ export interface MatchRequest {
     title: string;
     originalTitle: string;
     year?: number;
+    seasonNumber?: number;
     sources: SourceInput[];
 }
 
@@ -46,7 +47,8 @@ const getSourcesFromStore = (): SourceInput[] => {
         }));
 };
 
-const buildMatchRequest = (item: TmdbMediaItem): MatchRequest => ({
+const buildMatchRequest = (item: TmdbMediaItem, seasonNumber?: number): MatchRequest => ({
+    seasonNumber,
     tmdbId: item.id,
     mediaType: item.mediaType,
     title: item.title,
@@ -56,8 +58,8 @@ const buildMatchRequest = (item: TmdbMediaItem): MatchRequest => ({
 });
 
 /** Batch match: wait for all sources */
-export async function matchBatch(item: TmdbMediaItem): Promise<SourceMatchResult[]> {
-    const body = buildMatchRequest(item);
+export async function matchBatch(item: TmdbMediaItem, seasonNumber?: number): Promise<SourceMatchResult[]> {
+    const body = buildMatchRequest(item, seasonNumber);
     const res = await request.post<MatchResponse>('', {
         data: body,
         customPreFix: '/api/vodhub/match'
@@ -75,7 +77,8 @@ export function matchStream(
         onMatch: (result: SourceMatchResult) => void;
         onComplete: (summary: MatchSummary) => void;
         onError: (error: Error) => void;
-    }
+    },
+    seasonNumber?: number
 ): () => void {
     const sources = getSourcesFromStore();
     if (sources.length === 0) {
@@ -84,7 +87,7 @@ export function matchStream(
     }
 
     const controller = new AbortController();
-    const body = buildMatchRequest(item);
+    const body = buildMatchRequest(item, seasonNumber);
 
     fetch('/api/vodhub/match/stream', {
         method: 'POST',
@@ -103,7 +106,7 @@ export function matchStream(
             let buffer = '';
 
             const processLine = (line: string) => {
-                if (line.startsWith('data: ')) {
+                if (!controller.signal.aborted && line.startsWith('data: ')) {
                     const data = line.slice(6);
                     try {
                         const parsed = JSON.parse(data);

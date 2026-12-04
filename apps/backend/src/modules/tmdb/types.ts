@@ -33,6 +33,7 @@ export interface TmdbDetail extends TmdbMediaItem {
     genres: TmdbGenre[];
     runtime?: number;
     episodeRunTime?: number[];
+    seasons?: TmdbSeasonSummary[];
     numberOfSeasons?: number;
     numberOfEpisodes?: number;
     status: string;
@@ -66,4 +67,31 @@ export interface TmdbDetailData {
     };
     recommendations: TmdbMediaItem[];
     similar: TmdbMediaItem[];
+}
+
+export interface TmdbSeasonSummary {
+    id: number;
+    name: string;
+    seasonNumber: number;
+    episodeCount: number;
+    airDate: string | null;
+    overview: string;
+    posterPath: string | null;
+}
+export interface TmdbEpisode {
+    id: number;
+    name: string;
+    episodeNumber: number;
+    overview: string;
+    airDate: string | null;
+    runtime: number | null;
+    stillPath: string | null;
+    voteAverage: number;
+}
+export interface TmdbSeasonData {
+    id: number;
+    name: string;
+    seasonNumber: number;
+    overview: string;
+    episodes: TmdbEpisode[];
 }

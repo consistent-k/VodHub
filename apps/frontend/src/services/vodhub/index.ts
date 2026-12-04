@@ -3,8 +3,9 @@ import type { VideoSource } from '@vodhub/shared/types/video-source';
 
 import useVideoSourcesStore from '@/store/useVideoSourcesStore';
 import { HomeData, HomeVodData, CategoryVodData, DetailData, PlayData, SearchData } from '@/types';
-import type { TmdbDetailData, TmdbHomeData, TmdbSearchData } from '@/types/tmdb';
+import type { TmdbDetailData, TmdbHomeData, TmdbSearchData, TmdbGenre, TmdbSeasonData } from '@/types/tmdb';
 import request from '@/utils/request';
+import type { BaseRequestConfig } from '@/utils/request';
 
 const getVideoSourceBySite = async (site: string): Promise<VideoSource | undefined> => {
     const videoSourcesState = useVideoSourcesStore.getState();
@@ -130,10 +131,11 @@ export const playApi = async (site_name: string, params: PlayParams) => {
     return Promise.reject(new Error('CMS source not found'));
 };
 
-export const searchApi = async (site_name: string, params: SearchParams) => {
+export const searchApi = async (site_name: string, params: SearchParams, config?: Pick<BaseRequestConfig, 'signal' | 'timeout'>) => {
     const cmsUrl = await getCmsUrl(site_name);
     if (cmsUrl) {
         return request.get<ApiResponse<SearchData[]>>(`/proxy`, {
+            ...config,
             headers: {
                 'x-proxy-target': cmsUrl,
                 'x-proxy-action': 'search'
@@ -150,16 +152,34 @@ export const tmdbHomeApi = () => {
     });
 };
 
-export const tmdbSearchApi = (params: { query: string; page?: number }) => {
+export const tmdbSearchApi = (params: { query: string; page?: number }, config?: Pick<BaseRequestConfig, 'signal' | 'timeout'>) => {
     return request.get<{ code: number; data: TmdbSearchData }>(`/search`, {
         customPreFix: '/api/vodhub/tmdb',
+        ...config,
         params
     });
 };
 
-export const tmdbDetailApi = (params: { id: number; mediaType: 'movie' | 'tv' }) => {
+export const tmdbDetailApi = (params: { id: number; mediaType: 'movie' | 'tv' }, config?: Pick<BaseRequestConfig, 'signal' | 'timeout'>) => {
     return request.get<{ code: number; data: TmdbDetailData }>(`/detail`, {
         customPreFix: '/api/vodhub/tmdb',
+        ...config,
         params
     });
 };
+
+export interface DiscoverParams {
+    mediaType: 'movie' | 'tv';
+    genre?: string;
+    year?: string;
+    country?: string;
+    rating?: string;
+    sort?: string;
+    page?: number;
+}
+export const tmdbDiscoverApi = (params: DiscoverParams, signal?: AbortSignal) =>
+    request.get<{ code: number; data: TmdbSearchData | null }>('/discover', { customPreFix: '/api/vodhub/tmdb', params, signal });
+export const tmdbGenresApi = (mediaType: 'movie' | 'tv', signal?: AbortSignal) =>
+    request.get<{ code: number; data: TmdbGenre[] | null }>('/discover/genres', { customPreFix: '/api/vodhub/tmdb', params: { mediaType }, signal });
+export const tmdbSeasonApi = (id: number, season: number, signal?: AbortSignal) =>
+    request.get<{ code: number; data: TmdbSeasonData | null }>('/season', { customPreFix: '/api/vodhub/tmdb', params: { id, season }, signal });

@@ -1,5 +1,6 @@
 // 视频源
 export interface VideoSource {
+    subscriptionId?: string;
     id: string;
     name: string;
     url: string;
