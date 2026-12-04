@@ -80,3 +80,15 @@ export interface ApiResponse<T> {
     message: string;
     data: T;
 }
+
+/** CMS 上游分页信息，经后端统一为数字。 */
+export interface PaginationData {
+    page: number;
+    page_size: number;
+    page_count: number;
+    total: number;
+}
+
+export interface CategoryResponse extends ApiResponse<CategoryVodData[]> {
+    pagination?: PaginationData;
+}

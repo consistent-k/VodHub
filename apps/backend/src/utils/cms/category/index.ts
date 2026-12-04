@@ -12,7 +12,12 @@ import logger from '@/utils/logger';
 export const handler = async (ctx: Context, namespace: Namespace) => {
     try {
         const id = ctx.req.query('id') || '';
-        const page = ctx.req.query('page') || '1';
+        const positiveInteger = (value: unknown, fallback: number) => {
+            const number = Number(value);
+            return Number.isSafeInteger(number) && number > 0 ? number : fallback;
+        };
+        const page = positiveInteger(ctx.req.query('page'), 1);
+        const limit = Math.min(positiveInteger(ctx.req.query('limit'), 50), 100);
         const categoryClass = (ctx.req.query('class') || '') as string;
         const area = ctx.req.query('area') || '';
         const lang = ctx.req.query('lang') || '';
@@ -25,7 +30,7 @@ export const handler = async (ctx: Context, namespace: Namespace) => {
                 ac: 'detail',
                 t: id,
                 pg: page,
-                pagesize: 50,
+                pagesize: limit,
                 h: order,
                 cat: categoryClass,
                 area,
@@ -53,7 +58,13 @@ export const handler = async (ctx: Context, namespace: Namespace) => {
             return {
                 code: SUCCESS_CODE,
                 message: CATEGORY_MESSAGE.SUCCESS,
-                data: newList
+                data: newList,
+                pagination: {
+                    page: positiveInteger(res.page, page),
+                    page_size: positiveInteger(res.limit, limit),
+                    page_count: positiveInteger(res.pagecount, Math.max(1, Math.ceil(Number(res.total) / positiveInteger(res.limit, limit)) || 1)),
+                    total: Number.isSafeInteger(Number(res.total)) && Number(res.total) >= 0 ? Number(res.total) : newList.length
+                }
             };
         }
         logger.error(`${CATEGORY_MESSAGE.ERROR} - ${namespace.name} - ${JSON.stringify(res)}`);

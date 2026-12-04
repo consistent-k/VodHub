@@ -12,11 +12,15 @@ import { formatVodContent } from '@/utils/format';
 import logger from '@/utils/logger';
 
 function parseEpisodes(str: string): VodPlayList['urls'] {
-    const arr = str.split('#')?.filter((item) => item);
-    return arr.map((item) => ({
-        name: item.split('$')[0],
-        url: item.split('$')[1]
-    }));
+    return str
+        .split('#')
+        .filter((item) => item.trim())
+        .flatMap((item, index) => {
+            const separator = item.indexOf('$');
+            const url = (separator < 0 ? item : item.slice(separator + 1)).trim();
+            if (!url) return [];
+            return [{ name: (separator < 0 ? '' : item.slice(0, separator)).trim() || `第${index + 1}集`, url }];
+        });
 }
 
 export const handler = async (ctx: Context, namespace: Namespace) => {
@@ -49,13 +53,14 @@ export const handler = async (ctx: Context, namespace: Namespace) => {
                 vod_actor: data.vod_actor,
                 vod_director: data.vod_director,
                 vod_content: formatVodContent(data.vod_content),
-                vod_play_list: [
-                    {
-                        name: data.vod_play_from,
-                        urls: parseEpisodes(data.vod_play_url),
+                vod_play_list: data.vod_play_url
+                    .split('$$$')
+                    .map((line, index) => ({
+                        name: data.vod_play_from.split('$$$')[index]?.trim() || `线路${index + 1}`,
+                        urls: parseEpisodes(line),
                         parse_urls: []
-                    }
-                ]
+                    }))
+                    .filter((line) => line.urls.length > 0)
             };
             return {
                 code: SUCCESS_CODE,

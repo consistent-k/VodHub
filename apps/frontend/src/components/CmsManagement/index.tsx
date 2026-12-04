@@ -304,6 +304,10 @@ const CmsManagement = () => {
         }
         try {
             const { imported } = importVideoSources(items, mode);
+            const enabledSources = useVideoSourcesStore.getState().videoSources.filter((source) => source.enabled);
+            if (!enabledSources.some((source) => current_site === source.id || current_site === `custom_${source.id}`)) {
+                updateSetting({ current_site: enabledSources[0] ? `custom_${enabledSources[0].id}` : '' });
+            }
             message.success(`成功导入 ${imported} 条视频源`);
         } catch (error) {
             message.error(error instanceof Error ? error.message : '导入失败，请检查文件内容');

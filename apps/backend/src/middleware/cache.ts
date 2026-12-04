@@ -11,6 +11,13 @@ const { Hex } = CryptoJS.enc;
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const middleware: MiddlewareHandler = async (ctx, next) => {
+    const cacheDirectives = (ctx.req.header('Cache-Control') || '').split(',').map((directive) => directive.trim().toLowerCase());
+    if (cacheDirectives.some((directive) => directive === 'no-cache' || directive === 'no-store')) {
+        ctx.header('Cache-Control', 'no-cache');
+        await next();
+        return;
+    }
+
     const path = ctx.req.path;
     const query = ctx.req.query();
     const queryHash = '-' + CryptoJS.MD5(JSON.stringify(query)).toString(Hex);

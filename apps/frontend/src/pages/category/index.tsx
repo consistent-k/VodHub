@@ -1,43 +1,68 @@
-import { Empty } from 'antd';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import type { PaginationData } from '@vodhub/shared';
+import { Button, Empty, Pagination } from 'antd';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router';
 import store from 'store2';
 
 import { useStyles } from './styles';
 
 import MediaList, { MediaListItem } from '@/components/MediaList';
+import useIsMobile from '@/hooks/useIsMobile';
 import { categoryApi, homeApi } from '@/services';
 import { CategoryVodData, Filter, FilterItem, HomeData } from '@/types';
+import { scrollPageToTop } from '@/utils/pageScroll';
 
 const CategoryPage = () => {
     const [categoryList, setCategoryList] = useState<CategoryVodData[]>([]);
     const [loading, setLoading] = useState(true);
+    const [failed, setFailed] = useState(false);
+    const [retry, setRetry] = useState(0);
+    const [pagination, setPagination] = useState<PaginationData>();
+    const { isMobile } = useIsMobile();
     const { styles, cx } = useStyles();
 
-    const [searchParams] = useSearchParams();
+    const [searchParams, setSearchParams] = useSearchParams();
     const navigate = useNavigate();
 
     const id = searchParams.get('id') || '';
     const name = searchParams.get('name') || '';
     const site = searchParams.get('site') || '';
-    const requestRef = useRef(0);
-    const [filters, setFilters] = useState<Record<string, string>>({});
+    const requestedPage = Number(searchParams.get('page') || 1);
+    const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+    const filters = useMemo(() => Object.fromEntries(['class', 'area', 'lang', 'year', 'order'].flatMap((key) => (searchParams.get(key) ? [[key, searchParams.get(key)!]] : []))), [searchParams]);
     const [currentData, setCurrentData] = useState<HomeData | undefined>();
 
-    const getCategory = useCallback(
-        async (id: string | number) => {
-            const requestId = ++requestRef.current;
+    useEffect(() => {
+        if (!id || !site) return;
+        const controller = new AbortController();
+        const getCategory = async () => {
             setLoading(true);
+            setFailed(false);
             try {
-                const res = await categoryApi(site, {
-                    id: id,
-                    page: 1,
-                    limit: 30,
-                    ...filters
-                });
-                if (requestId !== requestRef.current) return;
+                const res = await categoryApi(
+                    site,
+                    {
+                        id: id,
+                        page,
+                        limit: 50,
+                        ...filters
+                    },
+                    { signal: controller.signal, timeout: 15000 }
+                );
+                if (controller.signal.aborted) return;
                 const { code, data } = res;
                 if (code === 0) {
+                    if (res.pagination && page > res.pagination.page_count) {
+                        setSearchParams(
+                            (params) => {
+                                params.set('page', String(res.pagination!.page_count));
+                                return params;
+                            },
+                            { replace: true }
+                        );
+                        return;
+                    }
+                    setPagination(res.pagination);
                     setCategoryList(
                         data.map((item) => {
                             return {
@@ -48,31 +73,29 @@ const CategoryPage = () => {
                         })
                     );
                 } else {
-                    setCategoryList([]);
+                    throw new Error('分类加载失败');
                 }
-            } catch (error) {
-                if (requestId === requestRef.current) setCategoryList([]);
-                console.log(error);
+            } catch {
+                if (!controller.signal.aborted) {
+                    setCategoryList([]);
+                    setFailed(true);
+                }
             } finally {
-                if (requestId === requestRef.current) setLoading(false);
+                if (!controller.signal.aborted) setLoading(false);
             }
-        },
-        [site, filters, name]
-    );
+        };
+        scrollPageToTop();
+        void getCategory();
+        return () => {
+            controller.abort();
+        };
+    }, [id, site, page, filters, name, retry, setSearchParams]);
 
     useEffect(() => {
         if (typeof site !== 'string' || !site) {
             navigate('/home');
         }
     }, [site, navigate]);
-
-    useEffect(() => {
-        if (typeof id === 'string' && id) {
-            if (site) {
-                getCategory(id);
-            }
-        }
-    }, [filters, id, site, getCategory]);
 
     useEffect(() => {
         const homeData: HomeData[] = store.get('vod_next_home_data') || [];
@@ -93,13 +116,6 @@ const CategoryPage = () => {
             .catch(() => {});
     }, [id, site]);
 
-    useEffect(
-        () => () => {
-            requestRef.current++;
-        },
-        []
-    );
-
     const typeMap: Record<string, string> = {
         class: '分类',
         area: '地区',
@@ -110,12 +126,11 @@ const CategoryPage = () => {
     };
 
     const handleFilterChange = (type: string, value: string) => {
-        setFilters((prev) => {
-            if (value === '') {
-                const { [type]: _, ...rest } = prev;
-                return rest;
-            }
-            return { ...prev, [type]: value };
+        setSearchParams((params) => {
+            if (value) params.set(type, value);
+            else params.delete(type);
+            params.delete('page');
+            return params;
         });
     };
 
@@ -160,9 +175,15 @@ const CategoryPage = () => {
                 ) : null}
 
                 <div role="status" style={{ height: 28, color: 'var(--color-text-secondary)', fontSize: 14 }}>
-                    {loading ? '正在筛选…' : `找到 ${categoryList.length} 部影片`}
+                    {loading ? '正在加载…' : failed ? '分类加载失败' : pagination ? `共 ${pagination.total} 部影片 · 第 ${page} / ${pagination.page_count} 页` : `找到 ${categoryList.length} 部影片`}
                 </div>
-                {!loading && !categoryList.length && <Empty description="没有符合条件的影片，试试其他筛选条件" />}
+                {!loading && failed ? (
+                    <Empty description="暂时无法加载这个分类，请重试">
+                        <Button onClick={() => setRetry((value) => value + 1)}>重试</Button>
+                    </Empty>
+                ) : (
+                    !loading && !categoryList.length && <Empty description="没有符合条件的影片，试试其他筛选条件" />
+                )}
                 <div aria-busy={loading} style={{ opacity: loading ? 0.5 : 1, transition: 'opacity var(--motion-fast) var(--motion-ease)', pointerEvents: loading ? 'none' : undefined }}>
                     <MediaList
                         items={categoryList.map((vod): MediaListItem => ({
@@ -176,6 +197,25 @@ const CategoryPage = () => {
                         }}
                     />
                 </div>
+                {!failed && pagination && pagination.page_count > 1 && (
+                    <nav className={styles.pagination} aria-label="影片分页">
+                        <Pagination
+                            current={page}
+                            pageSize={pagination.page_size}
+                            total={Math.max(pagination.total, (pagination.page_count - 1) * pagination.page_size + 1)}
+                            simple={isMobile}
+                            showSizeChanger={false}
+                            showQuickJumper={!isMobile}
+                            disabled={loading}
+                            onChange={(nextPage) =>
+                                setSearchParams((params) => {
+                                    params.set('page', String(nextPage));
+                                    return params;
+                                })
+                            }
+                        />
+                    </nav>
+                )}
             </>
         </div>
     );

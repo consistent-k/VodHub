@@ -185,6 +185,7 @@ $ docker compose -f docker-compose.prod.yml up -d
   - `CACHE_TTL=60` - 缓存时间（秒）
   - `BANNED_KEYWORDS=测试` - 禁用关键词
   - `TMDB_ENABLED=true` - 启用 TMDB 元数据（可选）
+  - `TMDB_BASE_URL=https://api.themoviedb.org/3` - TMDB API 地址；使用代理时填写包含 `/3` 的地址（可选）
   - `TMDB_API_TOKEN=xxx` - TMDB API 访问令牌（可选）
 - **数据持久化**：
   - 后端日志：主机 `./logs` 目录映射到容器日志目录
@@ -192,6 +193,10 @@ $ docker compose -f docker-compose.prod.yml up -d
 
 **环境变量自定义：**
 可根据实际需求在 `docker-compose.prod.yml` 中修改环境变量值，或通过 `.env` 文件注入。
+
+使用 Cloudflare Worker 代理时，可将 [cloudflare/tmdb-proxy.js](cloudflare/tmdb-proxy.js) 部署到 Worker，并将 `TMDB_BASE_URL` 设为 `https://你的Worker域名/3`。
+Token 仍配置在后端的 `TMDB_API_TOKEN`，Worker 透传认证头，无需保存 Token。此代理仅覆盖 API，图片仍由浏览器访问 `image.tmdb.org`。
+环境变量每行一项，URL 不使用反斜杠转义。修改后运行 `docker compose -f docker-compose.prod.yml up -d --force-recreate backend` 重新创建后端容器。
 
 ## 📂 项目结构
 
