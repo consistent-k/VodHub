@@ -6,7 +6,6 @@ import { useStyles } from './styles';
 
 import CmsManagement from '@/components/CmsManagement';
 import PlaybackPreferences from '@/components/PlaybackPreferences';
-import SourceHealth from '@/components/SourceHealth';
 import SubscriptionManager from '@/components/SubscriptionManager';
 import { ThemeSelector } from '@/components/ThemeSelector';
 import useSettingStore from '@/store/useSettingStore';
@@ -156,7 +155,6 @@ const SettingPage: React.FC = () => {
                         {section === 'sources' && (
                             <>
                                 <SubscriptionManager />
-                                <SourceHealth />
                                 <CmsManagement />
                             </>
                         )}

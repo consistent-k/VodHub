@@ -1,10 +1,13 @@
-import { PlusOutlined, EditOutlined, DeleteOutlined, EyeOutlined, DownloadOutlined, UploadOutlined, LinkOutlined, ClearOutlined } from '@ant-design/icons';
+import { PlusOutlined, EditOutlined, DeleteOutlined, EyeOutlined, DownloadOutlined, UploadOutlined, LinkOutlined, ClearOutlined, ArrowUpOutlined, ArrowDownOutlined } from '@ant-design/icons';
 import type { CreateVideoSourceInput, ImportMode, ImportVideoSourceItem, VideoSource } from '@vodhub/shared/types/video-source';
 import { App, Button, Table, Tag, Space, Modal, Form, Input, Switch, Popconfirm, Typography, Descriptions, Radio, Upload } from 'antd';
-import type { Breakpoint } from 'antd';
-import { useEffect, useState } from 'react';
+import type { Breakpoint, TableProps } from 'antd';
+import { useEffect, useRef, useState } from 'react';
+
+import { useStyles } from './styles';
 
 import useSettingStore from '@/store/useSettingStore';
+import useSourceHealthStore from '@/store/useSourceHealthStore';
 import useSubscriptionStore from '@/store/useSubscriptionStore';
 import useVideoSourcesStore from '@/store/useVideoSourcesStore';
 import { useVodSitesStore } from '@/store/useVodSitesStore';
@@ -32,6 +35,12 @@ const downloadJson = (data: unknown, filename: string) => {
 
 const CmsManagement = () => {
     const { message } = App.useApp();
+    const { styles } = useStyles();
+    const healthController = useRef<AbortController | null>(null);
+    const [healthJob, setHealthJob] = useState<string | null>(null);
+    const [page, setPage] = useState(1);
+    const { results: healthResults, check: checkHealth } = useSourceHealthStore();
+    const healthBusy = healthJob !== null;
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isViewModalOpen, setIsViewModalOpen] = useState(false);
     const [isImportModalOpen, setIsImportModalOpen] = useState(false);
@@ -52,8 +61,20 @@ const CmsManagement = () => {
         setIsImporting(false);
     };
 
-    const { videoSources, isLoading, error, fetchVideoSources, addVideoSource, updateVideoSource, deleteVideoSource, toggleVideoSource, importVideoSources, clearVideoSources, clearError } =
-        useVideoSourcesStore();
+    const {
+        videoSources,
+        isLoading,
+        error,
+        fetchVideoSources,
+        addVideoSource,
+        updateVideoSource,
+        deleteVideoSource,
+        toggleVideoSource,
+        importVideoSources,
+        clearVideoSources,
+        clearError,
+        reorderSources
+    } = useVideoSourcesStore();
     const { site_name, current_site, updateSetting } = useSettingStore();
     const { getVodTypes } = useVodSitesStore();
 
@@ -67,6 +88,65 @@ const CmsManagement = () => {
             clearError();
         }
     }, [error, clearError, message]);
+
+    useEffect(
+        () => () => {
+            healthController.current?.abort();
+            healthController.current = null;
+        },
+        []
+    );
+
+    useEffect(() => {
+        setPage((current) => Math.max(1, Math.min(current, Math.ceil(videoSources.length / 10))));
+    }, [videoSources.length]);
+
+    const runHealthCheck = async (sources: VideoSource[], job: string) => {
+        if (!sources.length) return;
+        healthController.current?.abort();
+        const controller = new AbortController();
+        healthController.current = controller;
+        setHealthJob(job);
+        try {
+            await checkHealth(sources, controller.signal);
+        } finally {
+            if (healthController.current === controller) {
+                healthController.current = null;
+                setHealthJob(null);
+            }
+        }
+    };
+
+    const sortByLatency = () => {
+        const sources = useVideoSourcesStore.getState().videoSources;
+        const results = useSourceHealthStore.getState().results;
+        const latency = (source: VideoSource) => (results[source.id]?.url === source.url && results[source.id].status === 'online' ? (results[source.id].latency ?? Infinity) : Infinity);
+        reorderSources([...sources].sort((a, b) => latency(a) - latency(b)).map((source) => source.id));
+        setPage(1);
+    };
+
+    const moveSource = (id: string, direction: -1 | 1) => {
+        const ids = useVideoSourcesStore.getState().videoSources.map((source) => source.id);
+        const current = ids.indexOf(id);
+        const target = current + direction;
+        if (current < 0 || target < 0 || target >= ids.length) return;
+        [ids[current], ids[target]] = [ids[target], ids[current]];
+        reorderSources(ids);
+        setPage(Math.floor(target / 10) + 1);
+    };
+
+    const healthStatus = (source: VideoSource) => {
+        const result = healthResults[source.id]?.url === source.url ? healthResults[source.id] : undefined;
+        const labels = { checking: '检测中', online: `接口可达 · ${result?.latency} ms`, error: '接口异常', timeout: '请求超时', cancelled: '已取消' };
+        const colors = { checking: 'processing', online: 'success', error: 'error', timeout: 'warning', cancelled: 'default' };
+        return (
+            <span role="status">
+                <Tag color={result ? colors[result.status] : 'default'} title={result ? `上次检测 ${new Date(result.checkedAt).toLocaleString('zh-CN')}` : undefined}>
+                    {result ? labels[result.status] : '未检测'}
+                </Tag>
+            </span>
+        );
+    };
 
     const handleAdd = () => {
         setEditingCms(null);
@@ -295,14 +375,15 @@ const CmsManagement = () => {
         resetImportState();
     };
 
-    const columns = [
+    const columns: TableProps<VideoSource>['columns'] = [
         {
             title: '名称',
             dataIndex: 'name',
             key: 'name',
-            width: 160,
+            width: 180,
             render: (text: string, record: VideoSource) => (
-                <Space>
+                <Space size={4} wrap>
+                    <Text type="secondary">{videoSources.findIndex((source) => source.id === record.id) + 1}.</Text>
                     <Text strong>{text}</Text>
                     {current_site === `custom_${record.id}` && <Tag color="processing">默认</Tag>}
                     {!record.enabled && <Tag color="default">已禁用</Tag>}
@@ -337,18 +418,45 @@ const CmsManagement = () => {
             render: (enabled: boolean, record: VideoSource) => <Switch checked={enabled} onChange={() => handleToggle(record.id)} checkedChildren="启用" unCheckedChildren="禁用" />
         },
         {
-            title: '创建时间',
-            dataIndex: 'createdAt',
-            key: 'createdAt',
+            title: '检测状态',
+            key: 'health',
             width: 150,
-            responsive: ['lg'] as Breakpoint[],
-            render: (date: string) => new Date(date).toLocaleString()
+            render: (_: unknown, record: VideoSource) => healthStatus(record)
         },
         {
             title: '操作',
             key: 'action',
+            width: 260,
             render: (_: unknown, record: VideoSource) => (
-                <Space size="small">
+                <Space size={4} wrap>
+                    <Button
+                        type="text"
+                        size="small"
+                        aria-label={`检测${record.name}`}
+                        loading={healthJob === record.id}
+                        disabled={healthBusy && healthJob !== record.id}
+                        onClick={() => void runHealthCheck([record], record.id)}
+                    >
+                        检测
+                    </Button>
+                    <Button
+                        type="text"
+                        size="small"
+                        icon={<ArrowUpOutlined />}
+                        aria-label={`提高${record.name}优先级`}
+                        title="上移"
+                        disabled={healthBusy || videoSources[0]?.id === record.id}
+                        onClick={() => moveSource(record.id, -1)}
+                    />
+                    <Button
+                        type="text"
+                        size="small"
+                        icon={<ArrowDownOutlined />}
+                        aria-label={`降低${record.name}优先级`}
+                        title="下移"
+                        disabled={healthBusy || videoSources[videoSources.length - 1]?.id === record.id}
+                        onClick={() => moveSource(record.id, 1)}
+                    />
                     <Button type="text" size="small" disabled={!record.enabled || current_site === `custom_${record.id}`} onClick={() => handleSetDefault(record)}>
                         设为默认
                     </Button>
@@ -380,11 +488,18 @@ const CmsManagement = () => {
 
     return (
         <>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
+            <div className={styles.toolbar}>
                 <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd} style={{ width: 124 }}>
                     添加视频源
                 </Button>
 
+                <Button disabled={healthBusy || !videoSources.length} loading={healthJob === 'all'} onClick={() => void runHealthCheck(videoSources, 'all')}>
+                    检测全部源
+                </Button>
+                {healthBusy && <Button onClick={() => healthController.current?.abort()}>取消检测</Button>}
+                <Button disabled={healthBusy || !videoSources.some((source) => healthResults[source.id]?.url === source.url && healthResults[source.id]?.status === 'online')} onClick={sortByLatency}>
+                    按接口延迟排序
+                </Button>
                 <Button icon={<DownloadOutlined />} onClick={handleDownloadTemplate} style={{ width: 124 }}>
                     下载模板
                 </Button>
@@ -404,7 +519,15 @@ const CmsManagement = () => {
                 </Popconfirm>
             </div>
 
-            <Table columns={columns} dataSource={videoSources} rowKey="id" loading={isLoading} scroll={{ x: 600 }} pagination={{ pageSize: 10, hideOnSinglePage: true }} />
+            <p className={styles.hint}>仅检测接口可达性，不代表影片可播放。编号越小，搜索优先级越高；检测结果仅当前会话有效。</p>
+            <Table<VideoSource>
+                columns={columns}
+                dataSource={videoSources}
+                rowKey="id"
+                loading={isLoading}
+                scroll={{ x: 'max-content' }}
+                pagination={{ current: page, pageSize: 10, hideOnSinglePage: true, showSizeChanger: false, onChange: setPage }}
+            />
 
             {/* 添加/编辑模态框 */}
             <Modal
