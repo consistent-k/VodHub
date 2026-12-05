@@ -36,6 +36,8 @@ export default function SiteHeader({ onToggleNavigation, mobileNavigationOpen }:
         window.addEventListener('keydown', openSearch);
         return () => window.removeEventListener('keydown', openSearch);
     }, [navigate, searchPage]);
+    const openSearchCenter = () => navigate('/search', { state: { focusSearch: true } });
+
     return (
         <Layout.Header className={styles.header}>
             <Flex gap={12} align="center" className={styles.brand}>
@@ -77,9 +79,23 @@ export default function SiteHeader({ onToggleNavigation, mobileNavigationOpen }:
                     </Tooltip>
                 )}
                 {!searchPage && (
-                    <Button className={styles.search} icon={<SearchOutlined />} aria-label="打开搜索中心" onClick={() => navigate('/search', { state: { focusSearch: true } })}>
-                        <span className={styles.searchLabel}>搜索电影、剧集</span>
-                    </Button>
+                    <>
+                        <Button className={styles.search} icon={<SearchOutlined />} aria-label="打开搜索中心" onClick={openSearchCenter}>
+                            <span>搜索电影、剧集</span>
+                        </Button>
+                        <Button
+                            className={styles.mobileSearch}
+                            type="text"
+                            aria-label="打开搜索中心"
+                            icon={
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                                    <circle cx="10.5" cy="10.5" r="5.5" />
+                                    <path d="m14.5 14.5 5.5 5.5" />
+                                </svg>
+                            }
+                            onClick={openSearchCenter}
+                        />
+                    </>
                 )}
                 {searchPage && <span className={styles.context}>搜索中心</span>}
             </Flex>

@@ -12,7 +12,7 @@ export const useStyles = createStyles(({ css }) => ({
         background: var(--color-image-backdrop);
         color: var(--color-image-text);
         @media (max-width: 767px) {
-            min-height: clamp(360px, 112vw, 460px);
+            min-height: clamp(240px, 34vw, 430px);
             border-radius: 18px;
         }
     `,
@@ -31,7 +31,7 @@ export const useStyles = createStyles(({ css }) => ({
         inset: 0;
         background: linear-gradient(90deg, var(--color-image-scrim-strong), var(--color-image-scrim) 35%, transparent 77%), linear-gradient(0deg, var(--color-image-scrim-strong), transparent 56%);
         @media (max-width: 767px) {
-            background: linear-gradient(0deg, var(--color-image-scrim-strong) 10%, var(--color-image-scrim) 45%, transparent 100%);
+            background: linear-gradient(0deg, var(--color-image-scrim-strong) 12%, var(--color-image-scrim) 58%, transparent);
         }
     `,
     content: css`
@@ -39,7 +39,7 @@ export const useStyles = createStyles(({ css }) => ({
         padding: 38px 42px;
         @media (max-width: 767px) {
             width: 100%;
-            padding: 24px 20px 76px;
+            padding: 14px 16px;
         }
     `,
     kicker: css`
@@ -48,6 +48,9 @@ export const useStyles = createStyles(({ css }) => ({
         font-size: 12px;
         font-weight: 650;
         letter-spacing: 0.18em;
+        @media (max-width: 767px) {
+            margin-bottom: 4px;
+        }
     `,
     title: css`
         margin: 0 0 12px;
@@ -60,6 +63,10 @@ export const useStyles = createStyles(({ css }) => ({
         -webkit-line-clamp: 2;
         overflow: hidden;
         overflow-wrap: anywhere;
+        @media (max-width: 767px) {
+            margin-bottom: 4px;
+            font-size: 24px;
+        }
     `,
     meta: css`
         margin: 0;
@@ -77,6 +84,11 @@ export const useStyles = createStyles(({ css }) => ({
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 2;
         overflow: hidden;
+        @media (max-width: 767px) {
+            margin-top: 6px;
+            font-size: 13px;
+            line-height: 1.4;
+        }
     `,
     action: css`
         display: inline-flex;
@@ -95,6 +107,11 @@ export const useStyles = createStyles(({ css }) => ({
             background: var(--color-image-text-secondary);
             color: var(--color-image-backdrop);
         }
+        @media (max-width: 767px) {
+            gap: 6px;
+            margin-top: 10px;
+            padding-inline: 12px;
+        }
         html[data-theme='light'] & {
             background: var(--color-accent);
             color: var(--color-image-text);
@@ -102,6 +119,36 @@ export const useStyles = createStyles(({ css }) => ({
                 background: var(--color-accent-hover);
                 color: var(--color-image-text);
             }
+        }
+    `,
+    controlButton: css`
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        border: 1px solid var(--color-overlay-border);
+        border-radius: 50%;
+        background: var(--color-image-scrim);
+        color: var(--color-image-text);
+        cursor: pointer;
+        &:hover {
+            background: var(--color-image-scrim-strong);
+        }
+        &:focus-visible {
+            outline: 2px solid var(--color-image-text);
+            outline-offset: 2px;
+        }
+    `,
+    rotation: css`
+        position: absolute;
+        top: 28px;
+        right: 28px;
+        @media (max-width: 767px) {
+            top: 14px;
+            right: 16px;
+        }
+        @media (max-width: 359px) {
+            right: 12px;
         }
     `,
     controls: css`
@@ -117,23 +164,18 @@ export const useStyles = createStyles(({ css }) => ({
             color: var(--color-image-text-secondary);
             margin-right: 4px;
         }
-        button {
-            display: grid;
-            place-items: center;
-            width: 44px;
-            height: 44px;
-            border: 1px solid var(--color-overlay-border);
-            border-radius: 50%;
-            background: var(--color-image-scrim);
-            color: var(--color-image-text);
-            cursor: pointer;
-            &:hover {
-                background: var(--color-image-scrim-strong);
+        @media (max-width: 767px) {
+            right: 16px;
+            bottom: 14px;
+            gap: 6px;
+            span:first-child {
+                margin-right: 0;
             }
         }
-        @media (max-width: 767px) {
-            right: 20px;
-            bottom: 16px;
+        @media (max-width: 359px) {
+            right: 12px;
+            gap: 4px;
+            font-size: 11px;
         }
     `
 }));

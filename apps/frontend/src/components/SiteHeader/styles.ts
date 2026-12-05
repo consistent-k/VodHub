@@ -65,15 +65,21 @@ export const useStyles = createStyles(({ css }) => ({
     search: css`
         @media (max-width: 799px) {
             && {
-                width: 40px;
-                height: 44px;
-                padding-inline: 0;
+                display: none;
             }
         }
     `,
-    searchLabel: css`
-        @media (max-width: 799px) {
+    mobileSearch: css`
+        && {
             display: none;
+        }
+        @media (max-width: 799px) {
+            && {
+                display: inline-flex;
+                width: 44px;
+                height: 44px;
+                padding: 0;
+            }
         }
     `,
     context: css`
