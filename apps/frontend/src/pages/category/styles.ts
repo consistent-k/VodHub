@@ -2,14 +2,11 @@ import { createStyles } from 'antd-style';
 
 export const useStyles = createStyles(({ css, token }) => ({
     category: css`
+        display: flex;
+        flex-direction: column;
+        flex: 1 0 auto;
         min-width: 0;
         width: 100%;
-    `,
-    pagination: css`
-        display: flex;
-        justify-content: center;
-        margin-top: 28px;
-        padding-bottom: 8px;
     `,
     filters: css`
         background: ${token.colorBgContainer};

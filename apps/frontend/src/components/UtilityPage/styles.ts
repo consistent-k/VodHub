@@ -2,6 +2,7 @@ import { createStyles } from 'antd-style';
 
 export const useUtilityPageStyles = createStyles(({ css }) => ({
     page: css`
+        flex: 1 0 auto;
         display: flex;
         flex-direction: column;
         min-width: 0;
@@ -27,6 +28,15 @@ export const useUtilityPageStyles = createStyles(({ css }) => ({
             font-size: 14px;
             line-height: 1.5;
             overflow-wrap: anywhere;
+        }
+    `,
+    headingWithActions: css`
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 8px 16px;
+        > div {
+            min-width: 0;
         }
     `,
     toolbar: css`

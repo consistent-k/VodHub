@@ -8,6 +8,8 @@ export const useStyles = createStyles(({ css }) => ({
         height: 100%;
     `,
     content: css`
+        display: flex;
+        flex-direction: column;
         min-width: 0;
         min-height: 0;
         overflow: auto;
@@ -16,6 +18,9 @@ export const useStyles = createStyles(({ css }) => ({
         scrollbar-width: thin;
     `,
     main: css`
+        display: flex;
+        flex-direction: column;
+        flex: 1 0 auto;
         width: 100%;
         max-width: 1600px;
         margin: 0 auto;

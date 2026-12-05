@@ -1,9 +1,10 @@
-import { Button, Flex, Spin } from 'antd';
+import { Button, Flex } from 'antd';
 import { useEffect } from 'react';
 import { Link } from 'react-router';
 
 import { useStyles } from './styles';
 
+import Loading from '@/components/Loading';
 import { useUtilityPageStyles } from '@/components/UtilityPage/styles';
 import { useTmdbSearch } from '@/hooks/useTmdb';
 import { tmdbDetailPath } from '@/utils/detailRoutes';
@@ -60,10 +61,7 @@ export default function TmdbResults({ query }: TmdbResultsProps) {
                     <Button onClick={() => void search(query, currentPage + 1)}>重试</Button>
                 </Flex>
             ) : isLoading || currentPage === 0 ? (
-                <div className={utility.empty} role="status">
-                    <Spin />
-                    正在查询 TMDB 片库…
-                </div>
+                <Loading placement={results.length ? undefined : 'page'} size={results.length ? 'small' : 'default'} description="正在查询 TMDB 片库" />
             ) : results.length === 0 ? (
                 <div className={utility.empty} role="status">
                     TMDB 片库没有找到相关影片

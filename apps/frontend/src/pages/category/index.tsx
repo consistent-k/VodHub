@@ -1,14 +1,15 @@
 import { SUCCESS_CODE } from '@vodhub/shared';
 import type { PaginationData } from '@vodhub/shared';
-import { Button, Empty, Pagination } from 'antd';
+import { Button, Empty } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router';
 import store from 'store2';
 
 import { useStyles } from './styles';
 
+import Loading from '@/components/Loading';
 import MediaList, { MediaListItem } from '@/components/MediaList';
-import useIsMobile from '@/hooks/useIsMobile';
+import PagePagination from '@/components/PagePagination';
 import { categoryApi, homeApi } from '@/services';
 import { CategoryVodData, Filter, FilterItem, HomeData } from '@/types';
 import { cmsDetailPath } from '@/utils/detailRoutes';
@@ -19,7 +20,6 @@ const CategoryPage = () => {
     const [failed, setFailed] = useState(false);
     const [retry, setRetry] = useState(0);
     const [pagination, setPagination] = useState<PaginationData>();
-    const { isMobile } = useIsMobile();
     const { styles, cx } = useStyles();
 
     const [searchParams, setSearchParams] = useSearchParams();
@@ -28,6 +28,7 @@ const CategoryPage = () => {
     const id = searchParams.get('id') || '';
     const name = searchParams.get('name') || '';
     const site = searchParams.get('site') || '';
+    const initialLoading = Boolean(id && site && loading && !categoryList.length);
     const requestedPage = Number(searchParams.get('page') || 1);
     const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
     const filters = useMemo(() => Object.fromEntries(['class', 'area', 'lang', 'year', 'order'].flatMap((key) => (searchParams.get(key) ? [[key, searchParams.get(key)!]] : []))), [searchParams]);
@@ -174,9 +175,19 @@ const CategoryPage = () => {
                     </div>
                 ) : null}
 
-                <div role="status" style={{ height: 28, color: 'var(--color-text-secondary)', fontSize: 14 }}>
-                    {loading ? '正在加载…' : failed ? '分类加载失败' : pagination ? `共 ${pagination.total} 部影片 · 第 ${page} / ${pagination.page_count} 页` : `找到 ${categoryList.length} 部影片`}
-                </div>
+                {initialLoading ? (
+                    <Loading placement="page" description="加载分类中" />
+                ) : (
+                    <div role="status" style={{ height: 28, color: 'var(--color-text-secondary)', fontSize: 14 }}>
+                        {loading
+                            ? '正在加载…'
+                            : failed
+                              ? '分类加载失败'
+                              : pagination
+                                ? `共 ${pagination.total} 部影片 · 第 ${page} / ${pagination.page_count} 页`
+                                : `找到 ${categoryList.length} 部影片`}
+                    </div>
+                )}
                 {!loading && failed ? (
                     <Empty description="暂时无法加载这个分类，请重试">
                         <Button onClick={() => setRetry((value) => value + 1)}>重试</Button>
@@ -198,23 +209,19 @@ const CategoryPage = () => {
                     />
                 </div>
                 {!failed && pagination && pagination.page_count > 1 && (
-                    <nav className={styles.pagination} aria-label="影片分页">
-                        <Pagination
-                            current={page}
-                            pageSize={pagination.page_size}
-                            total={Math.max(pagination.total, (pagination.page_count - 1) * pagination.page_size + 1)}
-                            simple={isMobile}
-                            showSizeChanger={false}
-                            showQuickJumper={!isMobile}
-                            disabled={loading}
-                            onChange={(nextPage) =>
-                                setSearchParams((params) => {
-                                    params.set('page', String(nextPage));
-                                    return params;
-                                })
-                            }
-                        />
-                    </nav>
+                    <PagePagination
+                        label="CMS 分类分页"
+                        current={page}
+                        pageSize={pagination.page_size}
+                        total={Math.max(pagination.total, (pagination.page_count - 1) * pagination.page_size + 1)}
+                        disabled={loading}
+                        onChange={(nextPage) =>
+                            setSearchParams((params) => {
+                                params.set('page', String(nextPage));
+                                return params;
+                            })
+                        }
+                    />
                 )}
             </>
         </div>

@@ -1,6 +1,4 @@
-import { SearchOutlined } from '@ant-design/icons';
 import { SUCCESS_CODE } from '@vodhub/shared';
-import { Button } from 'antd';
 import { useCallback, useEffect, useState, useRef, useMemo } from 'react';
 import { useNavigate, useLocation, useSearchParams } from 'react-router';
 import store from 'store2';
@@ -8,8 +6,6 @@ import store from 'store2';
 import { useStyles } from './styles';
 
 import { homeApi } from '@/services';
-import useVideoSourcesStore from '@/store/useVideoSourcesStore';
-import { isSourceRefForId } from '@/utils/sourceRef';
 
 interface VodTypesProps {
     site: string;
@@ -27,8 +23,6 @@ const VodTypes: React.FC<VodTypesProps> = ({ site }) => {
     const scrollContainerRef = useRef<HTMLDivElement>(null);
     const { styles, cx } = useStyles();
 
-    const sourceName = useVideoSourcesStore((state) => state.videoSources.find((source) => source.enabled && isSourceRefForId(site, source.id))?.name);
-    const searchLabel = sourceName ? `仅搜 ${sourceName}` : '';
     const navigate = useNavigate();
     const location = useLocation();
     const [searchParams] = useSearchParams();
@@ -144,18 +138,6 @@ const VodTypes: React.FC<VodTypesProps> = ({ site }) => {
                     </button>
                 )}
             </div>
-            {sourceName && (
-                <Button
-                    className={styles.sourceSearch}
-                    icon={<SearchOutlined />}
-                    aria-label={searchLabel}
-                    title={searchLabel}
-                    autoInsertSpace={false}
-                    onClick={() => navigate(`/search?${new URLSearchParams({ scope: 'current', site })}`, { state: { focusSearch: true } })}
-                >
-                    <span className={styles.sourceSearchLabel}>{searchLabel}</span>
-                </Button>
-            )}
         </div>
     );
 };

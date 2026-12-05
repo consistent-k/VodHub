@@ -14,12 +14,16 @@ export const useStyles = createStyles(({ css }) => ({
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 40px;
-    `,
-    fullscreen: css`
-        min-height: min(60dvh, 480px);
         width: 100%;
-        padding: 24px;
+        padding: 24px 16px;
+        text-align: center;
+    `,
+    page: css`
+        flex: 1 0 auto;
+        min-height: 160px;
+    `,
+    screen: css`
+        min-height: 100%;
     `,
     content: css`
         display: flex;
@@ -88,10 +92,5 @@ export const useStyles = createStyles(({ css }) => ({
         font-size: 14px;
         font-weight: 500;
         letter-spacing: 0.02em;
-    `,
-    dots: css`
-        display: inline-block;
-        width: 18px;
-        text-align: left;
     `
 }));

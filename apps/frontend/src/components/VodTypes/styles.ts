@@ -19,10 +19,8 @@ export const useStyles = createStyles(({ css, token }) => ({
         position: relative;
         display: flex;
         align-items: center;
-        gap: 12px;
         padding: 0 24px;
         @media (max-width: 767px) {
-            gap: 6px;
             padding: 0 8px;
         }
     `,
@@ -32,26 +30,6 @@ export const useStyles = createStyles(({ css, token }) => ({
         display: flex;
         align-items: center;
         position: relative;
-    `,
-    sourceSearch: css`
-        && {
-            flex-shrink: 0;
-            max-width: 160px;
-        }
-        @media (max-width: 767px) {
-            && {
-                height: 44px;
-                max-width: min(38%, 140px);
-                padding-inline: 8px;
-                gap: 4px;
-                font-size: 12px;
-            }
-        }
-    `,
-    sourceSearchLabel: css`
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
     `,
     scrollButton: css`
         display: flex;

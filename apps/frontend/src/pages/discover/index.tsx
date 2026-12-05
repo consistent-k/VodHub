@@ -1,13 +1,17 @@
+import { ArrowLeftOutlined } from '@ant-design/icons';
 import { SUCCESS_CODE } from '@vodhub/shared';
 import type { TmdbGenre, TmdbSearchData } from '@vodhub/shared';
-import { Alert, Button, Empty, Flex, Pagination, Select, Spin } from 'antd';
+import { Alert, Button, Empty, Select } from 'antd';
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router';
 
 import { useStyles } from './styles';
 
+import Loading from '@/components/Loading';
 import MediaList from '@/components/MediaList';
-import PageHeading from '@/components/PageHeading';
+import PagePagination from '@/components/PagePagination';
+import UtilityPage from '@/components/UtilityPage';
+import { useUtilityPageStyles } from '@/components/UtilityPage/styles';
 import useIsMobile from '@/hooks/useIsMobile';
 import { tmdbDiscoverApi, tmdbGenresApi } from '@/services';
 import useAppConfigStore from '@/store/useAppConfigStore';
@@ -16,7 +20,8 @@ import { scrollPageToTop } from '@/utils/pageScroll';
 import { getPosterUrl } from '@/utils/tmdb';
 
 export default function DiscoverPage() {
-    const { styles } = useStyles();
+    const { cx, styles } = useStyles();
+    const { styles: utility } = useUtilityPageStyles();
     const { isMobile } = useIsMobile();
     const [params, setParams] = useSearchParams();
     const enabled = useAppConfigStore((s) => s.tmdb_enabled);
@@ -83,82 +88,94 @@ export default function DiscoverPage() {
     };
     if (!enabled) return <Navigate to="/cms" replace />;
     return (
-        <div className={styles.page}>
-            <PageHeading eyebrow="影片库" title="分类找片" description="按类型、年份和制作地区筛选电影与剧集。" actions={<Link to="/home">返回发现</Link>} />
-            <div className={styles.filters}>
-                <Select
-                    aria-label="影片类型"
-                    className={styles.select}
-                    value={mediaType}
-                    onChange={(v) => update('mediaType', v)}
-                    options={[
-                        { value: 'movie', label: '电影' },
-                        { value: 'tv', label: '剧集' }
-                    ]}
-                />
-                <Select
-                    aria-label="题材"
-                    className={styles.select}
-                    placeholder="全部题材"
-                    allowClear
-                    value={params.get('genre') || undefined}
-                    onChange={(v) => update('genre', v)}
-                    options={genres.map((g) => ({ value: String(g.id), label: g.name }))}
-                />
-                <Select
-                    aria-label="年份"
-                    className={styles.select}
-                    placeholder="全部年份"
-                    allowClear
-                    value={params.get('year') || undefined}
-                    onChange={(v) => update('year', v)}
-                    showSearch
-                    options={Array.from({ length: new Date().getFullYear() - 1870 + 2 }, (_, i) => {
-                        const year = String(new Date().getFullYear() + 1 - i);
-                        return { value: year, label: year + ' 年' };
-                    })}
-                />
-                <Select
-                    aria-label="制作地区"
-                    className={styles.select}
-                    placeholder={isMobile ? '地区不限' : '全部制作地区'}
-                    allowClear
-                    value={params.get('country') || undefined}
-                    onChange={(v) => update('country', v)}
-                    options={[
-                        ['CN', '中国大陆'],
-                        ['HK', '中国香港'],
-                        ['TW', '中国台湾'],
-                        ['US', '美国'],
-                        ['GB', '英国'],
-                        ['JP', '日本'],
-                        ['KR', '韩国'],
-                        ['FR', '法国'],
-                        ['IN', '印度'],
-                        ['TH', '泰国']
-                    ].map(([value, label]) => ({ value, label }))}
-                />
-                <Select
-                    aria-label="最低评分"
-                    className={styles.select}
-                    placeholder="不限评分"
-                    allowClear
-                    value={params.get('rating') || undefined}
-                    onChange={(v) => update('rating', v)}
-                    options={[6, 7, 8, 9].map((n) => ({ value: String(n), label: n + ' 分以上' }))}
-                />
-                <Select
-                    aria-label="排序"
-                    className={styles.select}
-                    value={params.get('sort') || 'popular'}
-                    onChange={(v) => update('sort', v)}
-                    options={[
-                        { value: 'popular', label: '按热度' },
-                        { value: 'rating', label: '按评分（至少 100 人评价）' },
-                        { value: 'newest', label: '按首播 / 上映日期' }
-                    ]}
-                />
-                <Button onClick={() => setParams({ mediaType })}>重置筛选</Button>
+        <UtilityPage
+            title="分类找片"
+            description="按类型、年份和制作地区筛选电影与剧集。"
+            actions={
+                <Link className={styles.backLink} to="/home">
+                    <ArrowLeftOutlined aria-hidden="true" />
+                    返回发现
+                </Link>
+            }
+        >
+            <div className={cx(utility.toolbar, styles.filters)} role="group" aria-label="找片筛选">
+                <div className={styles.fields}>
+                    <Select
+                        aria-label="影片类型"
+                        className={styles.select}
+                        value={mediaType}
+                        onChange={(v) => update('mediaType', v)}
+                        options={[
+                            { value: 'movie', label: '电影' },
+                            { value: 'tv', label: '剧集' }
+                        ]}
+                    />
+                    <Select
+                        aria-label="题材"
+                        className={styles.select}
+                        placeholder="全部题材"
+                        allowClear
+                        value={params.get('genre') || undefined}
+                        onChange={(v) => update('genre', v)}
+                        options={genres.map((g) => ({ value: String(g.id), label: g.name }))}
+                    />
+                    <Select
+                        aria-label="年份"
+                        className={styles.select}
+                        placeholder="全部年份"
+                        allowClear
+                        value={params.get('year') || undefined}
+                        onChange={(v) => update('year', v)}
+                        showSearch
+                        options={Array.from({ length: new Date().getFullYear() - 1870 + 2 }, (_, i) => {
+                            const year = String(new Date().getFullYear() + 1 - i);
+                            return { value: year, label: year + ' 年' };
+                        })}
+                    />
+                    <Select
+                        aria-label="制作地区"
+                        className={styles.select}
+                        placeholder={isMobile ? '地区不限' : '全部制作地区'}
+                        allowClear
+                        value={params.get('country') || undefined}
+                        onChange={(v) => update('country', v)}
+                        options={[
+                            ['CN', '中国大陆'],
+                            ['HK', '中国香港'],
+                            ['TW', '中国台湾'],
+                            ['US', '美国'],
+                            ['GB', '英国'],
+                            ['JP', '日本'],
+                            ['KR', '韩国'],
+                            ['FR', '法国'],
+                            ['IN', '印度'],
+                            ['TH', '泰国']
+                        ].map(([value, label]) => ({ value, label }))}
+                    />
+                    <Select
+                        aria-label="最低评分"
+                        className={styles.select}
+                        placeholder="不限评分"
+                        allowClear
+                        value={params.get('rating') || undefined}
+                        onChange={(v) => update('rating', v)}
+                        options={[6, 7, 8, 9].map((n) => ({ value: String(n), label: n + ' 分以上' }))}
+                    />
+                    <Select
+                        aria-label="排序"
+                        className={styles.select}
+                        value={params.get('sort') || 'popular'}
+                        onChange={(v) => update('sort', v)}
+                        options={[
+                            { value: 'popular', label: '按热度' },
+                            { value: 'rating', label: '按评分（至少 100 人评价）' },
+                            { value: 'newest', label: '按首播 / 上映日期' }
+                        ]}
+                    />
+                </div>
+                <Button className={styles.reset} onClick={() => setParams({ mediaType })}>
+                    重置筛选
+                </Button>
             </div>
             {genreError && (
                 <Alert
@@ -173,9 +190,7 @@ export default function DiscoverPage() {
             )}
             <div aria-busy={loading} className={styles.results}>
                 {loading ? (
-                    <Flex justify="center" style={{ padding: 64 }}>
-                        <Spin />
-                    </Flex>
+                    <Loading placement="page" description="加载找片结果中" />
                 ) : error ? (
                     <Empty description={error}>
                         <Button onClick={() => setRetry((n) => n + 1)}>重试</Button>
@@ -197,24 +212,21 @@ export default function DiscoverPage() {
                                 if (media) window.open(tmdbDetailPath(media.id, media.mediaType), '_blank', 'noopener,noreferrer');
                             }}
                         />
-                        <Pagination
+                        <PagePagination
+                            label="分类找片分页"
                             current={page}
                             pageSize={20}
                             total={Math.min(data.totalResults, data.totalPages * 20)}
-                            showSizeChanger={false}
-                            simple={isMobile ? { readOnly: true } : false}
-                            responsive
                             onChange={(page) => {
                                 const next = new URLSearchParams(params);
                                 next.set('page', String(page));
                                 setParams(next);
                                 scrollPageToTop();
                             }}
-                            style={{ marginTop: 24 }}
                         />
                     </>
                 )}
             </div>
-        </div>
+        </UtilityPage>
     );
 }

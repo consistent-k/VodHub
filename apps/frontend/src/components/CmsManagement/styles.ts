@@ -97,11 +97,6 @@ export const useStyles = createStyles(({ css }) => ({
         margin-top: 12px;
         padding-top: 2px;
     `,
-    pagination: css`
-        display: flex;
-        justify-content: flex-end;
-        margin-top: 16px;
-    `,
     sourceDetails: css`
         .vod-next-descriptions-item-content {
             overflow-wrap: anywhere;

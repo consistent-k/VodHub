@@ -31,6 +31,9 @@ export const useStyles = createStyles(({ css }) => ({
         }
     `,
     tmdbResults: css`
+        &[aria-busy='true'] {
+            flex: 1 0 auto;
+        }
         display: flex;
         flex-direction: column;
         gap: 16px;

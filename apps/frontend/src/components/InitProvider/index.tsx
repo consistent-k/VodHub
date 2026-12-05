@@ -17,7 +17,7 @@ export default function InitProvider({ children }: { children: React.ReactNode }
     }, [fetchConfig]);
 
     if (!isConfigLoaded && location.pathname !== '/setting') {
-        return <Loading fullscreen />;
+        return <Loading placement="screen" />;
     }
 
     return <>{children}</>;

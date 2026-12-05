@@ -7,6 +7,7 @@ import { Link, useLocation, useSearchParams } from 'react-router';
 import { useStyles } from './styles';
 import TmdbResults from './TmdbResults';
 
+import Loading from '@/components/Loading';
 import SearchSuggestions from '@/components/SearchSuggestions';
 import UtilityPage from '@/components/UtilityPage';
 import { useUtilityPageStyles } from '@/components/UtilityPage/styles';
@@ -263,10 +264,12 @@ export default function SearchPage() {
             {isTmdb ? (
                 tmdbEnabled ? (
                     query && <TmdbResults key={query} query={query} />
-                ) : (
+                ) : isConfigLoaded ? (
                     <div className={utility.empty} role="status">
-                        {isConfigLoaded ? 'TMDB 片库未启用，请切换到「找播放源」。' : '正在检查 TMDB 配置…'}
+                        TMDB 片库未启用，请切换到「找播放源」。
                     </div>
+                ) : (
+                    <Loading placement="page" description="正在检查 TMDB 配置" />
                 )
             ) : configurationMessage ? (
                 <div className={utility.empty}>
@@ -329,17 +332,13 @@ export default function SearchPage() {
                     {!busy && !more.length && !pending.length && !failures.length && <p>已加载全部结果</p>}
                 </>
             ) : query ? (
-                <div className={utility.empty} role="status">
-                    {!query
-                        ? '输入片名开始搜索'
-                        : busy
-                          ? '正在查找影片，结果会逐步显示…'
-                          : pending.length
-                            ? '搜索已取消，可以继续搜索'
-                            : failures.length === session?.sources.length
-                              ? '视频源请求均失败，请重试或检查视频源配置'
-                              : '没有找到相关影片，试试其他片名'}
-                </div>
+                busy ? (
+                    <Loading placement="page" description="正在查找影片，结果会逐步显示" />
+                ) : (
+                    <div className={utility.empty} role="status">
+                        {pending.length ? '搜索已取消，可以继续搜索' : failures.length === session?.sources.length ? '视频源请求均失败，请重试或检查视频源配置' : '没有找到相关影片，试试其他片名'}
+                    </div>
+                )
             ) : null}
             <Drawer
                 title={selectedGroup?.name || '选择播放来源'}

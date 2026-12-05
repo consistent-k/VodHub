@@ -45,7 +45,7 @@ export default function TmdbHomePage() {
             {!loadingCatalog && !store.error && !emptyCatalog && <FeaturedCarousel items={featured} getItemHref={detailHref} />}
             <ContinueWatching backdrops={backdrops} />
             {loadingCatalog ? (
-                <Loading description="加载 TMDB 数据中" />
+                <Loading placement="page" description="加载 TMDB 数据中" />
             ) : store.error ? (
                 <div className={styles.empty}>
                     <p>影片暂时加载失败，请检查网络后重试</p>

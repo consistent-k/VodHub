@@ -86,7 +86,7 @@ const CmsHomePage: React.FC = () => {
         <div className={styles.home}>
             <ContinueWatching />
             {loading ? (
-                <Loading description="加载中" />
+                <Loading placement="page" description="加载视频源中" />
             ) : homeVodTypes?.length > 0 ? (
                 homeVodTypes.map((item, index) => {
                     return (
