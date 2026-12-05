@@ -5,10 +5,13 @@ import { useNavigate, useSearchParams } from 'react-router';
 
 import { useStyles } from './styles';
 
+import ContinueWatching from '@/components/ContinueWatching';
 import Loading from '@/components/Loading';
 import MediaList, { MediaListItem } from '@/components/MediaList';
+import PageHeading from '@/components/PageHeading';
 import { homeVodApi } from '@/services';
 import useSettingStore from '@/store/useSettingStore';
+import useVideoSourcesStore from '@/store/useVideoSourcesStore';
 import { HomeVodData } from '@/types';
 
 const CmsHomePage: React.FC = () => {
@@ -24,6 +27,7 @@ const CmsHomePage: React.FC = () => {
     const navigate = useNavigate();
 
     const currentSite = useMemo(() => searchParams.get('id') || '', [searchParams]);
+    const sourceName = useVideoSourcesStore((state) => state.videoSources.find((source) => source.id === currentSite || `custom_${source.id}` === currentSite)?.name);
 
     useEffect(() => {
         if (!currentSite && current_site) {
@@ -81,8 +85,15 @@ const CmsHomePage: React.FC = () => {
 
     return (
         <div className={styles.home}>
+            <PageHeading
+                eyebrow="视频源"
+                title={sourceName || '来源片库'}
+                description="浏览这个视频源提供的电影与剧集。"
+                actions={<Button onClick={() => navigate('/setting?section=sources')}>管理视频源</Button>}
+            />
+            <ContinueWatching />
             {loading ? (
-                <Loading fullscreen description="加载中" />
+                <Loading description="加载中" />
             ) : homeVodTypes?.length > 0 ? (
                 homeVodTypes.map((item, index) => {
                     return (

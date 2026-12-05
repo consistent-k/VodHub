@@ -6,15 +6,6 @@ export const useStyles = createStyles(({ css }) => ({
         display: flex;
         flex-direction: column;
         gap: 24px;
-        h1 {
-            margin: 0;
-            font-size: clamp(24px, 4vw, 32px);
-            letter-spacing: -0.03em;
-        }
-        p {
-            color: var(--color-text-secondary);
-            margin: 8px 0 0;
-        }
     `,
     grid: css`
         display: grid;
@@ -78,7 +69,7 @@ export const useStyles = createStyles(({ css }) => ({
         aspect-ratio: 2 / 3;
         background: var(--color-bg-elevated);
         border: 1px solid var(--color-border-secondary);
-        border-radius: 12px;
+        border-radius: var(--radius-card);
         overflow: hidden;
         display: grid;
         place-items: center;

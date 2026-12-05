@@ -1,52 +1,69 @@
 import { createStyles } from 'antd-style';
 
 export const useStyles = createStyles(({ css }) => ({
-    grid: css`
+    options: css`
         display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 12px;
-        @media (max-width: 1100px) {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-    `,
-    card: css`
-        transition:
-            transform var(--motion-duration) var(--motion-ease),
-            opacity var(--motion-duration) var(--motion-ease),
-            background-color var(--motion-fast) var(--motion-ease),
-            color var(--motion-fast) var(--motion-ease),
-            border-color var(--motion-fast) var(--motion-ease),
-            box-shadow var(--motion-fast) var(--motion-ease);
+        max-width: 560px;
         min-width: 0;
-        border: 2px solid var(--color-border);
-        &:focus-visible {
+        margin: 0;
+        padding: 0;
+        border: 0;
+    `,
+    option: css`
+        position: relative;
+        display: block;
+        min-width: 0;
+        cursor: pointer;
+        input {
+            position: absolute;
+            opacity: 0;
+        }
+        input:checked + span {
+            border-color: var(--color-primary);
+            background: var(--color-bg-elevated);
+        }
+        input:focus-visible + span {
             outline: 2px solid var(--focus-blue);
             outline-offset: 3px;
         }
-        &:hover {
-            border-color: var(--color-primary);
+    `,
+    body: css`
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 12px;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-card);
+        small {
+            color: var(--color-text-secondary);
+            font-size: 12px;
         }
     `,
-    cardSelected: css`
-        border-color: var(--color-primary);
-        box-shadow: none;
+    sample: css`
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 5%;
+        min-height: 48px;
+        height: clamp(48px, 10vw, 88px);
+        padding: 12px;
+        border: 1px solid;
+        border-radius: 8px;
+        align-items: stretch;
+        > span {
+            border-radius: 4px;
+            background: currentColor;
+        }
     `,
-    check: css`
-        position: absolute;
-        top: 8px;
-        right: 8px;
-        width: 24px;
-        height: 24px;
-        border-radius: 50%;
-        background-color: var(--color-primary);
-        color: var(--color-bg-container);
+    label: css`
         display: flex;
         align-items: center;
-        justify-content: center;
-        font-size: 12px;
-        z-index: 1;
+        gap: 8px;
+        font-size: 14px;
     `,
-    preview: css`
-        border: 1px solid var(--color-border-secondary);
+    check: css`
+        margin-left: auto;
     `
 }));

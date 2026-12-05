@@ -1,12 +1,13 @@
 import type { PaginationData } from '@vodhub/shared';
 import { Button, Empty, Pagination } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams, useNavigate } from 'react-router';
+import { Link, useSearchParams, useNavigate } from 'react-router';
 import store from 'store2';
 
 import { useStyles } from './styles';
 
 import MediaList, { MediaListItem } from '@/components/MediaList';
+import PageHeading from '@/components/PageHeading';
 import useIsMobile from '@/hooks/useIsMobile';
 import { categoryApi, homeApi } from '@/services';
 import { CategoryVodData, Filter, FilterItem, HomeData } from '@/types';
@@ -136,6 +137,7 @@ const CategoryPage = () => {
 
     return (
         <div className={styles.category}>
+            <PageHeading eyebrow="视频源 · 分类" title={name || '分类浏览'} description="在当前源里按条件筛选作品。" actions={<Link to={`/cms?id=${encodeURIComponent(site)}`}>查看当前源</Link>} />
             <>
                 {currentData?.filters?.length ? (
                     <div className={styles.filters}>

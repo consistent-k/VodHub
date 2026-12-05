@@ -2,7 +2,8 @@ import store from 'store2';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-import { ThemeId } from '@/themes';
+import type { ThemeId } from '@/themes';
+import { DEFAULT_THEME, parseThemeId } from '@/themes';
 
 interface ThemeStore {
     themeId: ThemeId;
@@ -12,11 +13,15 @@ interface ThemeStore {
 export const useThemeStore = create<ThemeStore>()(
     persist(
         (set) => ({
-            themeId: 'vercel' as ThemeId,
+            themeId: DEFAULT_THEME,
             setThemeId: (themeId: ThemeId) => set({ themeId })
         }),
         {
             name: 'vod_next_theme_storage',
+            merge: (persisted, current) => ({
+                ...current,
+                themeId: parseThemeId((persisted as { themeId?: unknown } | undefined)?.themeId) ?? current.themeId
+            }),
             storage: {
                 getItem: (name) => {
                     return store.get(name);

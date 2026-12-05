@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 
 import useReducedMotion from '@/hooks/useReducedMotion';
 import { useThemeStore } from '@/store/useThemeStore';
-import { getTheme, ThemeCssVariables, ThemeId } from '@/themes';
+import { getTheme, ThemeCssVariables } from '@/themes';
 
 function applyCssVariables(variables: ThemeCssVariables) {
     const root = document.documentElement;
@@ -16,7 +16,7 @@ function applyCssVariables(variables: ThemeCssVariables) {
 export default function ThemeProvider({ children }: { children: React.ReactNode }) {
     const reduceMotion = useReducedMotion();
     const { themeId } = useThemeStore();
-    const currentTheme = getTheme(themeId as ThemeId);
+    const currentTheme = getTheme(themeId);
 
     const algorithm = currentTheme.isDark ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm;
 

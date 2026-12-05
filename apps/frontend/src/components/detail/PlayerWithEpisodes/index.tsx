@@ -1,3 +1,4 @@
+import { SwapOutlined } from '@ant-design/icons';
 import { useSize } from 'ahooks';
 import { Button, Collapse, Drawer, Select } from 'antd';
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -392,7 +393,16 @@ const PlayerWithEpisodes: React.FC<PlayerWithEpisodesProps> = ({
                                 {sourceName && <span>{sourceName}</span>}
                             </div>
                         </div>
-                        {actions && <div className={styles.actions}>{actions}</div>}
+                        {(actions || (!isMobile && hasSettings)) && (
+                            <div className={styles.actions}>
+                                {!isMobile && hasSettings && (
+                                    <Button icon={<SwapOutlined aria-hidden="true" />} onClick={openSettings}>
+                                        换源 / 线路
+                                    </Button>
+                                )}
+                                {actions}
+                            </div>
+                        )}
                     </div>
                     {(notice || sourceError) && (
                         <p className={styles.notice} role={sourceError ? 'alert' : 'status'}>
@@ -427,6 +437,13 @@ const PlayerWithEpisodes: React.FC<PlayerWithEpisodesProps> = ({
                 </section>
                 {!isMobile && hasEpisodes && (
                     <aside className={styles.playlist} aria-label="播放设置和选集">
+                        <header className={styles.playlistHeading}>
+                            <div>
+                                <h2>播放列表</h2>
+                                <p>{[sourceName, activePlayList?.name].filter(Boolean).join(' · ') || '当前线路'}</p>
+                            </div>
+                            <span>{episodes.length} 集</span>
+                        </header>
                         <div ref={settingsRef}>{panelContent}</div>
                     </aside>
                 )}

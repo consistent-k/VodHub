@@ -1,5 +1,8 @@
 :root {
-    /* Vercel设计系统颜色 */
+    --radius-card: 12px;
+    --radius-panel: 18px;
+
+    /* 浅色模式的初始值，主题加载后覆盖。 */
     --color-primary: #171717;
     --color-primary-light: #4d4d4d;
     --color-bg: #ffffff;

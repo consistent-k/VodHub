@@ -1,6 +1,6 @@
 import type { VideoSource } from '@vodhub/shared/types/video-source';
 
-import type { ThemeId } from '@/themes';
+import { parseThemeId } from '@/themes';
 import type { BackupData, BackupImportMode, LocalBackup } from '@/types/backup';
 import type { FavoriteItem } from '@/types/favorites';
 import type { PlaybackIdentity, ViewingHistoryItem } from '@/types/history';
@@ -9,7 +9,6 @@ import { getHistoryId } from '@/utils/history';
 import { validateHttpUrl } from '@/utils/subscriptions';
 
 export const MAX_BACKUP_BYTES = 5 * 1024 * 1024;
-const THEMES: ThemeId[] = ['vercel', 'airbnb', 'claude', 'dark'];
 const fail = (label: string): never => {
     throw new Error(`备份中的${label}格式不正确`);
 };
@@ -159,7 +158,8 @@ export function parseBackup(content: string): LocalBackup {
     const settings = record(input.settings, '网站设置');
     const playback = record(input.playback, '播放偏好');
     const rate = number(playback.rate, '默认倍速');
-    if (![0.5, 1, 1.25, 1.5, 2].includes(rate) || !THEMES.includes(input.theme as ThemeId)) fail('播放倍速或主题');
+    const theme = parseThemeId(input.theme) ?? fail('主题');
+    if (![0.5, 1, 1.25, 1.5, 2].includes(rate)) fail('播放倍速');
     return {
         app: 'VodNext',
         version: 1,
@@ -176,7 +176,7 @@ export function parseBackup(content: string): LocalBackup {
             ),
             settings: { site_name: text(settings.site_name, '网站名称', 512), current_site: text(settings.current_site, '默认视频源', 512) },
             playback: { mini: boolean(playback.mini, '迷你播放器'), gestures: boolean(playback.gestures, '触摸手势'), autoNext: boolean(playback.autoNext, '自动连播'), rate },
-            theme: input.theme as ThemeId,
+            theme,
             sidebarExpanded: boolean(input.sidebarExpanded, '侧栏偏好')
         }
     };

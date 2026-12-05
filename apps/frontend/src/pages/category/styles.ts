@@ -2,7 +2,7 @@ import { createStyles } from 'antd-style';
 
 export const useStyles = createStyles(({ css, token }) => ({
     category: css`
-        height: 100%;
+        min-width: 0;
         width: 100%;
     `,
     pagination: css`
@@ -13,9 +13,9 @@ export const useStyles = createStyles(({ css, token }) => ({
     `,
     filters: css`
         background: ${token.colorBgContainer};
-        border-radius: 8px;
-        box-shadow: var(--shadow-border);
-        margin-bottom: 24px;
+        border-radius: var(--radius-panel);
+        border: 1px solid var(--color-border);
+        margin: 18px 0 24px;
         overflow: hidden;
     `,
     filter: css`
@@ -65,6 +65,6 @@ export const useStyles = createStyles(({ css, token }) => ({
     active: css`
         color: ${token.colorPrimary};
         background: var(--color-primary-alpha-low);
-        box-shadow: 0px 0px 0px 1px rgba(23, 23, 23, 0.2);
+        box-shadow: inset 0 0 0 1px var(--color-border);
     `
 }));

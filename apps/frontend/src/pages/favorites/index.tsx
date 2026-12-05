@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router';
 
 import { useStyles } from './styles';
 
+import PageHeading from '@/components/PageHeading';
 import useAppConfigStore from '@/store/useAppConfigStore';
 import useFavoritesStore from '@/store/useFavoritesStore';
 import useVideoSourcesStore from '@/store/useVideoSourcesStore';
@@ -30,10 +31,7 @@ export default function FavoritesPage() {
 
     return (
         <section className={styles.page}>
-            <header>
-                <h1>收藏夹</h1>
-                <p>把想看的留下，按观看状态整理片单。</p>
-            </header>
+            <PageHeading eyebrow="我的片库" title="收藏夹" description={`已收藏 ${items.length} 部作品，按观看状态整理你的片单。`} />
             {storageError && <p role="status">浏览器未能保存收藏，刷新后可能丢失。</p>}
             <Flex gap={8} wrap role="group" aria-label="按观看状态筛选">
                 {[['all', '全部'], ...Object.entries(WATCH_STATUS_LABELS)].map(([value, label]) => (
