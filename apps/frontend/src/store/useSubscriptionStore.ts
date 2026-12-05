@@ -21,6 +21,8 @@ const refreshSites = () => {
 };
 const requests = new Map<string, AbortController>();
 interface SubscriptionsStore {
+    paused: boolean;
+    setPaused: (paused: boolean) => void;
     items: SourceSubscription[];
     busy: string[];
     add: (name: string, url: string, intervalHours: number) => string;
@@ -32,6 +34,15 @@ interface SubscriptionsStore {
 const useSubscriptionStore = create<SubscriptionsStore>()(
     persist(
         (set, get) => ({
+            paused: false,
+            setPaused: (paused) => {
+                if (paused) {
+                    const active = [...requests.values()];
+                    requests.clear();
+                    active.forEach((controller) => controller.abort());
+                }
+                set({ paused, ...(paused ? { busy: [] } : {}) });
+            },
             items: [],
             busy: [],
             add: (name, url, intervalHours) => {
@@ -44,6 +55,7 @@ const useSubscriptionStore = create<SubscriptionsStore>()(
             },
             updateInterval: (id, hours) => set((state) => ({ items: state.items.map((item) => (item.id === id ? { ...item, intervalHours: hours } : item)) })),
             refresh: async (id) => {
+                if (get().paused) return;
                 const item = get().items.find((item) => item.id === id);
                 if (!item) return;
                 requests.get(id)?.abort();

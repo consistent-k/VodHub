@@ -141,6 +141,68 @@ export const useStyles = createStyles(({ css }) => ({
             margin-top: 4px;
         }
     `,
+    groupButton: css`
+        display: block;
+        text-align: left;
+        width: 100%;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        font: inherit;
+        cursor: pointer;
+    `,
+    sourceCount: css`
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        padding: 4px 7px;
+        border-radius: 5px;
+        background: var(--color-image-scrim);
+        color: var(--color-image-text);
+        font-size: 11px;
+        font-weight: 500;
+    `,
+    drawerHint: css`
+        margin: 0 0 16px;
+        color: var(--color-text-secondary);
+        font-size: 13px;
+        line-height: 1.7;
+    `,
+    variants: css`
+        display: grid;
+        gap: 12px;
+    `,
+    variant: css`
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 16px;
+        border: 1px solid var(--color-border);
+        border-radius: 10px;
+        color: var(--color-text);
+        text-decoration: none;
+        > div {
+            min-width: 0;
+        }
+        strong {
+            display: block;
+        }
+        small {
+            display: block;
+            color: var(--color-text-secondary);
+            margin-top: 7px;
+            line-height: 1.6;
+            overflow-wrap: anywhere;
+        }
+        > span {
+            flex-shrink: 0;
+            font-size: 13px;
+        }
+        &:hover {
+            background: var(--color-bg-elevated);
+        }
+    `,
     poster: css`
         aspect-ratio: 2 / 3;
         border-radius: 12px;

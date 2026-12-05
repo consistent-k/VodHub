@@ -1,59 +1,43 @@
-import { Descriptions, Typography } from 'antd';
-import React from 'react';
+import { Typography } from 'antd';
 
 import { useStyles } from './styles';
 
 import AiSummary from '@/components/AiSummary';
-import useIsMobile from '@/hooks/useIsMobile';
 import type { DetailData } from '@/types';
-
-const { Paragraph } = Typography;
 
 interface MediaInfoProps {
     detail: DetailData;
 }
 
-const MediaInfo: React.FC<MediaInfoProps> = ({ detail }) => {
+export default function MediaInfo({ detail }: MediaInfoProps) {
     const { styles } = useStyles();
-    const { isMobile } = useIsMobile();
-
     return (
-        <div className={styles.wrapper}>
-            <Descriptions
-                title={<div>{detail.vod_name}</div>}
-                column={1}
-                styles={{
-                    label: {
-                        minWidth: 80
-                    }
-                }}
-            >
-                <Descriptions.Item label="简介">
-                    <Paragraph ellipsis={{ rows: isMobile ? 8 : 10, expandable: false }}>{detail.vod_content.trimStart()}</Paragraph>
-                </Descriptions.Item>
-                {isMobile && (
-                    <>
-                        <Descriptions.Item label="导演">{detail.vod_director}</Descriptions.Item>
-                        <Descriptions.Item label="上映日期">{detail.vod_year}</Descriptions.Item>
-                        <Descriptions.Item label="地区">{detail.vod_area}</Descriptions.Item>
-                    </>
+        <section className={styles.wrapper} aria-label="影片资料">
+            <div className={styles.header}>
+                <h2>剧情简介</h2>
+                {detail.vod_content && (
+                    <AiSummary inline title={detail.vod_name} content={detail.vod_content} year={detail.vod_year} area={detail.vod_area} actor={detail.vod_actor} director={detail.vod_director} />
                 )}
-                <Descriptions.Item label="演员">
-                    <Paragraph ellipsis={{ rows: isMobile ? 5 : 10, expandable: false }}>{detail.vod_actor}</Paragraph>
-                </Descriptions.Item>
-                {!isMobile && (
-                    <>
-                        <Descriptions.Item label="导演">{detail.vod_director}</Descriptions.Item>
-                        <Descriptions.Item label="上映日期">{detail.vod_year}</Descriptions.Item>
-                        <Descriptions.Item label="地区">{detail.vod_area}</Descriptions.Item>
-                    </>
+            </div>
+            <Typography.Paragraph className={styles.overview} ellipsis={{ rows: 3, expandable: 'collapsible', symbol: (expanded) => (expanded ? '收起' : '展开') }}>
+                {detail.vod_content?.trim() || '暂无剧情简介'}
+            </Typography.Paragraph>
+            <dl className={styles.credits}>
+                {detail.vod_director && (
+                    <div>
+                        <dt>导演</dt>
+                        <dd>{detail.vod_director}</dd>
+                    </div>
                 )}
-            </Descriptions>
-            {detail.vod_content && (
-                <AiSummary title={detail.vod_name} content={detail.vod_content} year={detail.vod_year} area={detail.vod_area} actor={detail.vod_actor} director={detail.vod_director} />
-            )}
-        </div>
+                {detail.vod_actor && (
+                    <div>
+                        <dt>主演</dt>
+                        <dd>
+                            <Typography.Paragraph ellipsis={{ rows: 2, expandable: 'collapsible', symbol: (expanded) => (expanded ? '收起' : '展开全部') }}>{detail.vod_actor}</Typography.Paragraph>
+                        </dd>
+                    </div>
+                )}
+            </dl>
+        </section>
     );
-};
-
-export default MediaInfo;
+}

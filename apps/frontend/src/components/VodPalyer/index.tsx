@@ -10,6 +10,7 @@ import { useStyles } from './styles';
 
 import usePlaybackSettingsStore from '@/store/usePlaybackSettingsStore';
 import type { PlaybackProgress } from '@/types/history';
+import type { PlaybackRecoveryState } from '@/types/player';
 import { getPageScrollContainer } from '@/utils/pageScroll';
 import { attachPlayerGestures } from '@/utils/playerGestures';
 
@@ -66,13 +67,14 @@ export interface PlayerProps {
     url: string;
     style?: React.CSSProperties;
     onError?: (error: string) => void;
+    onRecoveryChange?: (state: PlaybackRecoveryState) => void;
     initialTime?: number;
     onProgress?: (progress: PlaybackProgress) => void;
     onEnded?: () => void;
 }
 
 const VodPalyer: React.FC<PlayerProps> = (props) => {
-    const { url, onError, style, showType = 'xgplayer', initialTime = 0, onProgress, onEnded } = props;
+    const { url, onError, style, showType = 'xgplayer', initialTime = 0, onProgress, onEnded, onRecoveryChange } = props;
     const { styles, cx } = useStyles();
     const { mini, gestures } = usePlaybackSettingsStore();
     const shellRef = useRef<HTMLDivElement>(null);
@@ -81,6 +83,13 @@ const VodPalyer: React.FC<PlayerProps> = (props) => {
     const [outside, setOutside] = useState(false);
     const [dismissed, setDismissed] = useState(false);
     const [notice, setNotice] = useState('');
+    const [reconnect, setReconnect] = useState(0);
+    const attemptsRef = useRef(0);
+    const resumeTimeRef = useRef(initialTime);
+    useEffect(() => {
+        attemptsRef.current = 0;
+        resumeTimeRef.current = initialTime;
+    }, [url, initialTime, showType]);
     useEffect(() => {
         setDismissed(false);
     }, [url]);
@@ -97,16 +106,16 @@ const VodPalyer: React.FC<PlayerProps> = (props) => {
     }, [mini, showType]);
     const floating = mini && outside && !dismissed && showType !== 'iframe';
 
-    const callbacksRef = useRef({ onError, onProgress, onEnded });
+    const callbacksRef = useRef({ onError, onProgress, onEnded, onRecoveryChange });
     useEffect(() => {
-        callbacksRef.current = { onError, onProgress, onEnded };
-    }, [onError, onProgress, onEnded]);
+        callbacksRef.current = { onError, onProgress, onEnded, onRecoveryChange };
+    }, [onError, onProgress, onEnded, onRecoveryChange]);
 
     const needsExternalDecryptor = useMemo(() => typeof window !== 'undefined' && (!window.crypto || !window.crypto.subtle), []);
 
     const hlsConfig = useMemo(
         () => ({
-            retryCount: 3,
+            retryCount: 1,
             retryDelay: 1000,
             loadTimeout: 10000,
             maxBufferLength: 120,
@@ -124,34 +133,45 @@ const VodPalyer: React.FC<PlayerProps> = (props) => {
     );
 
     useEffect(() => {
-        if (!url) {
+        if (!url || showType === 'iframe') return;
+        let disposed = false;
+        let recovering = false;
+        let retryTimer: ReturnType<typeof setTimeout> | undefined;
+        let watchdog: ReturnType<typeof setTimeout> | undefined;
+        let healthyTimer: ReturnType<typeof setTimeout> | undefined;
+        const report = (phase: PlaybackRecoveryState['phase'], message = '') => {
+            if (!disposed) callbacksRef.current.onRecoveryChange?.({ phase, attempt: attemptsRef.current, message });
+        };
+        report(attemptsRef.current ? 'retrying' : 'loading', attemptsRef.current ? '正在重新连接视频…' : '正在加载视频…');
+        let player: Player;
+        try {
+            player = new Player({
+                id: 'xgplayer',
+                url,
+                height: '100%',
+                width: '100%',
+                autoplay: true,
+                playsinline: true,
+                disableGesture: true,
+                isLive: false,
+                preloadTime: 60,
+                plugins: url.toLowerCase().includes('.m3u8') ? [HlsPlugin] : [],
+                hls: hlsConfig
+            });
+        } catch {
+            report('failed', '播放器初始化失败，请重试或更换线路');
             return;
         }
-        if (showType === 'iframe') {
-            return;
-        }
-        const player = new Player({
-            id: 'xgplayer',
-            url,
-            height: '100%',
-            width: '100%',
-            autoplay: true,
-            playsinline: true,
-            disableGesture: true,
-            isLive: false,
-            preloadTime: 60,
-            plugins: url.toLowerCase().includes('.m3u8') ? [HlsPlugin] : [],
-            hls: hlsConfig
-        });
         playerRef.current = player;
         player.playbackRate = usePlaybackSettingsStore.getState().rate;
-        let pendingSeek = initialTime > 0;
+        const startTime = resumeTimeRef.current;
+        let pendingSeek = startTime > 0;
         let started = false;
         let completed = false;
         let lastSavedAt = 0;
         const restore = () => {
             if (!pendingSeek || !Number.isFinite(player.duration) || player.duration <= 0) return;
-            player.currentTime = initialTime < player.duration - 1 ? initialTime : 0;
+            player.currentTime = startTime < player.duration - 1 ? startTime : 0;
             pendingSeek = false;
         };
         const saveProgress = () => {
@@ -159,39 +179,103 @@ const VodPalyer: React.FC<PlayerProps> = (props) => {
             callbacksRef.current.onProgress?.({ position: completed ? 0 : player.currentTime, duration: player.duration, completed });
             lastSavedAt = Date.now();
         };
-        player.on('loadedmetadata', restore);
-        player.on('canplay', restore);
-        player.on('playing', () => {
+        const clearWaiting = () => {
+            clearTimeout(watchdog);
+            watchdog = undefined;
+        };
+        const recover = (reason: string, unsupported = false) => {
+            if (disposed || recovering) return;
+            recovering = true;
+            clearWaiting();
+            clearTimeout(healthyTimer);
+            if (!pendingSeek && Number.isFinite(player.currentTime) && player.currentTime > 0) resumeTimeRef.current = player.currentTime;
+            saveProgress();
+            player.pause();
+            if (unsupported || attemptsRef.current >= 2) {
+                report('failed', unsupported ? reason : `${reason}，自动重连后仍未恢复`);
+                callbacksRef.current.onError?.(reason);
+                return;
+            }
+            attemptsRef.current += 1;
+            report('retrying', `${reason}，正在尝试重新连接`);
+            retryTimer = setTimeout(() => {
+                if (!disposed) setReconnect((value) => value + 1);
+            }, 1200 * attemptsRef.current);
+        };
+        const waitForData = () => {
+            clearWaiting();
+            clearTimeout(healthyTimer);
+            watchdog = setTimeout(() => {
+                if (document.hidden) waitForData();
+                else recover('视频加载超时');
+            }, 18000);
+        };
+        const ready = () => {
+            if (disposed || recovering) return;
             restore();
+            clearWaiting();
+            report('ready');
+        };
+        player.on('loadedmetadata', restore);
+        player.on('canplay', ready);
+        player.on('playing', () => {
+            if (recovering) return;
+            ready();
             started = true;
             completed = false;
             saveProgress();
+            clearTimeout(healthyTimer);
+            const healthyStart = player.currentTime;
+            // 连续播放稳定后再清空预算，避免短暂连上立即重置而无限重试。
+            healthyTimer = setTimeout(() => {
+                if (!disposed && !recovering && !player.paused && player.currentTime - healthyStart >= 3) attemptsRef.current = 0;
+            }, 8000);
+        });
+        player.on('waiting', () => {
+            if (!recovering && (!player.paused || !started)) waitForData();
+        });
+        player.on('stalled', () => {
+            if (!recovering && !player.paused) waitForData();
         });
         player.on('timeupdate', () => {
             if (Date.now() - lastSavedAt >= 5000) saveProgress();
         });
-        player.on('pause', saveProgress);
+        player.on('pause', () => {
+            clearTimeout(healthyTimer);
+            if (started) clearWaiting();
+            saveProgress();
+        });
         player.on('ended', () => {
+            if (recovering) return;
+            clearWaiting();
+            clearTimeout(healthyTimer);
             completed = true;
             saveProgress();
             callbacksRef.current.onEnded?.();
         });
-        player.on('error', (error: { message?: string }) => {
-            callbacksRef.current.onError?.(error.message || '播放失败');
+        player.on('error', (error?: { errorCode?: number; mediaError?: { code?: number } }) => {
+            const nativeCode = player.video instanceof HTMLMediaElement ? player.video.error?.code : undefined;
+            const code = nativeCode || error?.mediaError?.code || (error?.errorCode === 5104 ? 4 : error?.errorCode === 5103 ? 3 : undefined);
+            recover(code === 4 ? '当前视频格式或编码不受浏览器支持' : code === 3 ? '视频解码失败' : '视频连接中断', code === 4);
         });
         window.addEventListener('pagehide', saveProgress);
-
+        waitForData();
         return () => {
+            disposed = true;
+            clearWaiting();
+            clearTimeout(retryTimer);
+            clearTimeout(healthyTimer);
             window.removeEventListener('pagehide', saveProgress);
             saveProgress();
             player.destroy();
             if (playerRef.current === player) playerRef.current = null;
         };
-    }, [url, showType, hlsConfig, initialTime]);
+    }, [url, showType, hlsConfig, initialTime, reconnect]);
+
     useEffect(() => {
         if (!gestures || !surfaceRef.current || !(playerRef.current?.video instanceof HTMLMediaElement)) return;
         return attachPlayerGestures(surfaceRef.current, playerRef.current.video, setNotice);
-    }, [gestures, url, showType, initialTime]);
+    }, [gestures, url, showType, initialTime, reconnect]);
 
     return (
         <div ref={shellRef} className={styles.shell} style={{ ...style }}>

@@ -44,6 +44,7 @@ export const handler = async (ctx: Context, namespace: Namespace) => {
         if (code === 1 && list.length > 0) {
             const data = list[0];
             const detailData: DetailData = {
+                type_name: data.type_name,
                 vod_id: data.vod_id,
                 vod_name: data.vod_name,
                 vod_pic: data.vod_pic,

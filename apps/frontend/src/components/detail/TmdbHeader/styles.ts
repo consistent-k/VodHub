@@ -1,82 +1,73 @@
 import { createStyles } from 'antd-style';
 
-export const useStyles = createStyles(({ css, token }) => ({
+export const useStyles = createStyles(({ css }) => ({
     card: css`
-        background: ${token.colorBgContainer};
-        border-radius: 12px;
-        box-shadow: var(--shadow-border);
-        padding: 24px;
         display: flex;
-        gap: 24px;
+        align-items: flex-start;
+        gap: 20px;
         min-width: 0;
-        @media (max-width: 600px) {
-            flex-direction: column;
-            padding: 16px;
-            gap: 16px;
-        }
     `,
     posterFrame: css`
-        flex: 0 0 140px;
-        align-self: flex-start;
-        @media (max-width: 600px) {
-            flex-basis: auto;
+        flex: 0 0 84px;
+        width: 84px;
+        @media (max-width: 799px) {
+            flex-basis: 64px;
+            width: 64px;
         }
     `,
-
     poster: css`
-        width: 140px;
-        height: 210px;
-        border-radius: 8px;
-        object-fit: cover;
-        flex-shrink: 0;
-        box-shadow: var(--shadow-border);
+        && {
+            width: 84px;
+            height: 126px;
+            border-radius: 7px;
+            object-fit: cover;
+        }
+        @media (max-width: 799px) {
+            && {
+                width: 64px;
+                height: 96px;
+            }
+        }
     `,
     info: css`
         flex: 1;
         min-width: 0;
         display: flex;
         flex-direction: column;
-        gap: 8px;
-    `,
-    titleRow: css`
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        flex-wrap: wrap;
+        gap: 10px;
     `,
     title: css`
-        font-size: 24px;
-        font-weight: 700;
-        color: ${token.colorText};
-        line-height: 1.3;
         margin: 0;
+        font-size: 17px;
+        font-weight: 600;
+        line-height: 1.4;
+        color: var(--color-text);
     `,
     originalTitle: css`
-        font-size: 14px;
-        color: ${token.colorTextTertiary};
-        margin-top: -4px;
+        margin-top: 4px;
+        font-size: 12px;
+        color: var(--color-text-tertiary);
         overflow-wrap: anywhere;
     `,
     tagline: css`
-        font-size: 14px;
-        font-style: italic;
-        color: ${token.colorTextSecondary};
+        margin-top: 6px;
+        font-size: 13px;
+        color: var(--color-text-secondary);
     `,
     metaRow: css`
         display: flex;
         align-items: center;
-        gap: 12px;
         flex-wrap: wrap;
-        font-size: 14px;
-        color: ${token.colorTextSecondary};
+        gap: 6px 12px;
+        color: var(--color-text-secondary);
+        font-size: 12px;
     `,
     rating: css`
         display: inline-flex;
         align-items: center;
         gap: 4px;
-        font-size: 16px;
         font-weight: 600;
-        color: ${token.colorText};
+        color: var(--color-text);
     `,
     ratingStar: css`
         color: var(--color-text);
@@ -87,13 +78,18 @@ export const useStyles = createStyles(({ css, token }) => ({
         gap: 6px;
     `,
     genreTag: css`
-        border-radius: 4px;
-        font-size: 12px;
+        && {
+            margin: 0;
+            border-radius: 4px;
+            font-size: 12px;
+        }
     `,
     overview: css`
-        font-size: 14px;
-        line-height: 1.6;
-        color: ${token.colorTextSecondary};
-        margin: 0;
+        && {
+            margin: 0;
+            color: var(--color-text-secondary);
+            font-size: 13px;
+            line-height: 1.8;
+        }
     `
 }));

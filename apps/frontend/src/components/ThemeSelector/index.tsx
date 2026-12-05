@@ -13,7 +13,7 @@ export function ThemeSelector() {
     const { styles, cx } = useStyles();
 
     return (
-        <Flex gap={16} wrap="wrap">
+        <div className={styles.grid}>
             {themeList.map((theme) => {
                 const isSelected = themeId === theme.id;
 
@@ -34,7 +34,6 @@ export function ThemeSelector() {
                         onClick={() => setThemeId(theme.id as ThemeId)}
                         className={cx(styles.card, isSelected && styles.cardSelected)}
                         style={{
-                            width: 200,
                             maxWidth: '100%',
                             cursor: 'pointer',
                             position: 'relative',
@@ -42,7 +41,7 @@ export function ThemeSelector() {
                         }}
                         styles={{
                             body: {
-                                padding: 16
+                                padding: 12
                             }
                         }}
                     >
@@ -59,7 +58,7 @@ export function ThemeSelector() {
                                     backgroundColor: theme.preview.background,
                                     borderRadius: 8,
                                     padding: 12,
-                                    height: 80,
+                                    height: 64,
                                     display: 'flex',
                                     flexDirection: 'column',
                                     justifyContent: 'space-between'
@@ -110,13 +109,13 @@ export function ThemeSelector() {
                                     {theme.name}
                                 </Text>
                                 <Text type="secondary" style={{ fontSize: 12 }}>
-                                    {theme.description}
+                                    {{ vercel: '简洁黑白', airbnb: '明亮活力', claude: '温暖柔和', dark: '夜间观影' }[theme.id]}
                                 </Text>
                             </Flex>
                         </Flex>
                     </Card>
                 );
             })}
-        </Flex>
+        </div>
     );
 }

@@ -43,9 +43,13 @@ export const useStyles = createStyles(({ css }) => ({
         position: relative;
         width: 100%;
         aspect-ratio: 16 / 9;
-        margin-bottom: 16px;
-        border-radius: 16px;
-        box-shadow: var(--shadow-border);
+        margin-bottom: 0;
+        border-radius: 12px;
         border: none;
+        #xgplayer,
+        iframe {
+            border-radius: inherit;
+            overflow: hidden;
+        }
     `
 }));

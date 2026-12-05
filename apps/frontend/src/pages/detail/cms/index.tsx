@@ -1,9 +1,10 @@
 import { Button, Empty } from 'antd';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { useStyles } from './styles';
 
+import CmsSourceSwitcher from '@/components/detail/CmsSourceSwitcher';
 import MediaInfo from '@/components/detail/MediaInfo';
 import PlayerWithEpisodes from '@/components/detail/PlayerWithEpisodes';
 import FavoriteButton from '@/components/FavoriteButton';
@@ -22,13 +23,22 @@ const CmsDetailPage: React.FC = () => {
     const [detail, setDetail] = useState<DetailData | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(false);
+    const [switchOpen, setSwitchOpen] = useState(false);
+    const [episodeName, setEpisodeName] = useState('');
+    const requestRef = useRef(0);
 
     const fetchDetail = useCallback(async () => {
-        if (!vodId || !site) return;
+        const requestId = ++requestRef.current;
+        if (!vodId || !site) {
+            setLoading(false);
+            setError(true);
+            return;
+        }
         setLoading(true);
         setError(false);
         try {
             const res = await detailApi(site, { id: decodeURIComponent(vodId) });
+            if (requestId !== requestRef.current) return;
             const { code, data } = res;
             if (code === 0 && data.length > 0) {
                 setDetail(data[0]);
@@ -36,14 +46,17 @@ const CmsDetailPage: React.FC = () => {
                 setError(true);
             }
         } catch {
-            setError(true);
+            if (requestId === requestRef.current) setError(true);
         } finally {
-            setLoading(false);
+            if (requestId === requestRef.current) setLoading(false);
         }
     }, [vodId, site]);
 
     useEffect(() => {
-        fetchDetail();
+        void fetchDetail();
+        return () => {
+            requestRef.current += 1;
+        };
     }, [fetchDetail]);
 
     if (loading) {
@@ -65,10 +78,26 @@ const CmsDetailPage: React.FC = () => {
     return (
         <div className={styles.page}>
             <div className={styles.content}>
-                <FavoriteButton target={{ id: getHistoryId(site, String(detail.vod_id)), title: detail.vod_name, posterUrl: detail.vod_pic, site, vodId: String(detail.vod_id) }} />
-                <PlayerWithEpisodes key={`${site}-${detail.vod_id}`} detail={detail} site={site} />
+                <PlayerWithEpisodes
+                    key={`${site}-${detail.vod_id}`}
+                    detail={detail}
+                    site={site}
+                    preferredEpisodeName={searchParams.get('episode') || undefined}
+                    onEpisodeChange={setEpisodeName}
+                    onRequestSource={() => setSwitchOpen(true)}
+                    meta={
+                        <>
+                            {detail.vod_year && <span>{detail.vod_year}</span>}
+                            {detail.vod_area && <span>{detail.vod_area}</span>}
+                        </>
+                    }
+                    actions={
+                        <FavoriteButton compact target={{ id: getHistoryId(site, String(detail.vod_id)), title: detail.vod_name, posterUrl: detail.vod_pic, site, vodId: String(detail.vod_id) }} />
+                    }
+                />
 
-                <div className={styles.tabs}>
+                <CmsSourceSwitcher open={switchOpen} detail={detail} site={site} episodeName={episodeName} onClose={() => setSwitchOpen(false)} />
+                <div>
                     <MediaInfo detail={detail} />
                 </div>
             </div>

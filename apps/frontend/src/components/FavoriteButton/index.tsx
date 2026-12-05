@@ -7,15 +7,21 @@ import { WATCH_STATUS_LABELS } from '@/types/favorites';
 
 interface FavoriteButtonProps {
     target: FavoriteTarget;
+    compact?: boolean;
 }
 
-export default function FavoriteButton({ target }: FavoriteButtonProps) {
+export default function FavoriteButton({ target, compact = false }: FavoriteButtonProps) {
     const { items, add, remove, setStatus, storageError } = useFavoritesStore();
     const item = items.find((entry) => entry.id === target.id);
     return (
         <Flex gap={8} align="center" wrap>
-            <Button icon={item ? <StarFilled /> : <StarOutlined />} aria-pressed={Boolean(item)} onClick={() => (item ? remove([target.id]) : add(target))}>
-                {item ? '取消收藏' : '收藏影片'}
+            <Button
+                icon={item ? <StarFilled /> : <StarOutlined />}
+                aria-label={item ? '取消收藏影片' : '收藏影片'}
+                aria-pressed={Boolean(item)}
+                onClick={() => (item ? remove([target.id]) : add(target))}
+            >
+                {compact ? (item ? '已收藏' : '收藏') : item ? '取消收藏' : '收藏影片'}
             </Button>
             {item && (
                 <Select

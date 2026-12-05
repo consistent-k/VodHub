@@ -1,9 +1,9 @@
-import { App, Button, Flex, Select, Spin } from 'antd';
+import { useSize } from 'ahooks';
+import { Button, Collapse, Drawer, Select } from 'antd';
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useStyles } from './styles';
 
-import Loading from '@/components/Loading';
 import type { PlayerProps } from '@/components/VodPalyer';
 import useIsMobile from '@/hooks/useIsMobile';
 import { playApi } from '@/services';
@@ -12,6 +12,7 @@ import useVideoSourcesStore from '@/store/useVideoSourcesStore';
 import useViewingHistoryStore from '@/store/useViewingHistoryStore';
 import type { DetailData, VodPlayList, VodPlayUrl } from '@/types';
 import type { PlaybackIdentity, PlaybackProgress } from '@/types/history';
+import type { PlaybackRecoveryState } from '@/types/player';
 import { episodeNumberOf, formatPlaybackTime, getHistoryId, resolveHistoryEpisode } from '@/utils/history';
 
 const PlayerComponent = React.lazy(() => import('@/components/VodPalyer'));
@@ -21,14 +22,37 @@ interface PlayerWithEpisodesProps {
     site: string;
     identity?: PlaybackIdentity;
     sourceControls?: React.ReactNode;
+    seasonControls?: React.ReactNode;
+    actions?: React.ReactNode;
+    meta?: React.ReactNode;
+    busy?: boolean;
+    sourceError?: boolean;
     preferredEpisodeName?: string;
     onEpisodeChange?: (name: string) => void;
+    onRequestSource?: () => void;
 }
 
-const PlayerWithEpisodes: React.FC<PlayerWithEpisodesProps> = ({ detail, site, identity, sourceControls, preferredEpisodeName, onEpisodeChange }) => {
+const PlayerWithEpisodes: React.FC<PlayerWithEpisodesProps> = ({
+    detail,
+    site,
+    identity,
+    sourceControls,
+    seasonControls,
+    actions,
+    meta,
+    busy = false,
+    sourceError = false,
+    preferredEpisodeName,
+    onEpisodeChange,
+    onRequestSource
+}) => {
     const { styles, cx } = useStyles();
     const { isMobile } = useIsMobile();
-    const { message } = App.useApp();
+    const rootRef = useRef<HTMLDivElement>(null);
+    const availableSize = useSize(rootRef);
+    const settingsRef = useRef<HTMLDivElement>(null);
+    const lastProgressRef = useRef<{ episodeUrl: string; position: number } | undefined>(undefined);
+    const [recovery, setRecovery] = useState<PlaybackRecoveryState>();
 
     const historyId = getHistoryId(site, String(detail.vod_id), identity);
     const [resume] = useState(() => {
@@ -53,6 +77,9 @@ const PlayerWithEpisodes: React.FC<PlayerWithEpisodesProps> = ({ detail, site, i
     const [reversed, setReversed] = useState(false);
     const [episodePage, setEpisodePage] = useState(() => Math.floor(Math.max(0, resume.playlist?.urls.findIndex((item) => item.url === resume.episode?.url) ?? 0) / 30));
     const [selectionNotice, setSelectionNotice] = useState('');
+    const [selectionConfirmed, setSelectionConfirmed] = useState(false);
+    const [drawerOpen, setDrawerOpen] = useState(false);
+    const [activePanel, setActivePanel] = useState(resume.playlist && resume.playlist.urls.length > 1 ? 'episodes' : 'sources');
     const episodes = activePlayList?.urls || [];
     const activeIndex = episodes.findIndex((item) => item.url === activeUrl);
     const pageCount = Math.ceil(episodes.length / 30);
@@ -68,8 +95,10 @@ const PlayerWithEpisodes: React.FC<PlayerWithEpisodesProps> = ({ detail, site, i
     useEffect(() => {
         const requestId = ++requestRef.current;
         let cancelled = false;
+        const controller = new AbortController();
         setPlayerUrl('');
         setPlayFailed(false);
+        setRecovery(undefined);
         if (!activeUrl || !activePlayList) {
             setIsLoading(false);
             return;
@@ -77,7 +106,7 @@ const PlayerWithEpisodes: React.FC<PlayerWithEpisodesProps> = ({ detail, site, i
         setIsLoading(true);
         const loadPlayUrl = async () => {
             try {
-                const res = await playApi(site, { url: activeUrl, parse_urls: activePlayList.parse_urls || [] });
+                const res = await playApi(site, { url: activeUrl, parse_urls: activePlayList.parse_urls || [] }, { signal: controller.signal, timeout: 15000 });
                 if (cancelled || requestId !== requestRef.current) return;
                 if (res.code === 0 && res.data?.[0]?.play_url) setPlayerUrl(res.data[0].play_url);
                 else setPlayFailed(true);
@@ -90,6 +119,7 @@ const PlayerWithEpisodes: React.FC<PlayerWithEpisodesProps> = ({ detail, site, i
         void loadPlayUrl();
         return () => {
             cancelled = true;
+            controller.abort();
         };
     }, [site, activeUrl, activePlayList, retry]);
 
@@ -102,6 +132,7 @@ const PlayerWithEpisodes: React.FC<PlayerWithEpisodesProps> = ({ detail, site, i
 
     const handleEpisodeClick = useCallback(
         (item: VodPlayUrl) => {
+            setSelectionConfirmed(true);
             if (item.url === activeUrl) return;
             setPlayerUrl('');
             setInitialTime(0);
@@ -117,6 +148,7 @@ const PlayerWithEpisodes: React.FC<PlayerWithEpisodesProps> = ({ detail, site, i
             if (!activePlayList) return;
             const episode = activePlayList.urls.find((item) => item.url === activeUrl);
             if (!episode) return;
+            lastProgressRef.current = { episodeUrl: episode.url, position: progress.completed ? 0 : progress.position };
             const source = useVideoSourcesStore.getState().videoSources.find((item) => `custom_${item.id}` === site || item.id === site);
             useViewingHistoryStore.getState().save({
                 id: historyId,
@@ -137,134 +169,280 @@ const PlayerWithEpisodes: React.FC<PlayerWithEpisodesProps> = ({ detail, site, i
         [activePlayList, activeUrl, detail, historyId, identity, playerShowType, site]
     );
 
-    return (
-        <Flex vertical={isMobile} gap={24} style={{ height: '100%' }}>
-            <div className={styles.player} style={{ width: isMobile ? '100%' : 'calc(100% - 400px)' }}>
-                {playerUrl ? (
-                    <Suspense fallback={<Loading />}>
-                        <PlayerComponent
-                            key={`${activePlayList?.name}-${activeUrl}`}
-                            url={playerUrl}
-                            initialTime={initialTime}
-                            onProgress={saveProgress}
-                            onEnded={() => {
-                                if (usePlaybackSettingsStore.getState().autoNext && activeIndex >= 0 && activeIndex < episodes.length - 1) handleEpisodeClick(episodes[activeIndex + 1]);
-                            }}
-                            onError={(msg: string) => message.error(msg)}
-                            showType={playerShowType}
-                            style={{ width: '100%' }}
-                        />
-                    </Suspense>
-                ) : (
-                    <div className={styles.playerPlaceholder}>
-                        <div className="state-message" role="status">
-                            {playFailed ? (
-                                <>
-                                    <span>这条线路暂时无法播放</span>
-                                    <Button onClick={() => setRetry((value) => value + 1)}>重试</Button>
-                                    <span>也可以选择其他播放线路</span>
-                                </>
-                            ) : activeUrl ? (
-                                <>
-                                    <Spin />
-                                    <span>正在准备播放…</span>
-                                </>
-                            ) : (
-                                <span>暂无可播放的剧集，请换一个视频源</span>
-                            )}
-                        </div>
-                    </div>
-                )}
-            </div>
+    const hasEpisodes = episodes.length > 1;
+    const hasSettings = Boolean(sourceControls || onRequestSource || seasonControls || detail.vod_play_list.length > 1);
+    const isSplit = hasEpisodes && !isMobile && (availableSize?.width || 0) >= 1000;
+    const episodeListHeight = isSplit ? Math.max(180, ((availableSize?.width || 0) - 340) * (9 / 16) - (seasonControls ? 170 : hasSettings ? 115 : 60)) : undefined;
+    const sourceName = useVideoSourcesStore((state) => state.videoSources.find((source) => source.id === site || `custom_${source.id}` === site)?.name);
+    const notice =
+        selectionNotice ||
+        (!selectionConfirmed && resume.missing
+            ? '未能匹配原来的线路或集数，请重新确认选集'
+            : initialTime > 0
+              ? `从上次 ${formatPlaybackTime(initialTime)} 继续播放`
+              : playerShowType === 'iframe' && playerUrl
+                ? '外部播放器仅记住集数，不支持进度续播'
+                : '');
 
-            <div className={styles.playlist} style={{ flex: 1 }}>
-                {sourceControls}
-                <div role="status" style={{ color: 'var(--color-text-secondary)', fontSize: 12 }}>
-                    {resume.missing
-                        ? '未能匹配原来的线路或集数，请重新确认选集'
-                        : initialTime > 0
-                          ? `从上次 ${formatPlaybackTime(initialTime)} 继续播放`
-                          : playerShowType === 'iframe' && playerUrl
-                            ? '外部播放器仅记住集数，不支持进度续播'
-                            : ''}
-                </div>
-                <div className={styles.header}>
-                    <span className={styles.title}>选集播放</span>
-                    <Select
-                        style={{ width: 130 }}
-                        aria-label="播放线路"
-                        options={detail.vod_play_list.map((item) => ({
-                            label: item.name,
-                            value: item.name
-                        }))}
-                        defaultActiveFirstOption
-                        variant="borderless"
-                        value={activePlayList?.name}
-                        onChange={(value) => {
-                            const active = detail.vod_play_list.find((item) => item.name === value);
-                            if (active) {
-                                if (active === activePlayList) return;
-                                const name = episodes[activeIndex]?.name;
-                                const matches = active.urls.filter((item) => item.name === name);
-                                const episode = matches.length === 1 ? matches[0] : active.urls[0];
-                                setInitialTime(0);
-                                setActivePlayList(active);
-                                setActiveUrl(episode?.url || '');
-                                setEpisodePage(Math.floor(Math.max(0, active.urls.indexOf(episode)) / 30));
-                                setSelectionNotice(matches.length === 1 ? '已保留当前集数，新线路从头播放' : '新线路未能明确匹配当前集，请重新确认选集');
-                                setPlayFailed(false);
-                                setPlayerUrl('');
-                            }
-                        }}
-                    />
-                </div>
-                <Flex gap={8} wrap style={{ marginBottom: 12 }}>
+    const lineControl = detail.vod_play_list.length > 1 && (
+        <div className={styles.controlField}>
+            <label htmlFor="playback-line">播放线路</label>
+            <Select
+                id="playback-line"
+                aria-label="播放线路"
+                options={detail.vod_play_list.map((item, index) => ({ label: `线路 ${index + 1} · ${item.name}`, value: item.name }))}
+                value={activePlayList?.name}
+                onChange={(value) => {
+                    const active = detail.vod_play_list.find((item) => item.name === value);
+                    if (!active || active === activePlayList) return;
+                    const name = episodes[activeIndex]?.name;
+                    const matches = active.urls.filter((item) => item.name === name);
+                    const episode = matches.length === 1 ? matches[0] : active.urls[0];
+                    setInitialTime(0);
+                    setSelectionConfirmed(true);
+                    setActivePlayList(active);
+                    setActiveUrl(episode?.url || '');
+                    setEpisodePage(Math.floor(Math.max(0, active.urls.indexOf(episode)) / 30));
+                    setSelectionNotice(matches.length === 1 ? '已保留当前集数，新线路从头播放' : '新线路未能明确匹配当前集，请重新确认选集');
+                    setPlayFailed(false);
+                    setPlayerUrl('');
+                }}
+            />
+        </div>
+    );
+    const retryPlayback = () => {
+        if (lastProgressRef.current?.episodeUrl === activeUrl) setInitialTime(lastProgressRef.current.position);
+        setRecovery(undefined);
+        setRetry((value) => value + 1);
+    };
+    const openSettings = () => {
+        if (onRequestSource && detail.vod_play_list.length <= 1) {
+            onRequestSource();
+            return;
+        }
+        setActivePanel('sources');
+        if (isMobile) setDrawerOpen(true);
+        else requestAnimationFrame(() => settingsRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+    };
+    const failureActions = (
+        <div className={styles.failureActions}>
+            <Button onClick={retryPlayback}>重试播放</Button>
+            {hasSettings && <Button onClick={openSettings}>换线路 / 源</Button>}
+            {onRequestSource && <Button onClick={onRequestSource}>查找其他源</Button>}
+        </div>
+    );
+    const episodeControls = (
+        <>
+            <div className={styles.episodeToolbar}>
+                <div className={styles.stepButtons}>
                     <Button disabled={activeIndex <= 0} onClick={() => handleEpisodeClick(episodes[activeIndex - 1])}>
                         上一集
                     </Button>
                     <Button disabled={activeIndex < 0 || activeIndex >= episodes.length - 1} onClick={() => handleEpisodeClick(episodes[activeIndex + 1])}>
                         下一集
                     </Button>
-                    <Button aria-pressed={reversed} onClick={() => setReversed((value) => !value)}>
-                        {reversed ? '切为正序' : '切为倒序'}
+                </div>
+                <div className={styles.orderControls}>
+                    <Button type="text" aria-pressed={reversed} onClick={() => setReversed((value) => !value)}>
+                        {reversed ? '正序' : '倒序'}
                     </Button>
                     {pageCount > 1 && (
                         <Select
                             aria-label="集数区间"
                             value={episodePage}
-                            style={{ width: 130 }}
                             options={Array.from({ length: pageCount }, (_, index) => ({ value: index, label: `${index * 30 + 1}–${Math.min((index + 1) * 30, episodes.length)} 集` }))}
                             onChange={setEpisodePage}
                         />
                     )}
-                </Flex>
-                <p role="status" style={{ color: 'var(--color-text-secondary)', fontSize: 12 }}>
-                    {selectionNotice || `当前${episodes[activeIndex]?.name || '未选集'} · 共 ${episodes.length} 集`}
-                </p>
-
-                <div className={styles.episodes} aria-busy={isLoading}>
-                    {visibleEpisodes.map((item, index) => (
-                        <div
-                            key={`${item.url}-${index.toString()}`}
-                            className={cx(styles.episode, activeUrl === item.url && styles.episodeActive)}
-                            title={item.name}
-                            role="button"
-                            tabIndex={0}
-                            aria-pressed={activeUrl === item.url}
-                            onKeyDown={(event) => {
-                                if (event.key === 'Enter' || event.key === ' ') {
-                                    event.preventDefault();
-                                    handleEpisodeClick(item);
-                                }
-                            }}
-                            onClick={() => handleEpisodeClick(item)}
-                        >
-                            {item.name}
-                        </div>
-                    ))}
                 </div>
             </div>
-        </Flex>
+            <div className={styles.episodes} style={{ maxHeight: episodeListHeight }} aria-label="播放选集" aria-busy={isLoading}>
+                {visibleEpisodes.map((item, index) => (
+                    <button
+                        type="button"
+                        key={`${item.url}-${index}`}
+                        className={cx(styles.episode, activeUrl === item.url && styles.episodeActive)}
+                        title={item.name}
+                        aria-label={`播放${item.name}`}
+                        aria-current={activeUrl === item.url ? 'true' : undefined}
+                        onClick={() => {
+                            handleEpisodeClick(item);
+                            setDrawerOpen(false);
+                        }}
+                    >
+                        {item.name}
+                    </button>
+                ))}
+            </div>
+        </>
+    );
+    const panels = [
+        ...(hasSettings
+            ? [
+                  {
+                      key: 'sources',
+                      label: '播放设置',
+                      children: (
+                          <div className={styles.controlFields}>
+                              {sourceControls ||
+                                  (onRequestSource && (
+                                      <Button
+                                          block
+                                          onClick={() => {
+                                              setDrawerOpen(false);
+                                              onRequestSource();
+                                          }}
+                                      >
+                                          查找同片的其他视频源
+                                      </Button>
+                                  ))}
+                              {lineControl}
+                          </div>
+                      )
+                  }
+              ]
+            : []),
+        ...(seasonControls ? [{ key: 'season', label: '选择季', children: seasonControls }] : []),
+        ...(hasEpisodes
+            ? [
+                  {
+                      key: 'episodes',
+                      label: (
+                          <span className={styles.panelHeading}>
+                              <span>选集</span>
+                              <span className={styles.count}>共 {episodes.length} 集</span>
+                          </span>
+                      ),
+                      children: episodeControls
+                  }
+              ]
+            : [])
+    ];
+    const panelContent = (
+        <Collapse
+            className={styles.panels}
+            ghost
+            accordion
+            expandIconPlacement="end"
+            activeKey={activePanel}
+            onChange={(key) => setActivePanel(Array.isArray(key) ? String(key[0] || '') : String(key))}
+            items={panels}
+        />
+    );
+    const placeholder = (text: string) => (
+        <div className={styles.playerPlaceholder} role="status">
+            <span className={styles.loader} aria-hidden="true" />
+            {text}
+        </div>
+    );
+
+    return (
+        <div className={styles.root} ref={rootRef}>
+            <div className={cx(styles.layout, isSplit && styles.withEpisodes)}>
+                <section className={styles.watch} aria-label="视频播放">
+                    <div className={styles.player}>
+                        {playerUrl ? (
+                            <Suspense fallback={placeholder('正在加载播放器…')}>
+                                <PlayerComponent
+                                    key={`${activePlayList?.name}-${activeUrl}-${retry}`}
+                                    url={playerUrl}
+                                    initialTime={initialTime}
+                                    onProgress={saveProgress}
+                                    onEnded={() => {
+                                        if (usePlaybackSettingsStore.getState().autoNext && activeIndex >= 0 && activeIndex < episodes.length - 1) handleEpisodeClick(episodes[activeIndex + 1]);
+                                    }}
+                                    onRecoveryChange={setRecovery}
+                                    showType={playerShowType}
+                                />
+                            </Suspense>
+                        ) : playFailed ? (
+                            <div className={styles.playerPlaceholder} role="status">
+                                <span>这条线路暂时无法播放</span>
+                                {failureActions}
+                                <small>也可以选择其他播放线路</small>
+                            </div>
+                        ) : activeUrl ? (
+                            placeholder('正在准备播放…')
+                        ) : (
+                            <div className={styles.playerPlaceholder} role="status">
+                                暂无可播放的剧集，请换一个视频源
+                            </div>
+                        )}
+                        {playerUrl && (recovery?.phase === 'retrying' || recovery?.phase === 'failed') && (
+                            <div className={styles.recovery} role={recovery.phase === 'failed' ? 'alert' : 'status'}>
+                                {recovery.phase === 'retrying' && <span className={styles.loader} aria-hidden="true" />}
+                                <strong>{recovery.phase === 'failed' ? '暂时无法播放' : `自动重连 ${recovery.attempt} / 2`}</strong>
+                                <span>{recovery.message}</span>
+                                {recovery.phase === 'failed' ? failureActions : <Button onClick={openSettings}>选择其他线路 / 来源</Button>}
+                            </div>
+                        )}
+                        {busy && (
+                            <div className={styles.switching} role="status">
+                                <span className={styles.loader} aria-hidden="true" />
+                                正在切换播放源…
+                            </div>
+                        )}
+                    </div>
+                    <div className={styles.nowPlaying}>
+                        <div className={styles.titleBlock}>
+                            <h1 className={styles.title}>{identity?.title || detail.vod_name}</h1>
+                            <div className={styles.meta}>
+                                {hasEpisodes && <span className={styles.currentEpisode}>{episodes[activeIndex]?.name || '请选择剧集'}</span>}
+                                {meta}
+                                {sourceName && <span>{sourceName}</span>}
+                            </div>
+                        </div>
+                        {actions && <div className={styles.actions}>{actions}</div>}
+                    </div>
+                    {(notice || sourceError) && (
+                        <p className={styles.notice} role={sourceError ? 'alert' : 'status'}>
+                            {sourceError ? '这个播放源暂时无法加载，请选择其他播放源' : notice}
+                        </p>
+                    )}
+                    {isMobile && (hasSettings || hasEpisodes) && (
+                        <div className={styles.quickActions}>
+                            {hasEpisodes && (
+                                <Button
+                                    className={styles.episodeTrigger}
+                                    onClick={() => {
+                                        setActivePanel('episodes');
+                                        setDrawerOpen(true);
+                                    }}
+                                >
+                                    <span>选集</span>
+                                    <span>
+                                        {activeIndex + 1} / {episodes.length} 集
+                                    </span>
+                                    <span aria-hidden="true">›</span>
+                                </Button>
+                            )}
+                            {hasSettings && <Button onClick={openSettings}>换源 / 线路</Button>}
+                        </div>
+                    )}
+                    {!isMobile && !hasEpisodes && hasSettings && (
+                        <div className={styles.movieControls} ref={settingsRef}>
+                            {panelContent}
+                        </div>
+                    )}
+                </section>
+                {!isMobile && hasEpisodes && (
+                    <aside className={styles.playlist} aria-label="播放设置和选集">
+                        <div ref={settingsRef}>{panelContent}</div>
+                    </aside>
+                )}
+            </div>
+            <Drawer
+                title={identity?.title || detail.vod_name}
+                placement="bottom"
+                size="min(78dvh, 720px)"
+                open={isMobile && drawerOpen}
+                onClose={() => setDrawerOpen(false)}
+                className={styles.drawer}
+                destroyOnHidden
+            >
+                {panelContent}
+            </Drawer>
+        </div>
     );
 };
 
