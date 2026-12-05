@@ -45,6 +45,10 @@
     --shadow-subtle: rgba(0, 0, 0, 0.04) 0px 2px 2px;
 }
 
+html[data-theme='light'] {
+    --focus-blue: var(--color-accent);
+}
+
 body,
 html,
 #root {

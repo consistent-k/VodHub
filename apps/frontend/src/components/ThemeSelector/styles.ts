@@ -24,6 +24,9 @@ export const useStyles = createStyles(({ css }) => ({
             border-color: var(--color-primary);
             background: var(--color-bg-elevated);
         }
+        html[data-theme='light'] & input:checked + span {
+            border-color: var(--color-accent);
+        }
         input:focus-visible + span {
             outline: 2px solid var(--focus-blue);
             outline-offset: 3px;
@@ -65,5 +68,6 @@ export const useStyles = createStyles(({ css }) => ({
     `,
     check: css`
         margin-left: auto;
+        color: var(--color-accent-ink, currentColor);
     `
 }));

@@ -95,7 +95,7 @@ export const useStyles = createStyles(({ css }) => ({
         background: var(--color-overlay-border);
         div {
             height: 100%;
-            background: var(--color-image-text);
+            background: var(--color-accent, var(--color-image-text));
         }
     `,
     resumeMeta: css`

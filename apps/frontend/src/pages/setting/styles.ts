@@ -69,6 +69,10 @@ export const useStyles = createStyles(({ css }) => ({
             box-shadow: var(--shadow-border);
             font-weight: 600;
         }
+        html[data-theme='light'] && {
+            color: var(--color-accent-ink);
+            background: var(--color-accent-tint);
+        }
     `,
     content: css`
         min-width: 0;

@@ -39,6 +39,9 @@ export const useStyles = createStyles(({ css }) => ({
             color: var(--color-text);
             font-weight: 600;
         }
+        html[data-theme='light'] &[aria-current='page'] {
+            color: var(--color-accent-ink);
+        }
         &:hover {
             color: var(--color-text);
             background: var(--color-primary-alpha-hover);
@@ -49,7 +52,7 @@ export const useStyles = createStyles(({ css }) => ({
         inset: 0 0 auto;
         height: 44px;
         border-radius: 9px;
-        background: var(--color-primary-alpha-low);
+        background: var(--color-accent-tint, var(--color-primary-alpha-low));
         transition: transform 200ms var(--motion-ease);
         pointer-events: none;
         @media (prefers-reduced-motion: reduce) {

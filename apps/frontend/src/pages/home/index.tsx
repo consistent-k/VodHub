@@ -35,24 +35,27 @@ export default function TmdbHomePage() {
     const featured = store.trending.length ? store.trending : catalog.filter((item) => item.backdropPath).slice(0, 10);
     const backdrops = new Map([...store.trending, ...catalog].filter((item) => item.backdropPath).map((item) => [mediaKey(item), getBackdropUrl(item.backdropPath)]));
 
+    const loadingCatalog = store.isLoading && !store.isLoaded;
+    const emptyCatalog = store.isLoaded && !featured.length && !catalog.length;
+
     if (!tmdbEnabled) return <Navigate to="/cms" replace />;
     return (
         <div className={styles.home}>
+            {!loadingCatalog && !store.error && !emptyCatalog && <FeaturedCarousel items={featured} getItemHref={detailHref} />}
             <ContinueWatching backdrops={backdrops} />
-            {store.isLoading && !store.isLoaded ? (
+            {loadingCatalog ? (
                 <Loading description="加载 TMDB 数据中" />
             ) : store.error ? (
                 <div className={styles.empty}>
                     <p>影片暂时加载失败，请检查网络后重试</p>
                     <Button onClick={refetch}>重新加载</Button>
                 </div>
-            ) : store.isLoaded && !featured.length && !catalog.length ? (
+            ) : emptyCatalog ? (
                 <div className={styles.empty}>
                     <p>TMDB 数据为空，请检查网络连接或 API Token 配置</p>
                 </div>
             ) : (
                 <>
-                    <FeaturedCarousel items={featured} getItemHref={detailHref} />
                     <div className={styles.discover}>
                         <h2>发现更多作品</h2>
                         <Link to="/discover">

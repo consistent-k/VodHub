@@ -20,7 +20,7 @@ export function ThemeSelector() {
                             style={{ background: theme.preview.background, color: theme.preview.primary, borderColor: theme.cssVariables['--color-border'] }}
                         >
                             <span style={{ background: theme.cssVariables['--color-bg-elevated'] }} />
-                            <span />
+                            <span style={{ background: theme.isDark ? undefined : theme.preview.accent }} />
                             <span style={{ background: theme.cssVariables['--color-bg-elevated'] }} />
                         </span>
                         <span className={styles.label}>

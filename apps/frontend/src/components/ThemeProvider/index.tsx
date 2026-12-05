@@ -1,6 +1,6 @@
 import { App, ConfigProvider, theme as antdTheme } from 'antd';
 import zhCN from 'antd/es/locale/zh_CN';
-import { useEffect } from 'react';
+import { useLayoutEffect } from 'react';
 
 import useReducedMotion from '@/hooks/useReducedMotion';
 import { useThemeStore } from '@/store/useThemeStore';
@@ -8,9 +8,12 @@ import { getTheme, ThemeCssVariables } from '@/themes';
 
 function applyCssVariables(variables: ThemeCssVariables) {
     const root = document.documentElement;
-    Object.entries(variables).forEach(([key, value]) => {
-        root.style.setProperty(key, value);
+    const keys = Object.keys(variables) as (keyof ThemeCssVariables)[];
+    keys.forEach((key) => {
+        const value = variables[key];
+        if (value !== undefined) root.style.setProperty(key, value);
     });
+    return () => keys.forEach((key) => root.style.removeProperty(key));
 }
 
 export default function ThemeProvider({ children }: { children: React.ReactNode }) {
@@ -20,9 +23,16 @@ export default function ThemeProvider({ children }: { children: React.ReactNode 
 
     const algorithm = currentTheme.isDark ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm;
 
-    useEffect(() => {
-        applyCssVariables(currentTheme.cssVariables);
-        document.documentElement.style.colorScheme = currentTheme.isDark ? 'dark' : 'light';
+    useLayoutEffect(() => {
+        const root = document.documentElement;
+        const reset = applyCssVariables(currentTheme.cssVariables);
+        root.dataset.theme = currentTheme.id;
+        root.style.colorScheme = currentTheme.id;
+        return () => {
+            reset();
+            delete root.dataset.theme;
+            root.style.removeProperty('color-scheme');
+        };
     }, [currentTheme]);
 
     return (
