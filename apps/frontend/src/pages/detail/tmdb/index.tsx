@@ -221,7 +221,7 @@ const TmdbDetailPage: React.FC = () => {
     };
 
     if (loading) {
-        return <Loading fullscreen />;
+        return <Loading placement="page" />;
     }
 
     if (error || !detail || !mediaType) {

@@ -1,12 +1,12 @@
 import { useStyles } from './styles';
 
 interface LoadingProps {
-    fullscreen?: boolean;
+    placement?: 'page' | 'screen';
     description?: string;
     size?: 'small' | 'default' | 'large';
 }
 
-const Loading: React.FC<LoadingProps> = ({ fullscreen = false, description = '加载中', size = 'default' }) => {
+const Loading: React.FC<LoadingProps> = ({ placement, description = '加载中', size = 'default' }) => {
     const { styles, cx } = useStyles();
 
     const sizeClasses = {
@@ -16,7 +16,7 @@ const Loading: React.FC<LoadingProps> = ({ fullscreen = false, description = '�
     };
 
     return (
-        <div role="status" aria-label={description} className={cx(styles.container, fullscreen && styles.fullscreen)}>
+        <div role="status" aria-label={description} className={cx(styles.container, placement === 'page' && styles.page, placement === 'screen' && styles.screen)}>
             <div className={styles.content}>
                 <div className={cx(styles.spinner, sizeClasses[size])}>
                     <div className={styles.spinnerRing} />

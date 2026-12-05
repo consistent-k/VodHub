@@ -2,13 +2,15 @@ import { createStyles } from 'antd-style';
 
 export const useStyles = createStyles(({ css }) => ({
     content: css`
-        flex: 1;
+        min-height: 100%;
         display: flex;
         flex-direction: column;
         padding: 0;
     `,
     main: css`
-        flex: 1;
+        display: flex;
+        flex-direction: column;
+        flex: 1 0 auto;
         width: 100%;
         max-width: 1600px;
         margin: 0 auto;

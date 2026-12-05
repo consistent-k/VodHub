@@ -12,12 +12,13 @@ import {
     MoreOutlined
 } from '@ant-design/icons';
 import type { CreateVideoSourceInput, ImportMode, ImportVideoSourceItem, VideoSource } from '@vodhub/shared/types/video-source';
-import { App, Button, Dropdown, Empty, Pagination, Table, Tag, Space, Modal, Form, Input, Switch, Typography, Descriptions, Radio, Upload } from 'antd';
+import { App, Button, Dropdown, Empty, Table, Tag, Space, Modal, Form, Input, Switch, Typography, Descriptions, Radio, Upload } from 'antd';
 import type { Breakpoint, TableProps } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 
 import { useStyles } from './styles';
 
+import PagePagination from '@/components/PagePagination';
 import useIsMobile from '@/hooks/useIsMobile';
 import useSettingStore from '@/store/useSettingStore';
 import useSourceHealthStore from '@/store/useSourceHealthStore';
@@ -26,6 +27,7 @@ import useVideoSourcesStore from '@/store/useVideoSourcesStore';
 import { isSourceRefForId, toSourceRef } from '@/utils/sourceRef';
 
 const { Text } = Typography;
+const SOURCE_PAGE_SIZE = 10;
 
 const TEMPLATE_DATA: ImportVideoSourceItem[] = [
     {
@@ -53,6 +55,7 @@ const CmsManagement = () => {
     const healthController = useRef<AbortController | null>(null);
     const [healthJob, setHealthJob] = useState<string | null>(null);
     const [page, setPage] = useState(1);
+    const sourceListStart = useRef<HTMLParagraphElement>(null);
     const { results: healthResults, check: checkHealth } = useSourceHealthStore();
     const healthBusy = healthJob !== null;
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -78,6 +81,12 @@ const CmsManagement = () => {
     const { videoSources, isLoading, error, addVideoSource, updateVideoSource, deleteVideoSource, toggleVideoSource, importVideoSources, clearVideoSources, clearError, reorderSources } =
         useVideoSourcesStore();
     const { site_name, current_site, updateSetting } = useSettingStore();
+    const firstSourceIndex = (page - 1) * SOURCE_PAGE_SIZE;
+    const pageSources = videoSources.slice(firstSourceIndex, firstSourceIndex + SOURCE_PAGE_SIZE);
+    const changePage = (nextPage: number) => {
+        setPage(nextPage);
+        sourceListStart.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    };
 
     useEffect(() => {
         if (error) {
@@ -95,7 +104,7 @@ const CmsManagement = () => {
     );
 
     useEffect(() => {
-        setPage((current) => Math.max(1, Math.min(current, Math.ceil(videoSources.length / 10))));
+        setPage((current) => Math.max(1, Math.min(current, Math.ceil(videoSources.length / SOURCE_PAGE_SIZE))));
     }, [videoSources.length]);
 
     const runHealthCheck = async (sources: VideoSource[], job: string) => {
@@ -520,16 +529,18 @@ const CmsManagement = () => {
                     <Button icon={<MoreOutlined />} aria-label="更多视频源操作" title="导入、导出与更多操作" />
                 </Dropdown>
             </div>
-            <p className={styles.hint}>编号越小，搜索优先级越高。检测仅代表接口可达，不保证影片可播放；结果仅在本次会话保留。</p>
+            <p ref={sourceListStart} className={styles.hint}>
+                编号越小，搜索优先级越高。检测仅代表接口可达，不保证影片可播放；结果仅在本次会话保留。
+            </p>
             {isMobile ? (
                 <div aria-label="视频源列表" aria-busy={isLoading}>
                     {!videoSources.length && <Empty description="暂无视频源，请添加或导入" />}
                     <div className={styles.sourceList}>
-                        {videoSources.slice((page - 1) * 10, page * 10).map((record, index) => (
+                        {pageSources.map((record, index) => (
                             <article className={styles.sourceCard} key={record.id} aria-label={record.name}>
                                 <div className={styles.sourceHeading}>
                                     <strong>
-                                        <span className={styles.sourceNumber}>{(page - 1) * 10 + index + 1}.</span> {record.name}
+                                        <span className={styles.sourceNumber}>{firstSourceIndex + index + 1}.</span> {record.name}
                                     </strong>
                                     <Switch aria-label={`启用${record.name}`} checked={record.enabled} onChange={() => handleToggle(record.id)} />
                                 </div>
@@ -546,27 +557,12 @@ const CmsManagement = () => {
                             </article>
                         ))}
                     </div>
-                    <Pagination
-                        className={styles.pagination}
-                        current={page}
-                        total={videoSources.length}
-                        pageSize={10}
-                        simple={{ readOnly: true }}
-                        hideOnSinglePage
-                        showSizeChanger={false}
-                        onChange={setPage}
-                    />
                 </div>
             ) : (
-                <Table<VideoSource>
-                    columns={columns}
-                    dataSource={videoSources}
-                    rowKey="id"
-                    loading={isLoading}
-                    scroll={{ x: 900 }}
-                    pagination={{ current: page, pageSize: 10, hideOnSinglePage: true, showSizeChanger: false, onChange: setPage }}
-                />
+                <Table<VideoSource> columns={columns} dataSource={pageSources} rowKey="id" loading={isLoading} scroll={{ x: 900 }} pagination={false} />
             )}
+
+            <PagePagination label="视频源管理分页" current={page} total={videoSources.length} pageSize={SOURCE_PAGE_SIZE} onChange={changePage} />
 
             {/* 添加/编辑模态框 */}
             <Modal

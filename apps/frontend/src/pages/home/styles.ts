@@ -2,6 +2,7 @@ import { createStyles } from 'antd-style';
 
 export const useStyles = createStyles(({ css }) => ({
     home: css`
+        flex: 1 0 auto;
         width: 100%;
         min-width: 0;
         display: flex;

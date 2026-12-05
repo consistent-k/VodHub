@@ -61,7 +61,7 @@ const CmsDetailPage: React.FC = () => {
     }, [fetchDetail]);
 
     if (loading) {
-        return <Loading fullscreen />;
+        return <Loading placement="page" />;
     }
 
     if (error || !detail || !site) {

@@ -1,4 +1,15 @@
-import { createStyles } from 'antd-style';
+import { createStyles, keyframes } from 'antd-style';
+
+const revealCopy = keyframes`
+    from {
+        opacity: 0.45;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+`;
 
 export const useStyles = createStyles(({ css }) => ({
     hero: css`
@@ -24,6 +35,15 @@ export const useStyles = createStyles(({ css }) => ({
         width: 100%;
         object-fit: cover;
         object-position: 65% center;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 450ms ease-in-out;
+        @media (prefers-reduced-motion: reduce) {
+            transition: none;
+        }
+    `,
+    activeBackdrop: css`
+        opacity: 1;
     `,
     scrim: css`
         position: absolute;
@@ -40,6 +60,12 @@ export const useStyles = createStyles(({ css }) => ({
         @media (max-width: 767px) {
             width: 100%;
             padding: 14px 16px;
+        }
+    `,
+    slideCopy: css`
+        animation: ${revealCopy} 300ms ease-out;
+        @media (prefers-reduced-motion: reduce) {
+            animation: none;
         }
     `,
     kicker: css`
@@ -137,18 +163,6 @@ export const useStyles = createStyles(({ css }) => ({
         &:focus-visible {
             outline: 2px solid var(--color-image-text);
             outline-offset: 2px;
-        }
-    `,
-    rotation: css`
-        position: absolute;
-        top: 28px;
-        right: 28px;
-        @media (max-width: 767px) {
-            top: 14px;
-            right: 16px;
-        }
-        @media (max-width: 359px) {
-            right: 12px;
         }
     `,
     controls: css`
