@@ -1,4 +1,5 @@
 import { SearchOutlined } from '@ant-design/icons';
+import { SUCCESS_CODE } from '@vodhub/shared';
 import { Button } from 'antd';
 import { useCallback, useEffect, useState, useRef, useMemo } from 'react';
 import { useNavigate, useLocation, useSearchParams } from 'react-router';
@@ -8,6 +9,7 @@ import { useStyles } from './styles';
 
 import { homeApi } from '@/services';
 import useVideoSourcesStore from '@/store/useVideoSourcesStore';
+import { isSourceRefForId } from '@/utils/sourceRef';
 
 interface VodTypesProps {
     site: string;
@@ -25,7 +27,7 @@ const VodTypes: React.FC<VodTypesProps> = ({ site }) => {
     const scrollContainerRef = useRef<HTMLDivElement>(null);
     const { styles, cx } = useStyles();
 
-    const sourceName = useVideoSourcesStore((state) => state.videoSources.find((source) => source.enabled && (source.id === site || `custom_${source.id}` === site))?.name);
+    const sourceName = useVideoSourcesStore((state) => state.videoSources.find((source) => source.enabled && isSourceRefForId(site, source.id))?.name);
     const searchLabel = sourceName ? `仅搜 ${sourceName}` : '';
     const navigate = useNavigate();
     const location = useLocation();
@@ -45,7 +47,7 @@ const VodTypes: React.FC<VodTypesProps> = ({ site }) => {
         try {
             const res = await homeApi(site);
             const { code, data } = res;
-            if (code === 0) {
+            if (code === SUCCESS_CODE) {
                 store.set('vod_next_home_data', data);
                 const newItems = data.map((item) => ({
                     key: String(item.type_id),

@@ -1,10 +1,8 @@
+import type { CmsMatchResult, SourceMatchResult } from '@vodhub/shared';
 import { Col, Image, Progress, Row } from 'antd';
 import React from 'react';
 
 import { useStyles } from './styles';
-
-import type { SourceMatchResult } from '@/services/match';
-import type { CmsMatchResult } from '@/types/tmdb';
 
 interface SourceSelectorProps {
     sources: SourceMatchResult[];

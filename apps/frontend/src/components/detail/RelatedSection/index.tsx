@@ -1,9 +1,10 @@
+import type { TmdbMediaItem } from '@vodhub/shared';
 import React from 'react';
 
 import { useStyles } from './styles';
 
 import MediaList, { type MediaListItem } from '@/components/MediaList';
-import type { TmdbMediaItem } from '@/types/tmdb';
+import { tmdbDetailPath } from '@/utils/detailRoutes';
 import { getPosterUrl } from '@/utils/tmdb';
 
 interface RelatedSectionProps {
@@ -25,7 +26,7 @@ const RelatedSection: React.FC<RelatedSectionProps> = ({ recommendations, simila
 
     const handleItemClick = (item: MediaListItem) => {
         const tmdbItem = (item as MediaListItem & { tmdbItem: TmdbMediaItem }).tmdbItem;
-        window.open(`/detail/tmdb/${tmdbItem.id}?mediaType=${tmdbItem.mediaType}`, '_blank', 'noopener,noreferrer');
+        window.open(tmdbDetailPath(tmdbItem.id, tmdbItem.mediaType), '_blank', 'noopener,noreferrer');
     };
 
     const hasContent = recommendations.length > 0 || similar.length > 0;

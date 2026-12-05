@@ -1,8 +1,8 @@
+import { ERROR_CODE, SUCCESS_CODE, SYSTEM_ERROR_CODE } from '@vodhub/shared';
 import { Hono } from 'hono';
 
 import { getTmdbClient, LANGUAGE } from './client';
 
-import { ERROR_CODE, SUCCESS_CODE, SYSTEM_ERROR_CODE } from '@/constant/code';
 const app = new Hono();
 app.get('/', async (ctx) => {
     try {

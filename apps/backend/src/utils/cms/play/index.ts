@@ -1,6 +1,6 @@
+import { ERROR_CODE, SUCCESS_CODE, SYSTEM_ERROR_CODE } from '@vodhub/shared';
 import type { Context } from 'hono';
 
-import { ERROR_CODE, SUCCESS_CODE, SYSTEM_ERROR_CODE } from '@/constant/code';
 import { PLAY_MESSAGE } from '@/constant/message';
 import type { Namespace } from '@/types';
 import logger from '@/utils/logger';
@@ -9,7 +9,7 @@ export const handler = async (ctx: Context, namespace: Namespace) => {
     ctx.res.headers.set('Cache-Control', 'no-cache');
     try {
         const url = ctx.req.query('url') || '';
-        logger.info(`${PLAY_MESSAGE.INFO} - ${namespace.name} - url=${url}`);
+        logger.info(`${PLAY_MESSAGE.INFO} - hasUrl=${Boolean(url)}`);
 
         if (url.length > 0) {
             return {
@@ -29,8 +29,8 @@ export const handler = async (ctx: Context, namespace: Namespace) => {
             message: PLAY_MESSAGE.ERROR,
             data: []
         };
-    } catch (error) {
-        logger.error(`${PLAY_MESSAGE.ERROR} - ${namespace.name} - ${error instanceof Error ? error.message : String(error)}`);
+    } catch {
+        logger.error(`${PLAY_MESSAGE.ERROR} - unexpected playback error`);
         return {
             code: SYSTEM_ERROR_CODE,
             message: PLAY_MESSAGE.ERROR,

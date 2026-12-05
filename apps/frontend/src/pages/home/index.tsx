@@ -1,4 +1,5 @@
 import { ArrowRightOutlined, PictureOutlined } from '@ant-design/icons';
+import type { TmdbMediaItem } from '@vodhub/shared';
 import { Button } from 'antd';
 import { Link, Navigate } from 'react-router';
 
@@ -11,11 +12,11 @@ import PersonalRecommendations from '@/components/PersonalRecommendations';
 import { useTmdbHome } from '@/hooks/useTmdb';
 import useAppConfigStore from '@/store/useAppConfigStore';
 import useTmdbStore from '@/store/useTmdbStore';
-import type { TmdbMediaItem } from '@/types/tmdb';
+import { tmdbDetailPath } from '@/utils/detailRoutes';
 import { getBackdropUrl, getPosterUrl } from '@/utils/tmdb';
 
 const mediaKey = ({ mediaType, id }: TmdbMediaItem) => `${mediaType}-${id}`;
-const detailHref = ({ mediaType, id }: TmdbMediaItem) => `/detail/tmdb/${id}?mediaType=${mediaType}`;
+const detailHref = ({ mediaType, id }: TmdbMediaItem) => tmdbDetailPath(id, mediaType);
 
 export default function TmdbHomePage() {
     const store = useTmdbStore();

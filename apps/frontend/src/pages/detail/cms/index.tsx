@@ -1,3 +1,4 @@
+import { SUCCESS_CODE } from '@vodhub/shared';
 import { Button, Empty } from 'antd';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
@@ -37,10 +38,10 @@ const CmsDetailPage: React.FC = () => {
         setLoading(true);
         setError(false);
         try {
-            const res = await detailApi(site, { id: decodeURIComponent(vodId) });
+            const res = await detailApi(site, { id: vodId });
             if (requestId !== requestRef.current) return;
             const { code, data } = res;
-            if (code === 0 && data.length > 0) {
+            if (code === SUCCESS_CODE && data.length > 0) {
                 setDetail(data[0]);
             } else {
                 setError(true);

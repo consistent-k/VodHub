@@ -12,14 +12,17 @@ import UtilityPage from '@/components/UtilityPage';
 import { useUtilityPageStyles } from '@/components/UtilityPage/styles';
 import useIsMobile from '@/hooks/useIsMobile';
 import { searchSourcesApi } from '@/services';
+import { applySearchTaskResult, cancelPendingSearchTasks, createSearchSession, markSearchTaskLoading, resetSearchTasks } from '@/services/search/session';
 import useAppConfigStore from '@/store/useAppConfigStore';
 import useSearchHistoryStore from '@/store/useSearchHistoryStore';
 import useSearchStore from '@/store/useSearchStore';
 import useSettingStore from '@/store/useSettingStore';
 import useVideoSourcesStore from '@/store/useVideoSourcesStore';
 import type { SearchSourceState } from '@/types/search';
+import { cmsDetailPath } from '@/utils/detailRoutes';
 import { getPageScrollContainer } from '@/utils/pageScroll';
-import { groupSearchResults, sourceDetailPath } from '@/utils/searchGroups';
+import { groupSearchResults } from '@/utils/searchGroups';
+import { isSourceRefForId, toSourceRef } from '@/utils/sourceRef';
 
 const STATUS_LABELS = { idle: '等待中', loading: '搜索中', success: '已完成', error: '失败', cancelled: '已取消' };
 
@@ -53,8 +56,8 @@ export default function SearchPage() {
     const [draft, setDraft] = useState(query);
     const videoSources = useVideoSourcesStore((state) => state.videoSources);
     const enabled = videoSources.filter((source) => source.enabled);
-    const selected = enabled.filter((source) => scope === 'all' || `custom_${source.id}` === site || source.id === site);
-    const sources = selected.map((source) => ({ site: `custom_${source.id}`, name: source.name, url: source.url }));
+    const selected = enabled.filter((source) => scope === 'all' || isSourceRefForId(site, source.id));
+    const sources = selected.map((source) => ({ site: toSourceRef(source.id), name: source.name, url: source.url }));
     const sessionKey = JSON.stringify([query, scope, sources]);
     const session = useSearchStore((state) => (isTmdb ? undefined : state.sessions[sessionKey]));
     const controllerRef = useRef<AbortController | null>(null);
@@ -66,42 +69,14 @@ export default function SearchPage() {
         controllerRef.current?.abort();
         const controller = new AbortController();
         controllerRef.current = controller;
-        const taskSites = new Set(tasks.map((source) => source.site));
-        store.updateSession(key, (value) => ({ ...value, sources: value.sources.map((source) => (taskSites.has(source.site) ? { ...source, status: 'idle', error: undefined } : source)) }));
-        controller.signal.addEventListener(
-            'abort',
-            () => {
-                store.updateSession(key, (value) => ({
-                    ...value,
-                    sources: value.sources.map((source) => (source.status === 'loading' || source.status === 'idle' ? { ...source, status: 'cancelled' } : source))
-                }));
-            },
-            { once: true }
-        );
+        store.updateSession(key, (value) => resetSearchTasks(value, tasks));
+        controller.signal.addEventListener('abort', () => store.updateSession(key, cancelPendingSearchTasks), { once: true });
         void searchSourcesApi(
             entry.query,
             tasks,
             controller.signal,
-            (siteId) => store.updateSession(key, (value) => ({ ...value, sources: value.sources.map((source) => (source.site === siteId ? { ...source, status: 'loading' } : source)) })),
-            (task, items, error) =>
-                store.updateSession(key, (value) => {
-                    const seen = new Set(value.results.map((item) => JSON.stringify([item.site, String(item.vod_id)])));
-                    const added = items.filter((item) => {
-                        const id = JSON.stringify([item.site, String(item.vod_id)]);
-                        if (seen.has(id)) return false;
-                        seen.add(id);
-                        return true;
-                    });
-                    return {
-                        ...value,
-                        results: [...value.results, ...added],
-                        sources: value.sources.map((source) =>
-                            source.site === task.site
-                                ? { ...source, status: error ? 'error' : 'success', error, page: error ? task.page : task.page + 1, hasMore: error ? source.hasMore : added.length > 0 }
-                                : source
-                        )
-                    };
-                })
+            (siteId) => store.updateSession(key, (value) => markSearchTaskLoading(value, siteId)),
+            (task, items, error) => store.updateSession(key, (value) => applySearchTaskResult(value, task, items, error))
         );
     }, []);
 
@@ -121,9 +96,9 @@ export default function SearchPage() {
         scrollContainer?.addEventListener('scroll', rememberScroll, { passive: true });
         const frame = requestAnimationFrame(() => {
             if (!cached && query && sources.length) {
-                const tasks: SearchSourceState[] = sources.map((source) => ({ ...source, status: 'idle', page: 0, hasMore: true }));
-                store.createSession(sessionKey, { query, results: [], sources: tasks, scrollY: 0 });
-                run(sessionKey, tasks);
+                const nextSession = createSearchSession(query, sources);
+                store.createSession(sessionKey, nextSession);
+                run(sessionKey, nextSession.sources);
             }
             scrollContainer?.scrollTo({ top: cached?.scrollY || 0, behavior: 'instant' });
         });
@@ -163,9 +138,9 @@ export default function SearchPage() {
         }
         if (draft.trim() && draft.trim() === query && nextScope === scope && sources.length) {
             controllerRef.current?.abort();
-            const tasks: SearchSourceState[] = sources.map((source) => ({ ...source, status: 'idle', page: 0, hasMore: true }));
-            useSearchStore.getState().createSession(sessionKey, { query, results: [], sources: tasks, scrollY: 0 });
-            run(sessionKey, tasks);
+            const nextSession = createSearchSession(query, sources);
+            useSearchStore.getState().createSession(sessionKey, nextSession);
+            run(sessionKey, nextSession.sources);
             return;
         }
         const next = new URLSearchParams({ scope: nextScope });
@@ -340,7 +315,7 @@ export default function SearchPage() {
                                     {content}
                                 </button>
                             ) : (
-                                <Link key={group.key} className={styles.card} to={sourceDetailPath(group.items[0])}>
+                                <Link key={group.key} className={styles.card} to={cmsDetailPath(group.items[0].vod_id, group.items[0].site)}>
                                     {content}
                                 </Link>
                             );
@@ -377,7 +352,7 @@ export default function SearchPage() {
                 <p className={styles.drawerHint}>同片共 {selectedGroup?.items.length || 0} 个来源，选择一个开始播放。</p>
                 <div className={styles.variants}>
                     {selectedGroup?.items.map((item) => (
-                        <Link key={JSON.stringify([item.site, item.vod_id])} to={sourceDetailPath(item)} className={styles.variant} onClick={() => setSelectedGroupKey(undefined)}>
+                        <Link key={JSON.stringify([item.site, item.vod_id])} to={cmsDetailPath(item.vod_id, item.site)} className={styles.variant} onClick={() => setSelectedGroupKey(undefined)}>
                             <div>
                                 <strong>{item.sourceName}</strong>
                                 <small>{[item.vod_year, item.type_name, item.vod_remarks].filter(Boolean).join(' · ')}</small>

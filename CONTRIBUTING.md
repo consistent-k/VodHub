@@ -34,10 +34,11 @@ curl -G 'http://127.0.0.1:8888/api/vodhub/cms/proxy' \
 pnpm lint
 pnpm typecheck
 pnpm format:check
+pnpm build
 ```
 
 - **前端**：检查受影响页面的桌面与手机布局、浅色和深色。如果改了搜索或列表，至少验证空状态、成功结果和相关的失败或重试状态。
-- **后端**：运行 `pnpm --filter @vodhub/backend build`，并用本地请求验证具体接口。目前 `pnpm typecheck` 只检查前端，不等于后端构建已通过。
+- **后端**：运行 `pnpm --filter @vodhub/backend build`，并用本地请求验证具体接口。`pnpm typecheck` 覆盖前后端，但不替代生产构建。
 - **AI 总结**：默认使用模拟响应验证生成、停止和重试，不需要个人模型密钥或付费调用。
 - **文档**：检查链接和图片路径；如果界面变化影响已有截图，请更新相应图片，不要拍入个人收藏、浏览记录或私有配置。
 
@@ -50,4 +51,4 @@ pnpm format:check
 3. 提交标题使用中文 Conventional Commits，如 `fix: 修正视频源搜索的空状态`。正文逐文件写 `- path：说明`，每行不超过 100 字符。
 4. 向 `main` 发起 Pull Request，说明改动原因、影响范围和实际验证结果。界面变更附截图；涉及配置、兼容性或数据迁移时说明升级方法。没跑的检查请如实注明。
 
-面向 `main` 的 GitHub Actions 检查 ESLint、TypeScript 和 Prettier，PR 还会通过 Commitlint 检查提交消息。不要把本地未运行的检查写成已通过。
+面向 `main` 的 GitHub Actions 检查 lint、类型、格式和生产构建，PR 还会校验提交消息。不要把本地未运行的检查写成已通过。

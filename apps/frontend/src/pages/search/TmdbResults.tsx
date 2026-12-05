@@ -6,6 +6,7 @@ import { useStyles } from './styles';
 
 import { useUtilityPageStyles } from '@/components/UtilityPage/styles';
 import { useTmdbSearch } from '@/hooks/useTmdb';
+import { tmdbDetailPath } from '@/utils/detailRoutes';
 import { getPosterUrl } from '@/utils/tmdb';
 
 interface TmdbResultsProps {
@@ -28,7 +29,7 @@ export default function TmdbResults({ query }: TmdbResultsProps) {
                     <div role="status">TMDB 共 {totalResults} 条片库结果</div>
                     <div className={styles.grid}>
                         {results.map((item) => (
-                            <Link key={`${item.mediaType}-${item.id}`} className={styles.card} to={`/detail/tmdb/${item.id}?mediaType=${item.mediaType}`}>
+                            <Link key={`${item.mediaType}-${item.id}`} className={styles.card} to={tmdbDetailPath(item.id, item.mediaType)}>
                                 <div className={styles.poster}>
                                     暂无海报
                                     {item.posterPath && (

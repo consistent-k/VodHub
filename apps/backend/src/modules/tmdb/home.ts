@@ -1,10 +1,10 @@
+import { SUCCESS_CODE, SYSTEM_ERROR_CODE } from '@vodhub/shared';
+import type { TmdbHomeData } from '@vodhub/shared';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 
 import { getTmdbClient, LANGUAGE, normalizeMovie, normalizeMultiResults, normalizeTv } from './client';
-import type { TmdbHomeData } from './types';
 
-import { SUCCESS_CODE, SYSTEM_ERROR_CODE } from '@/constant/code';
 import logger from '@/utils/logger';
 
 const app = new Hono();

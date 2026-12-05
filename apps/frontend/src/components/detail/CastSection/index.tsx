@@ -1,9 +1,9 @@
+import type { TmdbCastMember } from '@vodhub/shared';
 import { Image } from 'antd';
 import React from 'react';
 
 import { useStyles } from './styles';
 
-import type { TmdbCastMember } from '@/types/tmdb';
 import { getProfileUrl } from '@/utils/tmdb';
 
 interface CastSectionProps {

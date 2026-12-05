@@ -9,7 +9,9 @@ import { searchSourcesApi } from '@/services';
 import useVideoSourcesStore from '@/store/useVideoSourcesStore';
 import type { DetailData } from '@/types';
 import type { SearchResult, SearchSourceState } from '@/types/search';
+import { cmsDetailPath } from '@/utils/detailRoutes';
 import { searchIdentity } from '@/utils/searchGroups';
+import { isSourceRefForId, toSourceRef } from '@/utils/sourceRef';
 
 interface CmsSourceSwitcherProps {
     open: boolean;
@@ -28,11 +30,11 @@ export default function CmsSourceSwitcher({ open, detail, site, episodeName, onC
     const [matches, setMatches] = useState<SearchResult[]>([]);
     const [jobs, setJobs] = useState<SearchSourceState[]>([]);
     const [retry, setRetry] = useState(0);
-    const candidates = useMemo(() => sources.filter((source) => source.enabled && source.id !== site.replace(/^custom_/, '')), [sources, site]);
+    const candidates = useMemo(() => sources.filter((source) => source.enabled && !isSourceRefForId(site, source.id)), [sources, site]);
     useEffect(() => {
         if (!open) return;
         const controller = new AbortController();
-        const tasks: SearchSourceState[] = candidates.map((source) => ({ site: `custom_${source.id}`, name: source.name, url: source.url, status: 'idle', page: 0, hasMore: true }));
+        const tasks: SearchSourceState[] = candidates.map((source) => ({ site: toSourceRef(source.id), name: source.name, url: source.url, status: 'idle', page: 0, hasMore: true }));
         setJobs(tasks);
         setMatches([]);
         const title = detail.vod_name.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
@@ -51,7 +53,9 @@ export default function CmsSourceSwitcher({ open, detail, site, episodeName, onC
                     const identity = searchIdentity(item);
                     return !(expected && identity && expected !== identity);
                 });
-                setMatches((previous) => [...previous, ...matched].sort((a, b) => candidates.findIndex((s) => `custom_${s.id}` === a.site) - candidates.findIndex((s) => `custom_${s.id}` === b.site)));
+                setMatches((previous) =>
+                    [...previous, ...matched].sort((a, b) => candidates.findIndex((s) => isSourceRefForId(a.site, s.id)) - candidates.findIndex((s) => isSourceRefForId(b.site, s.id)))
+                );
             }
         );
         return () => controller.abort();
@@ -62,8 +66,7 @@ export default function CmsSourceSwitcher({ open, detail, site, episodeName, onC
     return (
         <Drawer title={`更换来源 · ${detail.vod_name}`} placement={isMobile ? 'bottom' : 'right'} size={isMobile ? 'min(80dvh, 700px)' : 440} open={open} onClose={onClose} destroyOnHidden>
             <p className={styles.hint}>
-                当前来源：{sources.find((source) => source.id === site.replace(/^custom_/, ''))?.name || '当前视频源'}。
-                {preserveEpisode ? `将尝试匹配${episodeName}，新来源从头播放。` : '选择来源后开始播放。'}
+                当前来源：{sources.find((source) => isSourceRefForId(site, source.id))?.name || '当前视频源'}。{preserveEpisode ? `将尝试匹配${episodeName}，新来源从头播放。` : '选择来源后开始播放。'}
             </p>
             <p role="status" className={styles.hint}>
                 {busy
@@ -76,10 +79,8 @@ export default function CmsSourceSwitcher({ open, detail, site, episodeName, onC
                         className={styles.source}
                         key={JSON.stringify([item.site, item.vod_id])}
                         onClick={() => {
-                            const params = new URLSearchParams({ site: item.site });
-                            if (preserveEpisode) params.set('episode', episodeName);
                             onClose();
-                            navigate(`/detail/cms/${encodeURIComponent(String(item.vod_id))}?${params}`);
+                            navigate(cmsDetailPath(item.vod_id, item.site, preserveEpisode ? { episode: episodeName } : undefined));
                         }}
                     >
                         <strong>{item.sourceName}</strong>

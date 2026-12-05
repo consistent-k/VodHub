@@ -35,6 +35,9 @@ jobs:
             - name: Prettier 格式检查
               run: pnpm format:check
 
+            - name: 生产构建
+              run: pnpm build
+
     commitlint:
         if: github.event_name == 'pull_request'
         runs-on: ubuntu-latest

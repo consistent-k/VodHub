@@ -10,14 +10,12 @@ import searchRoutes from './search';
 import seasonRoutes from './season';
 
 import cache from '@/middleware/cache';
-import jsonReturn from '@/middleware/jsonReturn';
 
 const tmdbApp = new Hono();
 
 tmdbApp.use('/*', cors());
 tmdbApp.use(trimTrailingSlash());
 tmdbApp.use(compress());
-tmdbApp.use(jsonReturn);
 tmdbApp.use(cache);
 
 tmdbApp.route('/discover', discoverRoutes);

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import { LOCAL_PERSISTENCE } from '@/constant/localPersistence';
 import type { FavoriteItem, FavoriteTarget, WatchStatus } from '@/types/favorites';
 
 interface FavoritesStore {
@@ -46,8 +47,7 @@ const useFavoritesStore = create<FavoritesStore>()(
             setStatus: (ids, status) => set((state) => ({ items: state.items.map((item) => (ids.includes(item.id) ? { ...item, status, updatedAt: Date.now() } : item)) }))
         }),
         {
-            name: 'vodhub-favorites',
-            version: 1,
+            ...LOCAL_PERSISTENCE.favorites,
             storage,
             partialize: (state) => ({ items: state.items }),
             merge: (saved, current) => {

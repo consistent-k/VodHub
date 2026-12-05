@@ -1,8 +1,9 @@
+import { ERROR_CODE, SUCCESS_CODE, SYSTEM_ERROR_CODE } from '@vodhub/shared';
 import type { Context } from 'hono';
 
+import { describeCmsError, describeCmsResponse } from '../diagnostics';
 import request from '../request';
 
-import { ERROR_CODE, SUCCESS_CODE, SYSTEM_ERROR_CODE } from '@/constant/code';
 import { DETAIL_MESSAGE } from '@/constant/message';
 import { USER_AGENT_CHROME } from '@/constant/userAgent';
 import type { Namespace } from '@/types';
@@ -26,7 +27,7 @@ function parseEpisodes(str: string): VodPlayList['urls'] {
 export const handler = async (ctx: Context, namespace: Namespace) => {
     try {
         const id = ctx.req.query('id') || '';
-        logger.info(`${DETAIL_MESSAGE.INFO} - ${namespace.name} - id=${id}`);
+        logger.info(DETAIL_MESSAGE.INFO);
 
         const res = await request.get<CMSDetailData>(`${namespace.url}/api.php/provide/vod`, {
             params: {
@@ -70,7 +71,7 @@ export const handler = async (ctx: Context, namespace: Namespace) => {
             };
         }
 
-        logger.error(`${DETAIL_MESSAGE.ERROR} - ${namespace.name} - ${JSON.stringify(res)}`);
+        logger.error(`${DETAIL_MESSAGE.ERROR} - ${describeCmsResponse(code, list)}`);
         return {
             code: ERROR_CODE,
             message: DETAIL_MESSAGE.ERROR,
@@ -78,7 +79,7 @@ export const handler = async (ctx: Context, namespace: Namespace) => {
         };
     } catch (error) {
         ctx.res.headers.set('Cache-Control', 'no-cache');
-        logger.error(`${DETAIL_MESSAGE.ERROR} - ${namespace.name} - ${error instanceof Error ? error.message : String(error)}`);
+        logger.error(`${DETAIL_MESSAGE.ERROR} - reason=${describeCmsError(error)}`);
         return {
             code: SYSTEM_ERROR_CODE,
             message: DETAIL_MESSAGE.ERROR,

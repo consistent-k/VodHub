@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
+import { LOCAL_PERSISTENCE } from '@/constant/localPersistence';
+
 interface SettingStore {
     site_name: string;
     current_site: string;
@@ -15,7 +17,7 @@ const useSettingStore = create<SettingStore>()(
             updateSetting: (setting) => set(setting)
         }),
         {
-            name: 'vod_next_setting',
+            ...LOCAL_PERSISTENCE.settings,
             partialize: (state) => ({
                 site_name: state.site_name,
                 current_site: state.current_site

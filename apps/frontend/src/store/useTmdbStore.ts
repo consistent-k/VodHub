@@ -1,6 +1,5 @@
+import type { TmdbGenre, TmdbMediaItem } from '@vodhub/shared';
 import { create } from 'zustand';
-
-import type { TmdbGenre, TmdbMediaItem } from '@/types/tmdb';
 
 interface TmdbStore {
     trending: TmdbMediaItem[];

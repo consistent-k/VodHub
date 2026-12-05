@@ -109,7 +109,7 @@ packages/
 ## 🛠️ 常用命令
 
 ```bash
-pnpm typecheck    # 前端 TypeScript 检查
+pnpm typecheck      # 前后端类型检查
 pnpm lint        # 前后端 ESLint
 pnpm format:check
 pnpm build       # 构建前后端

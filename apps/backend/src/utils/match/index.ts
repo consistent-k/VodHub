@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
 
+import type { MatchRequest, SourceMatchResult, MatchSummary } from '@vodhub/shared';
+
 import { matchSource } from './matcher';
 import { searchSource } from './searcher';
-import type { MatchRequest, SourceMatchResult, MatchSummary } from './types';
 
 import cache from '@/utils/cache';
 import logger from '@/utils/logger';

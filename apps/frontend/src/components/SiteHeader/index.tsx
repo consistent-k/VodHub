@@ -1,6 +1,6 @@
 import { AppstoreOutlined, MenuOutlined, SearchOutlined, VideoCameraOutlined } from '@ant-design/icons';
 import { Button, Flex, Layout, Tooltip } from 'antd';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 
 import { useStyles } from './styles';
@@ -9,7 +9,8 @@ import VodSites from '@/components/VodSites';
 import { useIsTmdbView } from '@/hooks/useTmdb';
 import useAppConfigStore from '@/store/useAppConfigStore';
 import useSettingStore from '@/store/useSettingStore';
-import { useVodSitesStore } from '@/store/useVodSitesStore';
+import useVideoSourcesStore from '@/store/useVideoSourcesStore';
+import { sourceIdFromRef, toSourceRef } from '@/utils/sourceRef';
 
 interface SiteHeaderProps {
     onToggleNavigation: () => void;
@@ -21,10 +22,11 @@ export default function SiteHeader({ onToggleNavigation, mobileNavigationOpen }:
     const { pathname, search } = useLocation();
     const { site_name, current_site } = useSettingStore();
     const tmdb = useAppConfigStore((state) => state.tmdb_enabled);
-    const { sites } = useVodSitesStore();
+    const videoSources = useVideoSourcesStore((state) => state.videoSources);
+    const sites = useMemo(() => videoSources.filter((source) => source.enabled).map((source) => ({ label: source.name, value: toSourceRef(source.id) })), [videoSources]);
     const isTmdbView = useIsTmdbView();
     const searchPage = pathname === '/search';
-    const cmsSite = new URLSearchParams(search).get(pathname === '/cms/category' ? 'site' : 'id') || current_site;
+    const cmsSourceId = sourceIdFromRef(new URLSearchParams(search).get(pathname === '/cms/category' ? 'site' : 'id') || current_site);
     useEffect(() => {
         if (searchPage) return;
         const openSearch = (event: KeyboardEvent) => {
@@ -36,6 +38,8 @@ export default function SiteHeader({ onToggleNavigation, mobileNavigationOpen }:
         window.addEventListener('keydown', openSearch);
         return () => window.removeEventListener('keydown', openSearch);
     }, [navigate, searchPage]);
+    const openSearchCenter = () => navigate('/search', { state: { focusSearch: true } });
+
     return (
         <Layout.Header className={styles.header}>
             <Flex gap={12} align="center" className={styles.brand}>
@@ -59,9 +63,9 @@ export default function SiteHeader({ onToggleNavigation, mobileNavigationOpen }:
                 {!isTmdbView && pathname.startsWith('/cms') && (
                     <VodSites
                         options={sites}
-                        value={cmsSite}
+                        value={cmsSourceId ? toSourceRef(cmsSourceId) : ''}
                         onChange={(value) => {
-                            const source = sites?.find((s) => s.value === value);
+                            const source = sites.find((s) => s.value === value);
                             navigate(`/cms?id=${encodeURIComponent(value)}&name=${encodeURIComponent(String(source?.label || ''))}`);
                         }}
                     />
@@ -77,9 +81,23 @@ export default function SiteHeader({ onToggleNavigation, mobileNavigationOpen }:
                     </Tooltip>
                 )}
                 {!searchPage && (
-                    <Button className={styles.search} icon={<SearchOutlined />} aria-label="打开搜索中心" onClick={() => navigate('/search', { state: { focusSearch: true } })}>
-                        <span className={styles.searchLabel}>搜索电影、剧集</span>
-                    </Button>
+                    <>
+                        <Button className={styles.search} icon={<SearchOutlined />} aria-label="打开搜索中心" onClick={openSearchCenter}>
+                            <span>搜索电影、剧集</span>
+                        </Button>
+                        <Button
+                            className={styles.mobileSearch}
+                            type="text"
+                            aria-label="打开搜索中心"
+                            icon={
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                                    <circle cx="10.5" cy="10.5" r="5.5" />
+                                    <path d="m14.5 14.5 5.5 5.5" />
+                                </svg>
+                            }
+                            onClick={openSearchCenter}
+                        />
+                    </>
                 )}
                 {searchPage && <span className={styles.context}>搜索中心</span>}
             </Flex>

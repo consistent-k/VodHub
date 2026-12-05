@@ -1,3 +1,5 @@
+import type { CmsProxyAction } from '@vodhub/shared';
+import { CMS_PROXY_HEADERS, ERROR_CODE } from '@vodhub/shared';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 
@@ -12,63 +14,40 @@ import logger from '@/utils/logger';
 
 const app = new Hono();
 
-const createNamespace = (target: string): Namespace => ({
-    name: 'custom',
-    url: target
-});
+const operations = {
+    home: { handler: homeHandler, cacheable: true },
+    homeVod: { handler: homeVodHandler, cacheable: true },
+    detail: { handler: detailHandler, cacheable: true },
+    category: { handler: categoryHandler, cacheable: false },
+    play: { handler: playHandler, cacheable: false },
+    search: { handler: searchHandler, cacheable: false }
+} satisfies Record<CmsProxyAction, { handler: (ctx: Context, namespace: Namespace) => Promise<object>; cacheable: boolean }>;
 
 app.get('/', async (ctx: Context): Promise<Response> => {
-    const target = ctx.req.header('x-proxy-target') || '';
-    const action = ctx.req.header('x-proxy-action') || '';
+    const target = ctx.req.header(CMS_PROXY_HEADERS.target) || '';
+    const action = ctx.req.header(CMS_PROXY_HEADERS.action) || '';
 
-    logger.info(`Proxy request: target=${target}, action=${action}`);
+    const operation = Object.hasOwn(operations, action) ? operations[action as CmsProxyAction] : undefined;
+    logger.info(`Proxy request: hasTarget=${Boolean(target)}, action=${operation ? action : action ? 'unknown' : 'missing'}`);
 
     if (!target) {
         ctx.res.headers.set('Cache-Control', 'no-cache');
-        return ctx.json({ code: -1, message: 'header x-proxy-target is required', data: [] });
+        return ctx.json({ code: ERROR_CODE, message: `header ${CMS_PROXY_HEADERS.target} is required`, data: [] });
     }
 
     if (!action) {
         ctx.res.headers.set('Cache-Control', 'no-cache');
-        return ctx.json({ code: -1, message: 'header x-proxy-action is required', data: [] });
+        return ctx.json({ code: ERROR_CODE, message: `header ${CMS_PROXY_HEADERS.action} is required`, data: [] });
     }
 
-    const namespace = createNamespace(target);
-
-    // category、play、search 不缓存
-    const noCacheActions = ['category', 'play', 'search'];
-    if (noCacheActions.includes(action)) {
+    if (!operation) {
         ctx.res.headers.set('Cache-Control', 'no-cache');
+        return ctx.json({ code: ERROR_CODE, message: 'Unknown action: ' + action, data: [] });
     }
 
-    let result: Response;
+    if (!operation.cacheable) ctx.res.headers.set('Cache-Control', 'no-cache');
 
-    switch (action) {
-        case 'homeVod':
-            result = ctx.json(await homeVodHandler(ctx, namespace));
-            break;
-        case 'home':
-            result = ctx.json(await homeHandler(ctx, namespace));
-            break;
-        case 'detail':
-            result = ctx.json(await detailHandler(ctx, namespace));
-            break;
-        case 'category':
-            result = ctx.json(await categoryHandler(ctx, namespace));
-            break;
-        case 'play':
-            result = ctx.json(await playHandler(ctx, namespace));
-            break;
-        case 'search':
-            result = ctx.json(await searchHandler(ctx, namespace));
-            break;
-        default:
-            ctx.res.headers.set('Cache-Control', 'no-cache');
-            result = ctx.json({ code: -1, message: 'Unknown action: ' + action, data: [] });
-            break;
-    }
-
-    return result;
+    return ctx.json(await operation.handler(ctx, { name: 'custom', url: target }));
 });
 
 export default app;

@@ -8,6 +8,7 @@ import { useUtilityPageStyles } from '@/components/UtilityPage/styles';
 import useVideoSourcesStore from '@/store/useVideoSourcesStore';
 import useViewingHistoryStore from '@/store/useViewingHistoryStore';
 import { formatPlaybackTime, getHistoryPath } from '@/utils/history';
+import { isSourceRefForId } from '@/utils/sourceRef';
 
 interface ContinueWatchingProps {
     full?: boolean;
@@ -32,7 +33,7 @@ export default function ContinueWatching({ full = false, backdrops }: ContinueWa
                 {storageError && <p role="status">浏览器未能保存观看记录，本次进度可能在刷新后丢失。</p>}
                 <ul className={styles.resumeShelf}>
                     {visible.map((item) => {
-                        const available = sources.some((source) => (`custom_${source.id}` === item.site || source.id === item.site) && source.enabled);
+                        const available = sources.some((source) => isSourceRefForId(item.site, source.id) && source.enabled);
                         const backdrop = item.identity && backdrops?.get(`${item.identity.mediaType}-${item.identity.tmdbId}`);
                         const image = backdrop || item.posterUrl;
                         const progress = item.progressSupported && item.duration > 0 ? Math.min(100, Math.max(0, (item.position / item.duration) * 100)) : null;
@@ -87,7 +88,7 @@ export default function ContinueWatching({ full = false, backdrops }: ContinueWa
             ) : (
                 <div className={styles.grid}>
                     {visible.map((item) => {
-                        const available = sources.some((source) => (`custom_${source.id}` === item.site || source.id === item.site) && source.enabled);
+                        const available = sources.some((source) => isSourceRefForId(item.site, source.id) && source.enabled);
                         return (
                             <article key={item.id} className={styles.card}>
                                 <Link to={available ? getHistoryPath(item) : '/setting'} aria-label={available ? `继续观看${item.title} ${item.episodeName}` : `${item.title}的视频源已停用，前往设置`}>

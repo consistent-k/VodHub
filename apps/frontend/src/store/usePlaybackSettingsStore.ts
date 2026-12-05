@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import { LOCAL_PERSISTENCE } from '@/constant/localPersistence';
 import { PLAYBACK_RATES } from '@/constant/playback';
 import { safeStorage } from '@/utils/safeStorage';
 
@@ -13,8 +14,7 @@ interface PlaybackSettings {
 }
 const usePlaybackSettingsStore = create<PlaybackSettings>()(
     persist((set) => ({ mini: false, gestures: false, autoNext: false, rate: 1, update: (value) => set(value) }), {
-        name: 'vodhub-playback-settings',
-        version: 1,
+        ...LOCAL_PERSISTENCE.playback,
         storage: createJSONStorage(() => safeStorage),
         partialize: ({ mini, gestures, autoNext, rate }) => ({ mini, gestures, autoNext, rate }),
         merge: (saved, current) => {

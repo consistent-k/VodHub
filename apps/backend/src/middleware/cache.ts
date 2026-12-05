@@ -1,3 +1,4 @@
+import { CMS_PROXY_HEADERS, CMS_PROXY_ROUTE } from '@vodhub/shared';
 import CryptoJS from 'crypto-js';
 import dayjs from 'dayjs';
 import type { MiddlewareHandler } from 'hono';
@@ -25,9 +26,9 @@ const middleware: MiddlewareHandler = async (ctx, next) => {
     let cacheKey = `vod-hub:redis-cache:${path}${queryHash}`;
     let pathKey = `vod-hub:path-requested:${path}${queryHash}`;
 
-    if (path === '/api/vodhub/cms/proxy') {
-        const target = ctx.req.header('x-proxy-target') || '';
-        const action = ctx.req.header('x-proxy-action') || '';
+    if (path === '/api/vodhub/cms' + CMS_PROXY_ROUTE) {
+        const target = ctx.req.header(CMS_PROXY_HEADERS.target) || '';
+        const action = ctx.req.header(CMS_PROXY_HEADERS.action) || '';
         const headerHash = '-' + CryptoJS.MD5(`${target}:${action}`).toString(Hex);
         cacheKey = `vod-hub:redis-cache:${path}${headerHash}${queryHash}`;
         pathKey = `vod-hub:path-requested:${path}${headerHash}${queryHash}`;
@@ -69,28 +70,22 @@ const middleware: MiddlewareHandler = async (ctx, next) => {
     try {
         await next();
 
-        let data = ctx.get('data') as unknown;
-        if (!data && ctx.res.body && ctx.res.headers.get('Content-Type')?.includes('application/json')) {
-            data = await ctx.res.clone().json();
-        }
+        const response = ctx.res;
+        if (!response.body || !response.headers.get('Content-Type')?.includes('application/json')) return;
 
-        if (ctx.res.headers.get('Cache-Control') !== 'no-cache' && data) {
-            if (isRecord(data)) {
-                data.update_time = dayjs().format('YYYY-MM-DD HH:mm:ss');
-            }
-            ctx.set('data', data);
-            await cache.set(cacheKey, JSON.stringify(data));
+        const data: unknown = await response.clone().json();
+        if (response.headers.get('Cache-Control') === 'no-cache' || !data) return;
 
-            if (ctx.res.body) {
-                const headers = new Headers(ctx.res.headers);
-                headers.set('Content-Type', 'application/json');
-                headers.set('Vod-Hub-Cache-Status', 'MISS');
-                ctx.res = new Response(JSON.stringify(data), {
-                    headers,
-                    status: ctx.res.status
-                });
-            }
+        if (isRecord(data)) {
+            data.update_time = dayjs().format('YYYY-MM-DD HH:mm:ss');
         }
+        const body = JSON.stringify(data);
+        await cache.set(cacheKey, body);
+
+        const headers = new Headers(response.headers);
+        headers.set('Content-Type', 'application/json');
+        headers.set('Vod-Hub-Cache-Status', 'MISS');
+        ctx.res = new Response(body, { headers, status: response.status });
     } catch (error) {
         logger.error(`Cache middleware error for ${path}: ${error instanceof Error ? error.message : String(error)}`);
         throw error;

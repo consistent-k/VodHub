@@ -1,3 +1,5 @@
+import { SUCCESS_CODE } from '@vodhub/shared';
+import type { TmdbMediaItem } from '@vodhub/shared';
 import { Button } from 'antd';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -7,7 +9,7 @@ import { tmdbDetailApi } from '@/services';
 import useAppConfigStore from '@/store/useAppConfigStore';
 import useFavoritesStore from '@/store/useFavoritesStore';
 import useViewingHistoryStore from '@/store/useViewingHistoryStore';
-import type { TmdbMediaItem } from '@/types/tmdb';
+import { tmdbDetailPath } from '@/utils/detailRoutes';
 import { getPosterUrl } from '@/utils/tmdb';
 
 export default function PersonalRecommendations() {
@@ -32,7 +34,7 @@ export default function PersonalRecommendations() {
             const seen = new Set(seeds.map((seed) => `${seed.mediaType}-${seed.tmdbId}`));
             const merged: TmdbMediaItem[] = [];
             for (const result of responses) {
-                if (result.status !== 'fulfilled' || result.value.code !== 0) continue;
+                if (result.status !== 'fulfilled' || result.value.code !== SUCCESS_CODE) continue;
                 for (const item of result.value.data?.recommendations || []) {
                     const id = `${item.mediaType}-${item.id}`;
                     if (!seen.has(id)) {
@@ -42,7 +44,7 @@ export default function PersonalRecommendations() {
                 }
             }
             setItems(merged.slice(0, 12));
-            setFailed(responses.every((result) => result.status === 'rejected' || result.value.code !== 0));
+            setFailed(responses.every((result) => result.status === 'rejected' || result.value.code !== SUCCESS_CODE));
         };
         void load();
         return () => controller.abort();
@@ -62,7 +64,7 @@ export default function PersonalRecommendations() {
             items={items.map((item) => ({ id: `${item.mediaType}-${item.id}`, title: item.title, posterUrl: getPosterUrl(item.posterPath) }))}
             onItemClick={(item) => {
                 const media = items.find((entry) => `${entry.mediaType}-${entry.id}` === item.id);
-                if (media) navigate(`/detail/tmdb/${media.id}?mediaType=${media.mediaType}`);
+                if (media) navigate(tmdbDetailPath(media.id, media.mediaType));
             }}
         />
     );

@@ -1,8 +1,9 @@
+import { ERROR_CODE, SUCCESS_CODE, SYSTEM_ERROR_CODE } from '@vodhub/shared';
 import type { Context } from 'hono';
 
+import { describeCmsError, describeCmsResponse } from '../diagnostics';
 import request from '../request';
 
-import { ERROR_CODE, SUCCESS_CODE, SYSTEM_ERROR_CODE } from '@/constant/code';
 import { CATEGORY_MESSAGE } from '@/constant/message';
 import { USER_AGENT_CHROME } from '@/constant/userAgent';
 import type { CategoryVodData, Namespace } from '@/types';
@@ -23,7 +24,7 @@ export const handler = async (ctx: Context, namespace: Namespace) => {
         const lang = ctx.req.query('lang') || '';
         const year = ctx.req.query('year') || '';
         const order = ctx.req.query('order') || '';
-        logger.info(`${CATEGORY_MESSAGE.INFO} - ${namespace.name} - id=${id}, page=${page}, class=${categoryClass}, area=${area}, lang=${lang}, year=${year}, order=${order}`);
+        logger.info(CATEGORY_MESSAGE.INFO);
 
         const res = await request.get<CMSDetailData>(`${namespace.url}/api.php/provide/vod`, {
             params: {
@@ -67,7 +68,7 @@ export const handler = async (ctx: Context, namespace: Namespace) => {
                 }
             };
         }
-        logger.error(`${CATEGORY_MESSAGE.ERROR} - ${namespace.name} - ${JSON.stringify(res)}`);
+        logger.error(`${CATEGORY_MESSAGE.ERROR} - ${describeCmsResponse(code, list)}`);
         return {
             code: ERROR_CODE,
             message: CATEGORY_MESSAGE.ERROR,
@@ -75,7 +76,7 @@ export const handler = async (ctx: Context, namespace: Namespace) => {
         };
     } catch (error) {
         ctx.res.headers.set('Cache-Control', 'no-cache');
-        logger.error(`${CATEGORY_MESSAGE.ERROR} - ${namespace.name} - ${error instanceof Error ? error.message : String(error)}`);
+        logger.error(`${CATEGORY_MESSAGE.ERROR} - reason=${describeCmsError(error)}`);
         return {
             code: SYSTEM_ERROR_CODE,
             message: CATEGORY_MESSAGE.ERROR,

@@ -17,9 +17,18 @@ if (config.connect.listenInaddrAny) {
     }
 }
 
-logger.info(
-    `⚙ Config: 👉 ${JSON.stringify({ ...config, tmdb: { ...config.tmdb, apiToken: config.tmdb.apiToken ? '[REDACTED]' : '' }, ai: { ...config.ai, apiKey: config.ai.apiKey ? '[REDACTED]' : '' } }, null, 2)}`
-);
+// 只记录诊断需要的配置状态，不序列化实际配置。
+const configSummary = {
+    port,
+    listenInaddrAny: config.connect.listenInaddrAny,
+    logLevel: config.logger.level,
+    cacheTtlMs: config.cache.ttl,
+    redisConfigured: Boolean(config.cache.redis),
+    tmdbEnabled: config.tmdb.enabled,
+    tmdbTokenConfigured: Boolean(config.tmdb.apiToken),
+    aiConfigured: Boolean(config.ai.apiKey && config.ai.model)
+};
+logger.info(`⚙ Config: 👉 ${JSON.stringify(configSummary)}`);
 
 const server = serve({
     fetch: app.fetch,

@@ -1,47 +1,13 @@
+import type { MatchRequest, MatchSummary, SourceInput, SourceMatchResult, TmdbMediaItem } from '@vodhub/shared';
+
 import useVideoSourcesStore from '@/store/useVideoSourcesStore';
-import type { CmsMatchResult, TmdbMediaItem } from '@/types/tmdb';
-import request from '@/utils/request';
-
-export interface SourceInput {
-    id: string;
-    url: string;
-    name: string;
-}
-
-export interface MatchRequest {
-    tmdbId: number;
-    mediaType: 'movie' | 'tv';
-    title: string;
-    originalTitle: string;
-    year?: number;
-    seasonNumber?: number;
-    sources: SourceInput[];
-}
-
-export interface SourceMatchResult {
-    sourceId: string;
-    sourceName: string;
-    results: CmsMatchResult[];
-}
-
-export interface MatchSummary {
-    totalSources: number;
-    matchedSources: number;
-    totalResults: number;
-}
-
-interface MatchResponse {
-    code: number;
-    message: string;
-    data: SourceMatchResult[];
-}
-
+import { toSourceRef } from '@/utils/sourceRef';
 const getSourcesFromStore = (): SourceInput[] => {
     const store = useVideoSourcesStore.getState();
     return store.videoSources
         .filter((s) => s.enabled)
         .map((s) => ({
-            id: `custom_${s.id}`,
+            id: toSourceRef(s.id),
             url: s.url,
             name: s.name
         }));
@@ -56,19 +22,6 @@ const buildMatchRequest = (item: TmdbMediaItem, seasonNumber?: number): MatchReq
     year: item.releaseDate ? Number(item.releaseDate.slice(0, 4)) : undefined,
     sources: getSourcesFromStore()
 });
-
-/** Batch match: wait for all sources */
-export async function matchBatch(item: TmdbMediaItem, seasonNumber?: number): Promise<SourceMatchResult[]> {
-    const body = buildMatchRequest(item, seasonNumber);
-    const res = await request.post<MatchResponse>('', {
-        data: body,
-        customPreFix: '/api/vodhub/match'
-    });
-    if (res.code === 0) {
-        return res.data;
-    }
-    return [];
-}
 
 /** SSE stream match: call onMatch for each source result, returns abort function */
 export function matchStream(

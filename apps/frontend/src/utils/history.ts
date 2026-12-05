@@ -1,5 +1,6 @@
 import type { DetailData } from '@/types';
 import type { PlaybackIdentity, ViewingHistoryItem } from '@/types/history';
+import { cmsDetailPath, tmdbDetailPath } from '@/utils/detailRoutes';
 
 /** 区分 CMS 来源身份与 TMDB 媒体身份。 */
 export const getHistoryId = (site: string, vodId: string, identity?: PlaybackIdentity): string =>
@@ -25,14 +26,10 @@ export function resolveHistoryEpisode(detail: DetailData, history?: ViewingHisto
 }
 
 export function getHistoryPath(item: ViewingHistoryItem): string {
-    const params = new URLSearchParams({ site: item.site, resume: '1' });
     if (item.identity) {
-        params.set('mediaType', item.identity.mediaType);
-        params.set('vodId', item.vodId);
-        if (item.identity.mediaType === 'tv') params.set('season', String(item.identity.seasonNumber ?? 1));
-        return `/detail/tmdb/${item.identity.tmdbId}?${params}`;
+        return tmdbDetailPath(item.identity.tmdbId, item.identity.mediaType, { site: item.site, vodId: item.vodId, seasonNumber: item.identity.seasonNumber });
     }
-    return `/detail/cms/${encodeURIComponent(item.vodId)}?${params}`;
+    return cmsDetailPath(item.vodId, item.site, { resume: true });
 }
 
 export function formatPlaybackTime(seconds: number): string {

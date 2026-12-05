@@ -1,3 +1,4 @@
+import { SUCCESS_CODE } from '@vodhub/shared';
 import { Button, Flex } from 'antd';
 import { useEffect, useState } from 'react';
 
@@ -21,7 +22,7 @@ export default function SearchSuggestions({ query, suggestFromTmdb, onSelect }: 
         const timer = setTimeout(async () => {
             try {
                 const res = await tmdbSearchApi({ query: query.trim(), page: 1 }, { signal: controller.signal, timeout: 8000 });
-                if (!controller.signal.aborted && res.code === 0) setSuggestions([...new Set(res.data.results.map((item) => item.title))].slice(0, 6));
+                if (!controller.signal.aborted && res.code === SUCCESS_CODE && res.data) setSuggestions([...new Set(res.data.results.map((item) => item.title))].slice(0, 6));
             } catch {
                 /* 联想失败时保留本地搜索历史 */
             }

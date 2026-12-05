@@ -1,5 +1,8 @@
 import type { VideoSource } from '@vodhub/shared/types/video-source';
 
+import { isSourceRefForId, sourceIdFromRef, toSourceRef } from './sourceRef';
+
+import { LOCAL_PERSISTENCE, SEARCH_HISTORY_LIMIT, SIDEBAR_EXPANDED_KEY, VIEWING_HISTORY_LIMIT } from '@/constant/localPersistence';
 import { PLAYBACK_RATES } from '@/constant/playback';
 import { resolveThemeId } from '@/themes';
 import type { BackupData, BackupImportMode, LocalBackup } from '@/types/backup';
@@ -169,9 +172,9 @@ export function parseBackup(content: string): LocalBackup {
             sources,
             subscriptions,
             favorites: unique(list(input.favorites, '收藏', 10000).map(parseFavorite), (item) => item.id, '收藏'),
-            history: { enabled: boolean(history.enabled, '观看记录开关'), items: unique(list(history.items, '观看记录', 100).map(parseHistory), (item) => item.id, '观看记录') },
+            history: { enabled: boolean(history.enabled, '观看记录开关'), items: unique(list(history.items, '观看记录', VIEWING_HISTORY_LIMIT).map(parseHistory), (item) => item.id, '观看记录') },
             searches: unique(
-                list(input.searches, '搜索历史', 20).map((item) => nonempty(item, '搜索关键词')),
+                list(input.searches, '搜索历史', SEARCH_HISTORY_LIMIT).map((item) => nonempty(item, '搜索关键词')),
                 (item) => item,
                 '搜索历史'
             ),
@@ -183,18 +186,30 @@ export function parseBackup(content: string): LocalBackup {
     };
 }
 
+function referencedSourceIds(data: BackupData): string[] {
+    return [...data.favorites, ...data.history.items].map((item) => sourceIdFromRef(item.site)).filter(Boolean);
+}
+
 /** 合并时保留本机源的启停和优先级，同时映射导入记录中的源与订阅编号。 */
 export function prepareBackupImport(current: BackupData, incoming: BackupData, mode: BackupImportMode): BackupData {
     const replace = mode === 'replace';
     const sources = replace ? [] : current.sources.map((item) => ({ ...item }));
     const subscriptions = replace ? [] : current.subscriptions.map((item) => ({ ...item }));
+    const currentSourceIds = new Set(current.sources.map((item) => item.id));
+    const currentRefs = replace ? [] : referencedSourceIds(current);
+    // 已删除源的本机记录不应因新导入的同号来源而被重新绑定。
+    const claimedSourceIds = new Set(replace ? [] : [...currentSourceIds, ...currentRefs]);
     const sourceIds = new Map<string, string>();
     const subIds = new Map<string, string>();
     const reserved = new Set([
         ...current.sources.map((item) => item.id),
         ...incoming.sources.map((item) => item.id),
         ...current.subscriptions.map((item) => item.id),
-        ...incoming.subscriptions.map((item) => item.id)
+        ...incoming.subscriptions.map((item) => item.id),
+        ...currentRefs,
+        ...referencedSourceIds(incoming),
+        sourceIdFromRef(current.settings.current_site),
+        sourceIdFromRef(incoming.settings.current_site)
     ]);
     let nextId = 0;
     const allocate = () => {
@@ -218,21 +233,22 @@ export function prepareBackupImport(current: BackupData, incoming: BackupData, m
         const existing = sources.find((entry) => canonicalUrl(entry.url) === canonicalUrl(item.url));
         if (existing) sourceIds.set(item.id, existing.id);
         else {
-            const id = sources.some((entry) => entry.id === item.id) ? allocate() : item.id;
+            const id = claimedSourceIds.has(item.id) ? allocate() : item.id;
+            claimedSourceIds.add(id);
             sources.push({ ...item, id, ...(item.subscriptionId ? { subscriptionId: subIds.get(item.subscriptionId)! } : {}) });
             sourceIds.set(item.id, id);
         }
     }
     const orphanIds = new Map<string, string>();
     const remapSite = (site: string) => {
-        const id = site.startsWith('custom_') ? site.slice(7) : site;
+        const id = sourceIdFromRef(site);
         let mapped = sourceIds.get(id);
         // 已删除源的历史不能因编号冲突误指向本机另一个源。
         if (!mapped && sources.some((item) => item.id === id)) {
             if (!orphanIds.has(id)) orphanIds.set(id, allocate());
             mapped = orphanIds.get(id);
         }
-        return mapped ? `custom_${mapped}` : site;
+        return mapped ? toSourceRef(mapped) : site;
     };
     const favoriteItems = incoming.favorites.map((item) => {
         const site = item.site ? remapSite(item.site) : undefined;
@@ -242,7 +258,10 @@ export function prepareBackupImport(current: BackupData, incoming: BackupData, m
         const site = remapSite(item.site);
         return { ...item, site, id: getHistoryId(site, item.vodId, item.identity) };
     });
-    const canonicalCurrentSite = (site: string) => (current.sources.some((item) => item.id === site) ? `custom_${site}` : site);
+    const canonicalCurrentSite = (site: string) => {
+        const id = sourceIdFromRef(site);
+        return currentSourceIds.has(id) ? toSourceRef(id) : site;
+    };
     const currentFavorites = current.favorites.map((item) => {
         const site = item.site ? canonicalCurrentSite(item.site) : undefined;
         return { ...item, ...(site ? { site } : {}), id: getHistoryId(site || '', item.vodId || '', item.identity) };
@@ -252,42 +271,47 @@ export function prepareBackupImport(current: BackupData, incoming: BackupData, m
         return { ...item, site, id: getHistoryId(site, item.vodId, item.identity) };
     });
     const newest = <T extends { id: string; updatedAt: number }>(old: T[], added: T[]) => {
-        const items = new Map(old.map((item) => [item.id, item]));
-        for (const item of added) if (!items.has(item.id) || items.get(item.id)!.updatedAt < item.updatedAt) items.set(item.id, item);
+        const items = new Map<string, T>();
+        for (const item of [...old, ...added]) {
+            const existing = items.get(item.id);
+            if (!existing || existing.updatedAt < item.updatedAt) items.set(item.id, item);
+        }
         return [...items.values()].sort((a, b) => b.updatedAt - a.updatedAt);
     };
     const settings = replace ? { ...incoming.settings, current_site: incoming.settings.current_site ? remapSite(incoming.settings.current_site) : '' } : { ...current.settings };
-    if (settings.current_site && !sources.some((item) => item.enabled && (item.id === settings.current_site || `custom_${item.id}` === settings.current_site)))
-        settings.current_site = sources.find((item) => item.enabled) ? `custom_${sources.find((item) => item.enabled)!.id}` : '';
+    if (settings.current_site && !sources.some((item) => item.enabled && isSourceRefForId(settings.current_site, item.id))) {
+        const firstEnabled = sources.find((item) => item.enabled);
+        settings.current_site = firstEnabled ? toSourceRef(firstEnabled.id) : '';
+    }
     return {
         ...(replace ? incoming : current),
         sources,
         subscriptions,
         settings,
         favorites: newest(replace ? [] : currentFavorites, favoriteItems),
-        history: { enabled: replace ? incoming.history.enabled : current.history.enabled, items: newest(replace ? [] : currentHistory, historyItems).slice(0, 100) },
-        searches: replace ? incoming.searches : [...new Set([...current.searches, ...incoming.searches])].slice(0, 20)
+        history: { enabled: replace ? incoming.history.enabled : current.history.enabled, items: newest(replace ? [] : currentHistory, historyItems).slice(0, VIEWING_HISTORY_LIMIT) },
+        searches: replace ? incoming.searches : [...new Set([...current.searches, ...incoming.searches])].slice(0, SEARCH_HISTORY_LIMIT)
     };
 }
 
 /** 所有写入成功后才刷新应用；写入失败时恢复已写入的键。 */
 export function writeBackupData(data: BackupData, storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> = localStorage): void {
-    const envelope = (state: unknown, version = 1) => JSON.stringify({ state, version });
-    const values: Record<string, string> = {
-        'vodhub-video-sources-store': envelope({ videoSources: data.sources }, 0),
-        'vodhub-source-subscriptions': envelope({ items: data.subscriptions }),
-        'vodhub-favorites': envelope({ items: data.favorites }),
-        'vodhub-viewing-history': envelope(data.history),
-        'vodhub-search-history': envelope({ queries: data.searches }),
-        vod_next_setting: envelope(data.settings, 0),
-        'vodhub-playback-settings': envelope(data.playback),
-        vod_next_theme_storage: envelope({ themeId: data.theme }, 0),
-        'vodhub-sidebar-expanded': String(data.sidebarExpanded)
-    };
-    const previous = new Map(Object.keys(values).map((key) => [key, storage.getItem(key)]));
+    const persisted = ({ name, version }: { name: string; version: number }, state: unknown): [string, string] => [name, JSON.stringify({ state, version })];
+    const values: [string, string][] = [
+        persisted(LOCAL_PERSISTENCE.videoSources, { videoSources: data.sources }),
+        persisted(LOCAL_PERSISTENCE.subscriptions, { items: data.subscriptions }),
+        persisted(LOCAL_PERSISTENCE.favorites, { items: data.favorites }),
+        persisted(LOCAL_PERSISTENCE.viewingHistory, data.history),
+        persisted(LOCAL_PERSISTENCE.searchHistory, { queries: data.searches }),
+        persisted(LOCAL_PERSISTENCE.settings, data.settings),
+        persisted(LOCAL_PERSISTENCE.playback, data.playback),
+        persisted(LOCAL_PERSISTENCE.theme, { themeId: data.theme }),
+        [SIDEBAR_EXPANDED_KEY, String(data.sidebarExpanded)]
+    ];
+    const previous = new Map(values.map(([key]) => [key, storage.getItem(key)]));
     const written: string[] = [];
     try {
-        for (const [key, value] of Object.entries(values)) {
+        for (const [key, value] of values) {
             storage.setItem(key, value);
             written.push(key);
         }

@@ -2,6 +2,7 @@ import store from 'store2';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
+import { LOCAL_PERSISTENCE } from '@/constant/localPersistence';
 import type { ThemeId } from '@/themes';
 import { DEFAULT_THEME, resolveThemeId } from '@/themes';
 
@@ -17,7 +18,7 @@ export const useThemeStore = create<ThemeStore>()(
             setThemeId: (themeId: ThemeId) => set({ themeId })
         }),
         {
-            name: 'vod_next_theme_storage',
+            ...LOCAL_PERSISTENCE.theme,
             merge: (persisted, current) => ({
                 ...current,
                 themeId: resolveThemeId((persisted as { themeId?: unknown } | undefined)?.themeId)

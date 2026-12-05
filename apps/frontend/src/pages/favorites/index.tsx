@@ -11,6 +11,8 @@ import useFavoritesStore from '@/store/useFavoritesStore';
 import useVideoSourcesStore from '@/store/useVideoSourcesStore';
 import type { WatchStatus } from '@/types/favorites';
 import { WATCH_STATUS_LABELS } from '@/types/favorites';
+import { cmsDetailPath, tmdbDetailPath } from '@/utils/detailRoutes';
+import { isSourceRefForId } from '@/utils/sourceRef';
 
 export default function FavoritesPage() {
     const { styles, cx } = useStyles();
@@ -109,13 +111,11 @@ export default function FavoritesPage() {
             ) : (
                 <div className={styles.grid}>
                     {visible.map((item) => {
-                        const available = item.identity ? tmdbEnabled : sources.some((source) => (source.id === item.site || `custom_${source.id}` === item.site) && source.enabled);
-                        const path = item.identity
-                            ? `/detail/tmdb/${item.identity.tmdbId}?mediaType=${item.identity.mediaType}`
-                            : `/detail/cms/${encodeURIComponent(item.vodId!)}?site=${encodeURIComponent(item.site!)}`;
+                        const available = item.identity ? tmdbEnabled : sources.some((source) => isSourceRefForId(item.site, source.id) && source.enabled);
+                        const path = item.identity ? tmdbDetailPath(item.identity.tmdbId, item.identity.mediaType) : cmsDetailPath(item.vodId!, item.site!);
                         return (
                             <article className={styles.card} key={item.id}>
-                                <small>{item.identity ? 'TMDB' : sources.find((source) => source.id === item.site || `custom_${source.id}` === item.site)?.name || '自定义视频源'}</small>
+                                <small>{item.identity ? 'TMDB' : sources.find((source) => isSourceRefForId(item.site, source.id))?.name || '自定义视频源'}</small>
                                 <label>
                                     <input
                                         type="checkbox"

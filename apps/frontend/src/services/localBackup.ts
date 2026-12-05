@@ -1,3 +1,4 @@
+import { SIDEBAR_EXPANDED_KEY } from '@/constant/localPersistence';
 import useFavoritesStore from '@/store/useFavoritesStore';
 import usePlaybackSettingsStore from '@/store/usePlaybackSettingsStore';
 import useSearchHistoryStore from '@/store/useSearchHistoryStore';
@@ -24,7 +25,7 @@ export function captureBackup(): LocalBackup {
         settings: { site_name: settings.site_name, current_site: settings.current_site },
         playback: { mini: playback.mini, gestures: playback.gestures, autoNext: playback.autoNext, rate: playback.rate },
         theme: useThemeStore.getState().themeId,
-        sidebarExpanded: safeStorage.getItem('vodhub-sidebar-expanded') === 'true'
+        sidebarExpanded: safeStorage.getItem(SIDEBAR_EXPANDED_KEY) === 'true'
     };
     return parseBackup(JSON.stringify({ app: 'VodNext', version: 1, createdAt: new Date().toISOString(), data }));
 }
@@ -42,7 +43,7 @@ export function downloadBackup(): void {
     setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
 }
 
-/** 导入成功后由调用方立即刷新页面，重新载入全部 store 与衍生缓存。 */
+/** 导入成功后由调用方立即刷新页面，重新载入浏览器中的权威状态。 */
 export function restoreBackup(backup: LocalBackup, mode: BackupImportMode): void {
     const subscriptionStore = useSubscriptionStore.getState();
     const current = captureBackup();

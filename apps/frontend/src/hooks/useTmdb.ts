@@ -1,10 +1,11 @@
+import { SUCCESS_CODE } from '@vodhub/shared';
+import type { TmdbMediaItem } from '@vodhub/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 
-import { tmdbDetailApi, tmdbHomeApi, tmdbSearchApi } from '@/services';
+import { tmdbHomeApi, tmdbSearchApi } from '@/services';
 import useAppConfigStore from '@/store/useAppConfigStore';
 import useTmdbStore from '@/store/useTmdbStore';
-import type { TmdbDetail, TmdbMediaItem } from '@/types/tmdb';
 
 export const useIsTmdbView = (): boolean => {
     const location = useLocation();
@@ -31,7 +32,7 @@ export const useTmdbHome = () => {
 
         try {
             const res = await tmdbHomeApi();
-            if (res.code !== 0 || !res.data) {
+            if (res.code !== SUCCESS_CODE || !res.data) {
                 throw new Error('TMDB home API returned error');
             }
             const data = res.data;
@@ -90,7 +91,7 @@ export const useTmdbSearch = () => {
 
             if (requestId !== abortRef.current) return;
 
-            if (res.code !== 0 || !res.data) {
+            if (res.code !== SUCCESS_CODE || !res.data) {
                 throw new Error('搜索暂时不可用');
             }
 
@@ -123,29 +124,4 @@ export const useTmdbSearch = () => {
     );
 
     return { error, results, isLoading, currentPage, totalPages, totalResults, search };
-};
-
-export const useTmdbDetail = () => {
-    const [detail, setDetail] = useState<TmdbDetail | null>(null);
-    const [isLoading, setIsLoading] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-
-    const fetchDetail = useCallback(async (id: number, mediaType: 'movie' | 'tv') => {
-        setIsLoading(true);
-        setError(null);
-
-        try {
-            const res = await tmdbDetailApi({ id, mediaType });
-            if (res.code !== 0 || !res.data) {
-                throw new Error('TMDB detail API returned error');
-            }
-            setDetail(res.data.detail);
-        } catch (e) {
-            setError(e instanceof Error ? e.message : 'Failed to fetch detail');
-        } finally {
-            setIsLoading(false);
-        }
-    }, []);
-
-    return { detail, isLoading, error, fetchDetail, reset: () => setDetail(null) };
 };
