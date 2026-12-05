@@ -1,6 +1,6 @@
 import type { VideoSource } from '@vodhub/shared/types/video-source';
 
-import { parseThemeId } from '@/themes';
+import { resolveThemeId } from '@/themes';
 import type { BackupData, BackupImportMode, LocalBackup } from '@/types/backup';
 import type { FavoriteItem } from '@/types/favorites';
 import type { PlaybackIdentity, ViewingHistoryItem } from '@/types/history';
@@ -158,7 +158,7 @@ export function parseBackup(content: string): LocalBackup {
     const settings = record(input.settings, '网站设置');
     const playback = record(input.playback, '播放偏好');
     const rate = number(playback.rate, '默认倍速');
-    const theme = parseThemeId(input.theme) ?? fail('主题');
+    const theme = resolveThemeId(input.theme);
     if (![0.5, 1, 1.25, 1.5, 2].includes(rate)) fail('播放倍速');
     return {
         app: 'VodNext',

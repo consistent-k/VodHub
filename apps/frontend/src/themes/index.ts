@@ -1,8 +1,8 @@
 import { ThemeConfig } from 'antd';
 
-export type ThemeId = 'vercel' | 'dark';
+export type ThemeId = 'light' | 'dark';
 
-export const DEFAULT_THEME: ThemeId = 'dark';
+export const DEFAULT_THEME: ThemeId = 'light';
 
 export interface ThemeCssVariables {
     '--color-primary': string;
@@ -41,8 +41,8 @@ export interface ThemeDefinition {
 }
 
 export const themes: Record<ThemeId, ThemeDefinition> = {
-    vercel: {
-        id: 'vercel',
+    light: {
+        id: 'light',
         name: '浅色',
         description: '适合白天浏览',
         isDark: false,
@@ -205,13 +205,8 @@ export const themes: Record<ThemeId, ThemeDefinition> = {
     }
 };
 
-// 保留旧 ID 作为读取兼容层，不再提供旧主题的样式。
-export function parseThemeId(value: unknown): ThemeId | undefined {
-    if (value === 'dark') return 'dark';
-    if (value === 'vercel' || value === 'airbnb' || value === 'claude') return 'vercel';
-    return undefined;
-}
+export const resolveThemeId = (value: unknown): ThemeId => (value === 'dark' ? 'dark' : DEFAULT_THEME);
 
 export const getTheme = (themeId: ThemeId): ThemeDefinition => themes[themeId];
 
-export const themeList: ThemeDefinition[] = [themes.dark, themes.vercel];
+export const themeList: ThemeDefinition[] = [themes.light, themes.dark];

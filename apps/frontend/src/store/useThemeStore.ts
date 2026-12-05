@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
 import type { ThemeId } from '@/themes';
-import { DEFAULT_THEME, parseThemeId } from '@/themes';
+import { DEFAULT_THEME, resolveThemeId } from '@/themes';
 
 interface ThemeStore {
     themeId: ThemeId;
@@ -20,7 +20,7 @@ export const useThemeStore = create<ThemeStore>()(
             name: 'vod_next_theme_storage',
             merge: (persisted, current) => ({
                 ...current,
-                themeId: parseThemeId((persisted as { themeId?: unknown } | undefined)?.themeId) ?? current.themeId
+                themeId: resolveThemeId((persisted as { themeId?: unknown } | undefined)?.themeId)
             }),
             storage: {
                 getItem: (name) => {
