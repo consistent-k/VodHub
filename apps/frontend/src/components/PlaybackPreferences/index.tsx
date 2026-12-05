@@ -1,6 +1,9 @@
-import { Card, Flex, Select, Switch, Button } from 'antd';
+import { Button, Popconfirm, Select, Switch } from 'antd';
 import { Link } from 'react-router';
 
+import { useStyles } from './styles';
+
+import BackupManager from '@/components/BackupManager';
 import usePlaybackSettingsStore from '@/store/usePlaybackSettingsStore';
 import useSearchHistoryStore from '@/store/useSearchHistoryStore';
 import useViewingHistoryStore from '@/store/useViewingHistoryStore';
@@ -9,55 +12,90 @@ interface PlaybackPreferencesProps {
     section: 'playback' | 'data';
 }
 export default function PlaybackPreferences({ section }: PlaybackPreferencesProps) {
+    const { styles } = useStyles();
     const { mini, gestures, autoNext, rate, update } = usePlaybackSettingsStore();
     const history = useViewingHistoryStore();
     const searches = useSearchHistoryStore();
     return (
-        <Card title={section === 'playback' ? '播放设置' : '数据管理'}>
-            <Flex vertical gap={20}>
+        <section aria-label={section === 'playback' ? '播放设置' : '数据管理'}>
+            <header className={styles.heading}>
+                <h2>{section === 'playback' ? '播放偏好' : '记录与存储'}</h2>
+                <span>修改后自动保存</span>
+            </header>
+            <div className={styles.rows}>
                 {section === 'playback' ? (
                     <>
-                        <Flex justify="space-between" align="center" gap={12}>
-                            <label htmlFor="mini-player-enabled">滚动离开视频后显示迷你播放器</label>
+                        <div className={styles.row}>
+                            <div>
+                                <label htmlFor="mini-player-enabled">迷你播放器</label>
+                                <p>滚动离开视频后，继续在悬浮窗口观看。</p>
+                            </div>
                             <Switch id="mini-player-enabled" checked={mini} onChange={(mini) => update({ mini })} />
-                        </Flex>
-                        <Flex justify="space-between" align="center" gap={12}>
-                            <label htmlFor="player-gestures-enabled">触摸手势（横滑快进、长按临时 2 倍速）</label>
+                        </div>
+                        <div className={styles.row}>
+                            <div>
+                                <label htmlFor="player-gestures-enabled">触摸手势</label>
+                                <p>横滑快进，长按临时使用 2 倍速。</p>
+                            </div>
                             <Switch id="player-gestures-enabled" checked={gestures} onChange={(gestures) => update({ gestures })} />
-                        </Flex>
-                        <Flex justify="space-between" align="center" gap={12}>
-                            <label htmlFor="auto-next-enabled">播放结束后自动下一集</label>
+                        </div>
+                        <div className={styles.row}>
+                            <div>
+                                <label htmlFor="auto-next-enabled">自动播放下一集</label>
+                                <p>当前剧集播放结束后继续下一集。</p>
+                            </div>
                             <Switch id="auto-next-enabled" checked={autoNext} onChange={(autoNext) => update({ autoNext })} />
-                        </Flex>
-                        <Flex justify="space-between" align="center" gap={12}>
-                            <span>默认播放速度</span>
+                        </div>
+                        <div className={styles.row}>
+                            <div>
+                                <label htmlFor="default-playback-rate">默认播放速度</label>
+                                <p>下次加载视频时生效。</p>
+                            </div>
                             <Select
+                                id="default-playback-rate"
                                 aria-label="默认播放速度"
                                 value={rate}
-                                style={{ width: 110 }}
+                                className={styles.rate}
                                 options={[0.5, 1, 1.25, 1.5, 2].map((value) => ({ value, label: `${value} 倍速` }))}
                                 onChange={(rate) => update({ rate })}
                             />
-                        </Flex>
-                        <span style={{ color: 'var(--color-text-secondary)' }}>仅对内置播放器生效；外部网页播放器不支持这些控制。默认倍速在下次加载视频时生效。</span>
+                        </div>
                     </>
                 ) : (
                     <>
-                        <Flex justify="space-between" align="center">
-                            <label htmlFor="settings-history-enabled">记录观看进度</label>
+                        <div className={styles.row}>
+                            <div>
+                                <label htmlFor="settings-history-enabled">记录观看进度</label>
+                                <p>保存看到的集数与内置播放器的播放位置。</p>
+                            </div>
                             <Switch id="settings-history-enabled" checked={history.enabled} onChange={history.setEnabled} />
-                        </Flex>
-                        <Flex gap={12} wrap>
-                            <Link to="/history">管理观看记录（{history.items.length}）</Link>
-                            <Link to="/favorites">管理收藏</Link>
-                        </Flex>
-                        <Button disabled={!searches.queries.length} onClick={searches.clear}>
-                            清空搜索历史（{searches.queries.length}）
-                        </Button>
-                        <span style={{ color: 'var(--color-text-secondary)' }}>收藏、记录与偏好保存在当前浏览器，不会同步到其他设备。</span>
+                        </div>
+                        <div className={styles.row}>
+                            <div>
+                                <span className={styles.label}>观看记录与收藏</span>
+                                <p>在各自页面查看、整理和移除内容。</p>
+                            </div>
+                            <div className={styles.links}>
+                                <Link to="/history">观看记录（{history.items.length}）</Link>
+                                <Link to="/favorites">收藏夹</Link>
+                            </div>
+                        </div>
+                        <div className={styles.row}>
+                            <div>
+                                <span className={styles.label}>搜索历史</span>
+                                <p>当前浏览器保存了 {searches.queries.length} 条搜索。</p>
+                            </div>
+                            <Popconfirm title="清空搜索历史？" description="观看记录与收藏会保留。" onConfirm={searches.clear} okText="清空" cancelText="取消">
+                                <Button danger disabled={!searches.queries.length}>
+                                    清空搜索历史
+                                </Button>
+                            </Popconfirm>
+                        </div>
                     </>
                 )}
-            </Flex>
-        </Card>
+            </div>
+            <p className={styles.note}>{section === 'playback' ? '播放偏好仅对内置播放器生效，外部网页播放器不支持这些控制。' : '收藏、记录与偏好保存在当前浏览器，不会同步到其他设备。'}</p>
+            {section === 'data' && <BackupManager />}
+        </section>
     );
 }

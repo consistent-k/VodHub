@@ -37,6 +37,7 @@ export const handler = async (ctx: Context, namespace: Namespace) => {
                     type_name: item.type_name,
                     vod_id: item.vod_id,
                     vod_name: item.vod_name,
+                    vod_year: item.vod_year == null ? undefined : String(item.vod_year),
                     vod_pic: item.vod_pic,
                     vod_remarks: item.vod_remarks
                 };

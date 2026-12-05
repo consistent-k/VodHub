@@ -1,20 +1,18 @@
 import { createStyles } from 'antd-style';
 
-export const useStyles = createStyles(({ css, token }) => ({
+export const useStyles = createStyles(({ css }) => ({
     page: css`
-        height: 100%;
         width: 100%;
-        padding-bottom: 24px;
+        padding-bottom: 12px;
+        @media (max-width: 799px) {
+            margin-top: -8px;
+        }
+        min-width: 0;
     `,
     content: css`
         display: flex;
         flex-direction: column;
-        gap: 24px;
-    `,
-    tabs: css`
-        background: ${token.colorBgContainer};
-        border-radius: 8px;
-        box-shadow: var(--shadow-border);
-        padding: 4px 20px 20px;
+        gap: 18px;
+        min-width: 0;
     `
 }));

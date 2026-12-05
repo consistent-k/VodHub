@@ -22,10 +22,7 @@ export default function SubscriptionManager() {
     const { message } = App.useApp();
     return (
         <section className={styles.section} aria-label="远程视频源订阅">
-            <h2 style={{ fontSize: 18, marginTop: 0 }}>远程视频源订阅</h2>
-            <p style={{ color: 'var(--color-text-secondary)' }}>
-                在应用打开期间自动同步。地址需允许跨域访问，格式为含 name、url 的 JSON 数组。刷新失败保留原列表；本地同地址源优先，已有启停和优先级保留。
-            </p>
+            <p style={{ color: 'var(--color-text-secondary)' }}>在应用打开期间自动同步。刷新失败保留原列表，本地同地址源优先。订阅中的启停状态和优先级会保留。</p>
             <form
                 onSubmit={(event) => {
                     event.preventDefault();
@@ -41,14 +38,14 @@ export default function SubscriptionManager() {
             >
                 <div className={styles.form}>
                     <Input aria-label="订阅名称" placeholder="订阅名称" value={name} onChange={(e) => setName(e.target.value)} required />
-                    <Input aria-label="订阅地址" placeholder="https://example.com/sources.json" value={url} onChange={(e) => setUrl(e.target.value)} required />
+                    <Input aria-label="订阅地址" placeholder="订阅 JSON 地址" type="url" value={url} onChange={(e) => setUrl(e.target.value)} required />
                     <Select aria-label="新订阅刷新周期" value={hours} options={intervals} onChange={setHours} style={{ width: 145 }} />
                     <Button type="primary" htmlType="submit">
                         添加订阅
                     </Button>
                 </div>
             </form>
-            {!items.length && <p>尚未添加订阅。</p>}
+            <p className={styles.hint}>订阅地址需允许跨域访问，内容为包含 name、url 的 JSON 数组。</p>
             {items.map((item) => (
                 <article key={item.id} className={styles.entry}>
                     <Flex justify="space-between" align="center" gap={12} wrap>

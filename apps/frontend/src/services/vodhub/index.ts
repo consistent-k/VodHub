@@ -119,10 +119,11 @@ export const detailApi = async (site_name: string, params: { id: string | number
     return Promise.reject(new Error('CMS source not found'));
 };
 
-export const playApi = async (site_name: string, params: PlayParams) => {
+export const playApi = async (site_name: string, params: PlayParams, config?: Pick<BaseRequestConfig, 'signal' | 'timeout'>) => {
     const cmsUrl = await getCmsUrl(site_name);
     if (cmsUrl) {
         return request.get<ApiResponse<PlayData[]>>(`/proxy`, {
+            ...config,
             headers: {
                 'x-proxy-target': cmsUrl,
                 'x-proxy-action': 'play'

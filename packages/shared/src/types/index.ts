@@ -49,6 +49,7 @@ export interface VodPlayList {
 }
 
 export interface DetailData {
+    type_name?: string;
     vod_id: number | string;
     vod_name: string;
     vod_pic: string;
@@ -67,6 +68,8 @@ export interface PlayData {
 }
 
 export interface SearchData {
+    /** 来源提供的年份；缺失时不据此合并同名作品。 */
+    vod_year?: string;
     type_id?: number | string;
     type_name?: string;
     vod_id: number | string;

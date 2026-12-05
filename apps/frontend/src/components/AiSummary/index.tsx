@@ -11,11 +11,12 @@ interface AiSummaryProps {
     area?: string;
     actor?: string;
     director?: string;
+    inline?: boolean;
 }
 
 const PANEL_WIDTH = 360;
 
-const AiSummary: React.FC<AiSummaryProps> = ({ title, content, year, area, actor, director }) => {
+const AiSummary: React.FC<AiSummaryProps> = ({ title, content, year, area, actor, director, inline = false }) => {
     const { styles } = useStyles();
     const { message } = App.useApp();
     const [expanded, setExpanded] = useState(false);
@@ -223,10 +224,16 @@ const AiSummary: React.FC<AiSummaryProps> = ({ title, content, year, area, actor
             </div>
 
             {/* 收起状态：浮动触发按钮 */}
-            {!expanded && (
-                <Tooltip title="AI 总结" placement="left">
-                    <FloatButton icon={<RobotOutlined />} type="primary" onClick={handleToggle} style={{ right: 24, bottom: 24, width: 48, height: 48 }} />
-                </Tooltip>
+            {inline ? (
+                <Button type="text" icon={<RobotOutlined />} onClick={handleToggle} aria-expanded={expanded}>
+                    AI 简介
+                </Button>
+            ) : (
+                !expanded && (
+                    <Tooltip title="AI 总结" placement="left">
+                        <FloatButton icon={<RobotOutlined />} type="primary" onClick={handleToggle} style={{ right: 24, bottom: 24, width: 48, height: 48 }} />
+                    </Tooltip>
+                )
             )}
         </>
     );

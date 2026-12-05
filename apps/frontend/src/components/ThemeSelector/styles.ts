@@ -1,6 +1,14 @@
 import { createStyles } from 'antd-style';
 
-export const useStyles = createStyles(({ css, token }) => ({
+export const useStyles = createStyles(({ css }) => ({
+    grid: css`
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        @media (max-width: 1100px) {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    `,
     card: css`
         transition:
             transform var(--motion-duration) var(--motion-ease),
@@ -9,14 +17,19 @@ export const useStyles = createStyles(({ css, token }) => ({
             color var(--motion-fast) var(--motion-ease),
             border-color var(--motion-fast) var(--motion-ease),
             box-shadow var(--motion-fast) var(--motion-ease);
-        border: 2px solid transparent;
+        min-width: 0;
+        border: 2px solid var(--color-border);
+        &:focus-visible {
+            outline: 2px solid var(--focus-blue);
+            outline-offset: 3px;
+        }
         &:hover {
-            transform: translateY(-2px);
+            border-color: var(--color-primary);
         }
     `,
     cardSelected: css`
-        border-color: ${token.colorPrimary};
-        box-shadow: 0 0 0 2px ${token.colorPrimaryBg};
+        border-color: var(--color-primary);
+        box-shadow: none;
     `,
     check: css`
         position: absolute;
@@ -25,8 +38,8 @@ export const useStyles = createStyles(({ css, token }) => ({
         width: 24px;
         height: 24px;
         border-radius: 50%;
-        background-color: ${token.colorPrimary};
-        color: white;
+        background-color: var(--color-primary);
+        color: var(--color-bg-container);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -34,6 +47,6 @@ export const useStyles = createStyles(({ css, token }) => ({
         z-index: 1;
     `,
     preview: css`
-        border: 1px solid ${token.colorBorderSecondary};
+        border: 1px solid var(--color-border-secondary);
     `
 }));

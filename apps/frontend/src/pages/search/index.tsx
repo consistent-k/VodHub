@@ -1,11 +1,12 @@
 import { SearchOutlined } from '@ant-design/icons';
-import { Button, Flex, Input, Progress, Select } from 'antd';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Button, Drawer, Flex, Input, Progress, Select } from 'antd';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
 import { useStyles } from './styles';
 
 import SearchSuggestions from '@/components/SearchSuggestions';
+import useIsMobile from '@/hooks/useIsMobile';
 import { searchSourcesApi } from '@/services';
 import useSearchHistoryStore from '@/store/useSearchHistoryStore';
 import useSearchStore from '@/store/useSearchStore';
@@ -13,11 +14,14 @@ import useSettingStore from '@/store/useSettingStore';
 import useVideoSourcesStore from '@/store/useVideoSourcesStore';
 import type { SearchSourceState } from '@/types/search';
 import { getPageScrollContainer } from '@/utils/pageScroll';
+import { groupSearchResults, sourceDetailPath } from '@/utils/searchGroups';
 
 const STATUS_LABELS = { idle: '等待中', loading: '搜索中', success: '已完成', error: '失败', cancelled: '已取消' };
 
 export default function SearchPage() {
     const { styles, cx } = useStyles();
+    const { isMobile } = useIsMobile();
+    const [selectedGroupKey, setSelectedGroupKey] = useState<string>();
     const workspaceRef = useRef<HTMLDivElement>(null);
     const previousTop = useRef<number | undefined>(undefined);
     const [params, setParams] = useSearchParams();
@@ -136,6 +140,16 @@ export default function SearchPage() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [sessionKey, run]);
 
+    const groups = useMemo(
+        () =>
+            groupSearchResults(
+                session?.results || [],
+                session?.sources.map((source) => source.site)
+            ),
+        [session?.results, session?.sources]
+    );
+    const selectedGroup = groups.find((group) => group.key === selectedGroupKey);
+    useEffect(() => setSelectedGroupKey(undefined), [sessionKey]);
     const busy = session?.sources.some((source) => source.status === 'loading' || source.status === 'idle') || false;
     const failures = session?.sources.filter((source) => source.status === 'error') || [];
     const pending = session?.sources.filter((source) => source.status === 'cancelled') || [];
@@ -222,7 +236,8 @@ export default function SearchPage() {
                 <div className={styles.status}>
                     <Flex align="center" justify="space-between" gap={12} wrap>
                         <span role="status" aria-live="polite">
-                            {busy ? '正在搜索' : pending.length ? '搜索已取消' : '搜索完成'} · 已完成 {completed}/{session.sources.length} 个源 · {session.results.length} 个结果
+                            {busy ? '正在搜索' : pending.length ? '搜索已取消' : '搜索完成'} · 已完成 {completed}/{session.sources.length} 个源 · {groups.length} 部作品 / {session.results.length}{' '}
+                            条来源结果
                         </span>
                         <Flex gap={8} wrap>
                             {busy && <Button onClick={() => controllerRef.current?.abort()}>取消搜索</Button>}
@@ -248,30 +263,50 @@ export default function SearchPage() {
             ) : session?.results.length ? (
                 <>
                     <div className={styles.grid}>
-                        {session.results.map((item) => (
-                            <Link
-                                key={JSON.stringify([item.site, item.vod_id])}
-                                className={styles.card}
-                                to={`/detail/cms/${encodeURIComponent(String(item.vod_id))}?site=${encodeURIComponent(item.site)}`}
-                            >
-                                <div className={styles.poster}>
-                                    暂无海报
-                                    {item.vod_pic && (
-                                        <img
-                                            src={item.vod_pic}
-                                            alt={item.vod_name}
-                                            loading="lazy"
-                                            onError={(event) => {
-                                                event.currentTarget.style.visibility = 'hidden';
-                                            }}
-                                        />
-                                    )}
-                                    {item.vod_remarks && <span>{item.vod_remarks}</span>}
-                                </div>
-                                <strong>{item.vod_name}</strong>
-                                <small>{item.sourceName}</small>
-                            </Link>
-                        ))}
+                        {groups.map((group) => {
+                            const multi = group.items.length > 1;
+                            const content = (
+                                <>
+                                    <div className={styles.poster}>
+                                        暂无海报
+                                        {group.poster && (
+                                            <img
+                                                src={group.poster}
+                                                alt={group.name}
+                                                loading="lazy"
+                                                onError={(event) => {
+                                                    event.currentTarget.style.visibility = 'hidden';
+                                                }}
+                                            />
+                                        )}
+                                        {group.remarks && <span>{group.remarks}</span>}
+                                        {multi && <b className={styles.sourceCount}>{group.items.length} 个来源</b>}
+                                    </div>
+                                    <strong title={group.name}>{group.name}</strong>
+                                    <small>
+                                        {group.year ? `${group.year} · ` : ''}
+                                        {multi ? '选择播放来源' : group.items[0].sourceName}
+                                    </small>
+                                </>
+                            );
+                            return multi ? (
+                                <button
+                                    type="button"
+                                    key={group.key}
+                                    className={cx(styles.card, styles.groupButton)}
+                                    aria-label={`${group.name}，${group.items.length} 个来源`}
+                                    aria-haspopup="dialog"
+                                    aria-expanded={selectedGroupKey === group.key}
+                                    onClick={() => setSelectedGroupKey(group.key)}
+                                >
+                                    {content}
+                                </button>
+                            ) : (
+                                <Link key={group.key} className={styles.card} to={sourceDetailPath(group.items[0])}>
+                                    {content}
+                                </Link>
+                            );
+                        })}
                     </div>
                     {!busy && more.length > 0 && (
                         <Flex justify="center">
@@ -293,6 +328,27 @@ export default function SearchPage() {
                               : '没有找到相关影片，试试其他片名'}
                 </div>
             ) : null}
+            <Drawer
+                title={selectedGroup?.name || '选择播放来源'}
+                placement={isMobile ? 'bottom' : 'right'}
+                size={isMobile ? 'min(78dvh, 680px)' : 440}
+                open={Boolean(selectedGroup)}
+                onClose={() => setSelectedGroupKey(undefined)}
+                destroyOnHidden
+            >
+                <p className={styles.drawerHint}>同片共 {selectedGroup?.items.length || 0} 个来源，选择一个开始播放。</p>
+                <div className={styles.variants}>
+                    {selectedGroup?.items.map((item) => (
+                        <Link key={JSON.stringify([item.site, item.vod_id])} to={sourceDetailPath(item)} className={styles.variant} onClick={() => setSelectedGroupKey(undefined)}>
+                            <div>
+                                <strong>{item.sourceName}</strong>
+                                <small>{[item.vod_year, item.type_name, item.vod_remarks].filter(Boolean).join(' · ')}</small>
+                            </div>
+                            <span>播放 ›</span>
+                        </Link>
+                    ))}
+                </div>
+            </Drawer>
         </section>
     );
 }

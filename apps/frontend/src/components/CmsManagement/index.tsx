@@ -1,6 +1,19 @@
-import { PlusOutlined, EditOutlined, DeleteOutlined, EyeOutlined, DownloadOutlined, UploadOutlined, LinkOutlined, ClearOutlined, ArrowUpOutlined, ArrowDownOutlined } from '@ant-design/icons';
+import {
+    PlusOutlined,
+    EditOutlined,
+    DeleteOutlined,
+    EyeOutlined,
+    DownloadOutlined,
+    UploadOutlined,
+    LinkOutlined,
+    ClearOutlined,
+    ArrowUpOutlined,
+    ArrowDownOutlined,
+    MoreOutlined
+} from '@ant-design/icons';
 import type { CreateVideoSourceInput, ImportMode, ImportVideoSourceItem, VideoSource } from '@vodhub/shared/types/video-source';
-import { App, Button, Table, Tag, Space, Modal, Form, Input, Switch, Popconfirm, Typography, Descriptions, Radio, Upload } from 'antd';
+import { useSize } from 'ahooks';
+import { App, Button, Dropdown, Empty, Pagination, Table, Tag, Space, Modal, Form, Input, Switch, Typography, Descriptions, Radio, Upload } from 'antd';
 import type { Breakpoint, TableProps } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 
@@ -34,8 +47,11 @@ const downloadJson = (data: unknown, filename: string) => {
 };
 
 const CmsManagement = () => {
-    const { message } = App.useApp();
+    const { message, modal } = App.useApp();
     const { styles } = useStyles();
+    const rootRef = useRef<HTMLDivElement>(null);
+    const size = useSize(rootRef);
+    const compact = (size?.width || 0) < 900;
     const healthController = useRef<AbortController | null>(null);
     const [healthJob, setHealthJob] = useState<string | null>(null);
     const [page, setPage] = useState(1);
@@ -379,6 +395,53 @@ const CmsManagement = () => {
         resetImportState();
     };
 
+    const confirmDelete = (record: VideoSource) => {
+        modal.confirm({ title: `删除${record.name}？`, content: '收藏和观看记录会保留。', okText: '删除', cancelText: '取消', okButtonProps: { danger: true }, onOk: () => handleDelete(record.id) });
+    };
+    const renderActions = (record: VideoSource) => (
+        <div className={styles.sourceActions}>
+            <Button
+                type="text"
+                aria-label={`检测${record.name}`}
+                loading={healthJob === record.id}
+                disabled={healthBusy && healthJob !== record.id}
+                onClick={() => void runHealthCheck([record], record.id)}
+            >
+                检测
+            </Button>
+            <Button
+                type="text"
+                icon={<ArrowUpOutlined />}
+                aria-label={`提高${record.name}优先级`}
+                title="上移"
+                disabled={healthBusy || videoSources[0]?.id === record.id}
+                onClick={() => moveSource(record.id, -1)}
+            />
+            <Button
+                type="text"
+                icon={<ArrowDownOutlined />}
+                aria-label={`降低${record.name}优先级`}
+                title="下移"
+                disabled={healthBusy || videoSources[videoSources.length - 1]?.id === record.id}
+                onClick={() => moveSource(record.id, 1)}
+            />
+            <Dropdown
+                trigger={['click']}
+                menu={{
+                    items: [
+                        { key: 'view', label: '查看详情', icon: <EyeOutlined />, onClick: () => handleView(record) },
+                        { key: 'edit', label: '编辑视频源', icon: <EditOutlined />, disabled: Boolean(record.subscriptionId), onClick: () => handleEdit(record) },
+                        { key: 'default', label: '设为默认', disabled: !record.enabled || current_site === `custom_${record.id}`, onClick: () => handleSetDefault(record) },
+                        { type: 'divider' },
+                        { key: 'delete', label: '删除视频源', icon: <DeleteOutlined />, danger: true, disabled: Boolean(record.subscriptionId), onClick: () => confirmDelete(record) }
+                    ]
+                }}
+            >
+                <Button type="text" icon={<MoreOutlined />} aria-label={`管理${record.name}`} title="更多操作" />
+            </Dropdown>
+        </div>
+    );
+
     const columns: TableProps<VideoSource>['columns'] = [
         {
             title: '名称',
@@ -419,7 +482,9 @@ const CmsManagement = () => {
             dataIndex: 'enabled',
             key: 'enabled',
             width: 100,
-            render: (enabled: boolean, record: VideoSource) => <Switch checked={enabled} onChange={() => handleToggle(record.id)} checkedChildren="启用" unCheckedChildren="禁用" />
+            render: (enabled: boolean, record: VideoSource) => (
+                <Switch aria-label={`启用${record.name}`} checked={enabled} onChange={() => handleToggle(record.id)} checkedChildren="启用" unCheckedChildren="禁用" />
+            )
         },
         {
             title: '检测状态',
@@ -430,108 +495,97 @@ const CmsManagement = () => {
         {
             title: '操作',
             key: 'action',
-            width: 260,
-            render: (_: unknown, record: VideoSource) => (
-                <Space size={4} wrap>
-                    <Button
-                        type="text"
-                        size="small"
-                        aria-label={`检测${record.name}`}
-                        loading={healthJob === record.id}
-                        disabled={healthBusy && healthJob !== record.id}
-                        onClick={() => void runHealthCheck([record], record.id)}
-                    >
-                        检测
-                    </Button>
-                    <Button
-                        type="text"
-                        size="small"
-                        icon={<ArrowUpOutlined />}
-                        aria-label={`提高${record.name}优先级`}
-                        title="上移"
-                        disabled={healthBusy || videoSources[0]?.id === record.id}
-                        onClick={() => moveSource(record.id, -1)}
-                    />
-                    <Button
-                        type="text"
-                        size="small"
-                        icon={<ArrowDownOutlined />}
-                        aria-label={`降低${record.name}优先级`}
-                        title="下移"
-                        disabled={healthBusy || videoSources[videoSources.length - 1]?.id === record.id}
-                        onClick={() => moveSource(record.id, 1)}
-                    />
-                    <Button type="text" size="small" disabled={!record.enabled || current_site === `custom_${record.id}`} onClick={() => handleSetDefault(record)}>
-                        设为默认
-                    </Button>
-                    <Button type="text" size="small" aria-label={`查看${record.name}`} title="查看详情" icon={<EyeOutlined />} onClick={() => handleView(record)} />
-                    <Button
-                        type="text"
-                        size="small"
-                        disabled={Boolean(record.subscriptionId)}
-                        aria-label={`编辑${record.name}`}
-                        title={record.subscriptionId ? '订阅源由远程列表更新' : '编辑'}
-                        icon={<EditOutlined />}
-                        onClick={() => handleEdit(record)}
-                    />
-                    <Popconfirm title="确定要删除这个视频源吗？" onConfirm={() => handleDelete(record.id)} okText="确定" cancelText="取消">
-                        <Button
-                            type="text"
-                            size="small"
-                            danger
-                            disabled={Boolean(record.subscriptionId)}
-                            aria-label={`删除${record.name}`}
-                            title={record.subscriptionId ? '请在订阅管理移除' : '删除'}
-                            icon={<DeleteOutlined />}
-                        />
-                    </Popconfirm>
-                </Space>
-            )
+            width: 220,
+            render: (_: unknown, record: VideoSource) => renderActions(record)
         }
     ];
 
     return (
-        <>
+        <div ref={rootRef} className={styles.root}>
             <div className={styles.toolbar}>
-                <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd} style={{ width: 124 }}>
+                <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>
                     添加视频源
                 </Button>
-
                 <Button disabled={healthBusy || !videoSources.length} loading={healthJob === 'all'} onClick={() => void runHealthCheck(videoSources, 'all')}>
                     检测全部源
                 </Button>
                 {healthBusy && <Button onClick={() => healthController.current?.abort()}>取消检测</Button>}
-                <Button disabled={healthBusy || !videoSources.some((source) => healthResults[source.id]?.url === source.url && healthResults[source.id]?.status === 'online')} onClick={sortByLatency}>
-                    按接口延迟排序
-                </Button>
-                <Button icon={<DownloadOutlined />} onClick={handleDownloadTemplate} style={{ width: 124 }}>
-                    下载模板
-                </Button>
-                <Button icon={<UploadOutlined />} onClick={handleExport} disabled={!videoSources.length} style={{ width: 124 }}>
-                    导出本地源
-                </Button>
-                <Button icon={<LinkOutlined />} onClick={handleUrlImport} style={{ width: 124 }}>
-                    从 URL 导入
-                </Button>
-                <Button icon={<UploadOutlined />} onClick={handleFileImport} style={{ width: 124 }}>
-                    导入文件
-                </Button>
-                <Popconfirm title="清空全部视频源？" description="此操作无法撤销，建议先导出备份。" onConfirm={handleClearAll} okText="确定" cancelText="取消">
-                    <Button danger disabled={!videoSources.length} icon={<ClearOutlined />} style={{ width: 124 }}>
-                        清空全部
-                    </Button>
-                </Popconfirm>
+                <Dropdown
+                    trigger={['click']}
+                    menu={{
+                        items: [
+                            {
+                                key: 'sort',
+                                label: '按接口延迟排序',
+                                disabled: healthBusy || !videoSources.some((source) => healthResults[source.id]?.url === source.url && healthResults[source.id]?.status === 'online'),
+                                onClick: sortByLatency
+                            },
+                            { type: 'divider' },
+                            { key: 'file', label: '导入文件', icon: <UploadOutlined />, onClick: handleFileImport },
+                            { key: 'url', label: '从 URL 导入', icon: <LinkOutlined />, onClick: handleUrlImport },
+                            { key: 'export', label: '导出本地源', icon: <DownloadOutlined />, disabled: !videoSources.length, onClick: handleExport },
+                            { key: 'template', label: '下载模板', icon: <DownloadOutlined />, onClick: handleDownloadTemplate },
+                            { type: 'divider' },
+                            {
+                                key: 'clear',
+                                label: '清空全部视频源',
+                                icon: <ClearOutlined />,
+                                danger: true,
+                                disabled: !videoSources.length,
+                                onClick: () =>
+                                    modal.confirm({
+                                        title: '清空全部视频源？',
+                                        content: '此操作无法撤销，建议先导出备份。',
+                                        okText: '清空全部',
+                                        cancelText: '取消',
+                                        okButtonProps: { danger: true },
+                                        onOk: handleClearAll
+                                    })
+                            }
+                        ]
+                    }}
+                >
+                    <Button icon={<MoreOutlined />} aria-label="更多视频源操作" title="导入、导出与更多操作" />
+                </Dropdown>
             </div>
-
-            <p className={styles.hint}>仅检测接口可达性，不代表影片可播放。编号越小，搜索优先级越高；检测结果仅当前会话有效。</p>
-            <Table<VideoSource>
-                columns={columns}
-                dataSource={videoSources}
-                rowKey="id"
-                loading={isLoading}
-                scroll={{ x: 'max-content' }}
-                pagination={{ current: page, pageSize: 10, hideOnSinglePage: true, showSizeChanger: false, onChange: setPage }}
-            />
+            <p className={styles.hint}>编号越小，搜索优先级越高。检测仅代表接口可达，不保证影片可播放；结果仅在本次会话保留。</p>
+            {compact ? (
+                <div aria-label="视频源列表" aria-busy={isLoading}>
+                    {!videoSources.length && <Empty description="暂无视频源，请添加或导入" />}
+                    <div className={styles.sourceList}>
+                        {videoSources.slice((page - 1) * 10, page * 10).map((record, index) => (
+                            <article className={styles.sourceCard} key={record.id} aria-label={record.name}>
+                                <div className={styles.sourceHeading}>
+                                    <strong>
+                                        <span className={styles.sourceNumber}>{(page - 1) * 10 + index + 1}.</span> {record.name}
+                                    </strong>
+                                    <Switch aria-label={`启用${record.name}`} checked={record.enabled} onChange={() => handleToggle(record.id)} />
+                                </div>
+                                <div className={styles.sourceMeta}>
+                                    {current_site === `custom_${record.id}` && <Tag color="processing">默认</Tag>}
+                                    {!record.enabled && <Tag>已禁用</Tag>}
+                                    {record.subscriptionId && <Tag>订阅</Tag>}
+                                    {healthStatus(record)}
+                                </div>
+                                <div className={styles.sourceUrl} title={record.url}>
+                                    {record.url}
+                                </div>
+                                <div className={styles.sourceFooter}>{renderActions(record)}</div>
+                            </article>
+                        ))}
+                    </div>
+                    <Pagination className={styles.pagination} current={page} total={videoSources.length} pageSize={10} hideOnSinglePage showSizeChanger={false} onChange={setPage} />
+                </div>
+            ) : (
+                <Table<VideoSource>
+                    columns={columns}
+                    dataSource={videoSources}
+                    rowKey="id"
+                    loading={isLoading}
+                    scroll={{ x: 900 }}
+                    pagination={{ current: page, pageSize: 10, hideOnSinglePage: true, showSizeChanger: false, onChange: setPage }}
+                />
+            )}
 
             {/* 添加/编辑模态框 */}
             <Modal
@@ -583,7 +637,7 @@ const CmsManagement = () => {
                 width={600}
             >
                 {viewingCms && (
-                    <Descriptions column={1} bordered>
+                    <Descriptions column={1} bordered className={styles.sourceDetails}>
                         <Descriptions.Item label="ID">
                             <Text copyable>{viewingCms.id}</Text>
                         </Descriptions.Item>
@@ -632,7 +686,7 @@ const CmsManagement = () => {
                 )}
                 <Form.Item label="导入模式">
                     <Radio.Group value={importMode} onChange={(e) => setImportMode(e.target.value)}>
-                        <Space direction="vertical">
+                        <Space orientation="vertical">
                             <Radio value="overwrite">
                                 <Text strong>全覆盖</Text>
                                 <br />
@@ -647,7 +701,7 @@ const CmsManagement = () => {
                     </Radio.Group>
                 </Form.Item>
             </Modal>
-        </>
+        </div>
     );
 };
 

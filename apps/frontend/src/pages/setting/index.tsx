@@ -1,6 +1,6 @@
-import { Form, Input, Button, Flex, App, Card, Typography, Space } from 'antd';
+import { App, Button, Collapse, Form, Input } from 'antd';
 import React, { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 
 import { useStyles } from './styles';
 
@@ -9,158 +9,123 @@ import PlaybackPreferences from '@/components/PlaybackPreferences';
 import SubscriptionManager from '@/components/SubscriptionManager';
 import { ThemeSelector } from '@/components/ThemeSelector';
 import useSettingStore from '@/store/useSettingStore';
+import useSubscriptionStore from '@/store/useSubscriptionStore';
+import useVideoSourcesStore from '@/store/useVideoSourcesStore';
 
-const { Text } = Typography;
+const sections = [
+    { value: 'general', label: '基础与外观', description: '调整网站名称与观影界面。' },
+    { value: 'sources', label: '视频源', description: '管理播放源、检测可用性与调整搜索优先级。' },
+    { value: 'playback', label: '播放', description: '按你的习惯调整内置播放器。' },
+    { value: 'data', label: '数据', description: '管理保存在当前浏览器中的记录。' }
+];
 
 const SettingPage: React.FC = () => {
     const [params, setParams] = useSearchParams();
-    const section = ['general', 'sources', 'playback', 'data'].includes(params.get('section') || '') ? params.get('section')! : 'general';
+    const current = sections.find((item) => item.value === params.get('section')) || sections[0];
     const { site_name, updateSetting } = useSettingStore();
+    const sources = useVideoSourcesStore((state) => state.videoSources);
+    const subscriptions = useSubscriptionStore((state) => state.items);
     const [dirty, setDirty] = useState(false);
-    const [form] = Form.useForm();
-    const { styles } = useStyles();
-
+    const [form] = Form.useForm<{ site_name: string }>();
+    const { styles, cx } = useStyles();
     const { message } = App.useApp();
-    const navigate = useNavigate();
-
-    const handleSubmit = async () => {
-        try {
-            await form.validateFields();
-            const values = form.getFieldsValue(true);
-
-            updateSetting(values);
-            setDirty(false);
-            message.success('已保存');
-        } catch (error) {
-            console.error(error);
-        }
-    };
 
     return (
-        <div className={styles.setting}>
-            <div className={styles.page}>
-                <Flex gap={24} vertical>
-                    <Flex gap={8} wrap role="group" aria-label="设置分区">
-                        {[
-                            ['general', '基础与外观'],
-                            ['sources', '视频源'],
-                            ['playback', '播放'],
-                            ['data', '数据']
-                        ].map(([value, label]) => (
-                            <Button key={value} type={section === value ? 'primary' : 'default'} aria-pressed={section === value} onClick={() => setParams({ section: value })}>
-                                {label}
-                            </Button>
-                        ))}
-                    </Flex>
-                    {/* 操作按钮 */}
-                    <Card
-                        className={styles.card}
-                        styles={{
-                            body: { padding: '24px' }
-                        }}
+        <div className={styles.page}>
+            <header className={styles.header}>
+                <h1>设置</h1>
+                <p>{current.description}</p>
+            </header>
+            <nav className={styles.navigation} aria-label="设置分区">
+                {sections.map(({ value, label }) => (
+                    <Button
+                        key={value}
+                        type="text"
+                        autoInsertSpace={false}
+                        className={cx(styles.navButton, current.value === value && styles.active)}
+                        aria-pressed={current.value === value}
+                        onClick={() => setParams({ section: value })}
                     >
-                        <Flex justify="space-between" align="center" wrap gap={12}>
-                            <Button
-                                onClick={() => navigate('/home')}
-                                style={{
-                                    fontWeight: 500
-                                }}
-                            >
-                                返回首页
-                            </Button>
-
-                            <Space>
-                                <Button
-                                    disabled={!dirty}
-                                    onClick={() => {
-                                        form.resetFields();
-                                        setDirty(false);
-                                    }}
-                                    style={{
-                                        fontWeight: 500
-                                    }}
-                                >
-                                    撤销修改
-                                </Button>
-                                <Button
-                                    type="primary"
-                                    disabled={!dirty}
-                                    onClick={handleSubmit}
-                                    style={{
-                                        fontWeight: 500
-                                    }}
-                                >
-                                    保存配置
-                                </Button>
-                            </Space>
-                        </Flex>
-                    </Card>
-                    {/* 基础配置卡片 */}
-                    <Card
-                        style={{ display: section === 'general' ? undefined : 'none' }}
-                        title={
-                            <Flex align="center" gap={8}>
-                                <span style={{ fontSize: '16px', fontWeight: 600, letterSpacing: '-0.32px' }}>基础配置</span>
-                            </Flex>
-                        }
-                        className={styles.card}
-                        styles={{
-                            body: { padding: '24px' }
-                        }}
-                    >
+                        {label}
+                    </Button>
+                ))}
+            </nav>
+            <div className={styles.content}>
+                <div style={{ display: current.value === 'general' ? undefined : 'none' }}>
+                    <section className={styles.section} aria-label="网站名称设置">
+                        <div className={styles.sectionHeading}>
+                            <h2>网站名称</h2>
+                            {dirty && <span role="status">有未保存的修改</span>}
+                        </div>
                         <Form
                             form={form}
-                            onValuesChange={(_, values) => setDirty(values.site_name !== (site_name || 'VodNext'))}
                             layout="vertical"
-                            initialValues={{
-                                site_name: site_name || 'VodNext'
+                            initialValues={{ site_name: site_name || 'VodNext' }}
+                            onValuesChange={(_, values) => setDirty(values.site_name !== (site_name || 'VodNext'))}
+                            onFinish={(values) => {
+                                const name = values.site_name.trim();
+                                updateSetting({ site_name: name });
+                                form.setFieldsValue({ site_name: name });
+                                setDirty(false);
+                                message.success('网站名称已保存');
                             }}
                             autoComplete="off"
                         >
-                            <Form.Item
-                                label={<Text style={{ fontWeight: 500, color: 'var(--color-text-secondary)' }}>网站名称</Text>}
-                                name="site_name"
-                                rules={[{ required: true, message: '请输入网站名称' }]}
-                            >
-                                <Input
-                                    placeholder="请输入网站名称"
-                                    style={{
-                                        width: '100%',
-                                        maxWidth: 280,
-                                        height: 40
-                                    }}
-                                />
-                            </Form.Item>
+                            <div className={styles.nameForm}>
+                                <Form.Item name="site_name" rules={[{ required: true, whitespace: true, message: '请输入网站名称' }]}>
+                                    <Input aria-label="网站名称" placeholder="请输入网站名称" />
+                                </Form.Item>
+                                <div className={styles.formActions}>
+                                    <Button
+                                        disabled={!dirty}
+                                        onClick={() => {
+                                            form.setFields([{ name: 'site_name', value: site_name || 'VodNext', errors: [] }]);
+                                            setDirty(false);
+                                        }}
+                                    >
+                                        撤销修改
+                                    </Button>
+                                    <Button type="primary" htmlType="submit" disabled={!dirty}>
+                                        保存名称
+                                    </Button>
+                                </div>
+                            </div>
                         </Form>
-
-                        <Flex vertical gap={12}>
-                            <Text style={{ fontWeight: 500, color: 'var(--color-text-secondary)' }}>主题设置</Text>
-                            <ThemeSelector />
-                            <Text type="secondary">主题和视频源的修改会自动保存</Text>
-                        </Flex>
-                    </Card>
-                    {/* 视频源管理 */}
-                    <Card
-                        style={{ display: section === 'sources' ? undefined : 'none' }}
-                        title={
-                            <Flex align="center" gap={8}>
-                                <span style={{ fontSize: '16px', fontWeight: 600, letterSpacing: '-0.32px' }}>视频源管理</span>
-                            </Flex>
-                        }
-                        className={styles.card}
-                        styles={{
-                            body: { padding: '24px' }
-                        }}
-                    >
-                        {section === 'sources' && (
-                            <>
-                                <SubscriptionManager />
-                                <CmsManagement />
-                            </>
-                        )}
-                    </Card>
-                    {(section === 'playback' || section === 'data') && <PlaybackPreferences section={section} />}
-                </Flex>
+                    </section>
+                    <section className={styles.section} aria-label="主题设置">
+                        <div className={styles.sectionHeading}>
+                            <h2>界面主题</h2>
+                            <span>选择后自动保存</span>
+                        </div>
+                        <ThemeSelector />
+                    </section>
+                </div>
+                {current.value === 'sources' && (
+                    <>
+                        <section className={styles.section} aria-label="视频源管理">
+                            <div className={styles.sectionHeading}>
+                                <h2>视频源管理</h2>
+                                <span>
+                                    共 {sources.length} 个 · 已启用 {sources.filter((source) => source.enabled).length} 个
+                                </span>
+                            </div>
+                            <CmsManagement />
+                        </section>
+                        <Collapse
+                            className={styles.subscription}
+                            expandIconPlacement="end"
+                            items={[
+                                {
+                                    key: 'subscriptions',
+                                    label: '远程订阅',
+                                    extra: <span className={styles.muted}>{subscriptions.length ? `${subscriptions.length} 个订阅` : '按需添加'}</span>,
+                                    children: <SubscriptionManager />
+                                }
+                            ]}
+                        />
+                    </>
+                )}
+                {(current.value === 'playback' || current.value === 'data') && <PlaybackPreferences section={current.value} />}
             </div>
         </div>
     );

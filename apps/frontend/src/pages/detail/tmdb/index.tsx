@@ -243,45 +243,62 @@ const TmdbDetailPage: React.FC = () => {
     if (activeSourceValue && !playbackSourceOptions.some((option) => option.value === activeSourceValue))
         playbackSourceOptions.unshift({ value: activeSourceValue, label: `当前视频源 · ${activeCmsDetail!.vod_name}` });
 
+    const favorite = (
+        <FavoriteButton
+            compact
+            target={{
+                id: getHistoryId('', '', { tmdbId: Number(tmdbId), mediaType: mediaType as 'movie' | 'tv', title: detail.title, posterUrl: getPosterUrl(detail.posterPath) }),
+                title: detail.title,
+                posterUrl: getPosterUrl(detail.posterPath),
+                identity: { tmdbId: Number(tmdbId), mediaType: mediaType as 'movie' | 'tv', title: detail.title, posterUrl: getPosterUrl(detail.posterPath) }
+            }}
+        />
+    );
+    const seasonControls =
+        mediaType === 'tv' ? (
+            <div className={styles.controlField}>
+                <label htmlFor="tmdb-season">当前季</label>
+                <Select
+                    id="tmdb-season"
+                    aria-label="选择季"
+                    value={seasonNumber}
+                    options={(detail.seasons?.length ? detail.seasons : [{ seasonNumber: 1, name: '第 1 季', episodeCount: detail.numberOfEpisodes }]).map((season) => ({
+                        value: season.seasonNumber,
+                        label: `${season.name} · ${season.episodeCount || 0} 集`
+                    }))}
+                    onChange={changeSeason}
+                />
+                <p className={styles.hint}>切换季后重新查找播放源。{explicitEpisode ? `当前查找第 ${explicitEpisode} 集。` : ''}</p>
+            </div>
+        ) : undefined;
+
     return (
         <div className={styles.page}>
             <div className={styles.content}>
-                {mediaType === 'tv' && (
-                    <div style={{ marginBottom: 16 }}>
-                        <label htmlFor="tmdb-season">选择季</label>
-                        <Select
-                            id="tmdb-season"
-                            aria-label="选择季"
-                            value={seasonNumber}
-                            style={{ width: 220, maxWidth: '100%', marginLeft: 12 }}
-                            options={(detail.seasons?.length ? detail.seasons : [{ seasonNumber: 1, name: '第 1 季', episodeCount: detail.numberOfEpisodes }]).map((season) => ({
-                                value: season.seasonNumber,
-                                label: `${season.name} · ${season.episodeCount || 0} 集`
-                            }))}
-                            onChange={changeSeason}
-                        />
-                        <p style={{ color: 'var(--color-text-secondary)', fontSize: 12 }}>
-                            按当前季匹配播放源；特别篇和第二季起仅显示明确标季的结果。{explicitEpisode ? `正在查找第 ${explicitEpisode} 集。` : ''}
-                        </p>
-                    </div>
-                )}
-                <div role="status" style={{ minHeight: 24, color: 'var(--color-text-secondary)' }}>
-                    {isLoadingCms ? '正在准备播放源…' : sourceError ? '这个播放源暂时无法加载，请选择其他播放源' : ''}
-                </div>
-
-                {activeCmsDetail && activeSite && (
+                {activeCmsDetail && activeSite ? (
                     <PlayerWithEpisodes
                         key={`${tmdbId}-${seasonNumber}-${explicitEpisode || 0}-${activeSite}-${activeCmsDetail.vod_id}`}
                         detail={activeCmsDetail}
                         site={activeSite}
                         preferredEpisodeName={preferredEpisodeName}
                         onEpisodeChange={setPreferredEpisodeName}
+                        actions={favorite}
+                        meta={
+                            <>
+                                {detail.voteAverage > 0 && <span>★ {detail.voteAverage.toFixed(1)}</span>}
+                                {detail.releaseDate && <span>{detail.releaseDate.slice(0, 4)}</span>}
+                                {detail.runtime ? <span>{detail.runtime} 分钟</span> : null}
+                            </>
+                        }
+                        seasonControls={seasonControls}
+                        busy={isLoadingCms}
+                        sourceError={sourceError}
                         sourceControls={
-                            <div style={{ marginBottom: 16 }}>
-                                <label>视频源</label>
+                            <div className={styles.controlField}>
+                                <label htmlFor="playback-source">视频源</label>
                                 <Select
+                                    id="playback-source"
                                     aria-label="视频源"
-                                    style={{ width: '100%' }}
                                     value={activeSourceValue}
                                     loading={isMatching}
                                     options={playbackSourceOptions}
@@ -300,37 +317,28 @@ const TmdbDetailPage: React.FC = () => {
                             posterUrl: getPosterUrl(detail.posterPath)
                         }}
                     />
+                ) : (
+                    <section className={styles.pending} aria-label="查找播放源">
+                        <div className={styles.pendingSurface}>
+                            <span className={styles.pendingIcon} aria-hidden="true">
+                                ▷
+                            </span>
+                            <span role="status">{isLoadingCms ? '正在准备播放…' : isMatching ? '正在查找可用播放源…' : '选择播放源，开始观看'}</span>
+                        </div>
+                        <div className={styles.pendingTitle}>
+                            <h1>{detail.title}</h1>
+                            {favorite}
+                        </div>
+                        {sourceError && <p role="alert">这个播放源暂时无法加载，请选择其他播放源</p>}
+                        {seasonControls}
+                        <SourceSelector sources={matchedSources} isMatching={isMatching} progress={matchingProgress} activeSourceId={activeSite} onSelect={handleSourceSelect} />
+                    </section>
                 )}
-
-                <TmdbHeader detail={detail} />
-                <FavoriteButton
-                    target={{
-                        id: getHistoryId('', '', { tmdbId: Number(tmdbId), mediaType: mediaType as 'movie' | 'tv', title: detail.title, posterUrl: getPosterUrl(detail.posterPath) }),
-                        title: detail.title,
-                        posterUrl: getPosterUrl(detail.posterPath),
-                        identity: { tmdbId: Number(tmdbId), mediaType: mediaType as 'movie' | 'tv', title: detail.title, posterUrl: getPosterUrl(detail.posterPath) }
-                    }}
-                />
-
-                {!activeCmsDetail && <SourceSelector sources={matchedSources} isMatching={isMatching} progress={matchingProgress} activeSourceId={activeSite} onSelect={handleSourceSelect} />}
-
                 <Tabs
+                    className={styles.details}
                     items={[
-                        ...(mediaType === 'tv' ? [{ key: 'episodes', label: '分集', children: <SeasonEpisodes id={Number(tmdbId)} season={seasonNumber} onPlay={chooseEpisode} /> }] : []),
-                        {
-                            key: 'info',
-                            label: '作品资料',
-                            children: (
-                                <section>
-                                    <h2>剧情简介</h2>
-                                    <p style={{ lineHeight: 1.9 }}>{detail.overview || '暂无简介'}</p>
-                                    <p>
-                                        状态：{detail.status || '未知'} · {detail.genres.map((g) => g.name).join(' / ')}
-                                        {detail.numberOfSeasons ? ` · 共 ${detail.numberOfSeasons} 季 / ${detail.numberOfEpisodes} 集` : ''}
-                                    </p>
-                                </section>
-                            )
-                        },
+                        { key: 'info', label: '作品资料', children: <TmdbHeader detail={detail} /> },
+                        ...(mediaType === 'tv' ? [{ key: 'episodes', label: '分集资料', children: <SeasonEpisodes id={Number(tmdbId)} season={seasonNumber} onPlay={chooseEpisode} /> }] : []),
                         { key: 'cast', label: '演员阵容', children: <CastSection cast={credits} /> },
                         { key: 'related', label: '相关推荐', children: <RelatedSection recommendations={recommendations} similar={similar} /> }
                     ]}

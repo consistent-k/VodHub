@@ -24,8 +24,6 @@ const TmdbHeader: React.FC<TmdbHeaderProps> = ({ detail }) => {
                     src={posterUrl}
                     rootClassName={styles.posterFrame}
                     className={styles.poster}
-                    width={140}
-                    height={210}
                     preview={false}
                     fallback="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAIAAQMAAADOtka5AAAABlBMVEX///8AAABVwtN+AAAAAXRSTlMAQObYZgAAAAlwShavanJqcGAAAAyRJREFUeNrtwQEBAAAAgiD/r25IQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAfBp4DwABPq7bWwAAAABJRU5ErkJggg=="
                 />
@@ -33,7 +31,7 @@ const TmdbHeader: React.FC<TmdbHeaderProps> = ({ detail }) => {
 
             <div className={styles.info}>
                 <div>
-                    <h1 className={styles.title}>{detail.title}</h1>
+                    <h2 className={styles.title}>{detail.title}</h2>
                     {detail.originalTitle && detail.originalTitle !== detail.title && <div className={styles.originalTitle}>{detail.originalTitle}</div>}
                     {detail.tagline && <div className={styles.tagline}>{detail.tagline}</div>}
                 </div>
@@ -64,7 +62,7 @@ const TmdbHeader: React.FC<TmdbHeaderProps> = ({ detail }) => {
                 </div>
 
                 {detail.overview && (
-                    <Paragraph className={styles.overview} ellipsis={{ rows: 3, expandable: true, symbol: '展开' }}>
+                    <Paragraph className={styles.overview} ellipsis={{ rows: 3, expandable: 'collapsible', symbol: (expanded) => (expanded ? '收起' : '展开') }}>
                         {detail.overview}
                     </Paragraph>
                 )}
