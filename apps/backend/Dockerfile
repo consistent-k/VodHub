@@ -4,21 +4,26 @@ RUN corepack enable
 
 FROM base AS builder
 WORKDIR /app
-COPY .npmrc package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.base.json ./
-COPY packages/ ./packages/
-COPY apps/backend/ ./apps/backend/
+COPY .npmrc package.json pnpm-workspace.yaml pnpm-lock.yaml ./
+COPY packages/shared/package.json ./packages/shared/
+COPY apps/backend/package.json ./apps/backend/
 RUN pnpm install --frozen-lockfile
+
+COPY tsconfig.base.json ./
+COPY packages/shared/ ./packages/shared/
+COPY apps/backend/ ./apps/backend/
 RUN pnpm --filter @vodhub/backend build
 
 FROM base AS runner
 WORKDIR /app
 
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml .npmrc ./
+COPY packages/shared/package.json ./packages/shared/
+COPY apps/backend/package.json ./apps/backend/
+RUN pnpm install --frozen-lockfile --prod --filter @vodhub/backend --ignore-scripts
+
 COPY packages/shared/ ./packages/shared/
 COPY --from=builder /app/apps/backend/dist ./apps/backend/dist
-COPY apps/backend/package.json ./apps/backend/
-
-RUN pnpm install --frozen-lockfile --prod --filter @vodhub/backend --ignore-scripts
 
 ENV NODE_ENV=production
 EXPOSE 8888
