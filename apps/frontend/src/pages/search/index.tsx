@@ -1,6 +1,5 @@
 import { SearchOutlined } from '@ant-design/icons';
-import { Button, ConfigProvider, Drawer, Flex, Input, Progress, Select } from 'antd';
-import type { ThemeConfig } from 'antd';
+import { Button, Drawer, Flex, Input, Progress, Select } from 'antd';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
@@ -13,7 +12,6 @@ import { searchSourcesApi } from '@/services';
 import useSearchHistoryStore from '@/store/useSearchHistoryStore';
 import useSearchStore from '@/store/useSearchStore';
 import useSettingStore from '@/store/useSettingStore';
-import { useThemeStore } from '@/store/useThemeStore';
 import useVideoSourcesStore from '@/store/useVideoSourcesStore';
 import type { SearchSourceState } from '@/types/search';
 import { getPageScrollContainer } from '@/utils/pageScroll';
@@ -21,22 +19,9 @@ import { groupSearchResults, sourceDetailPath } from '@/utils/searchGroups';
 
 const STATUS_LABELS = { idle: '等待中', loading: '搜索中', success: '已完成', error: '失败', cancelled: '已取消' };
 
-const LIGHT_SCOPE_SELECT_THEME: ThemeConfig = {
-    components: {
-        Select: {
-            selectorBg: 'var(--color-bg-container)',
-            optionActiveBg: 'var(--color-bg-elevated)',
-            optionSelectedBg: 'var(--color-bg-elevated-hover)',
-            controlItemBgActiveHover: 'var(--color-bg-elevated-hover)',
-            optionSelectedColor: 'var(--color-text)'
-        }
-    }
-};
-
 export default function SearchPage() {
     const { styles, cx } = useStyles();
     const { isMobile } = useIsMobile();
-    const themeId = useThemeStore((state) => state.themeId);
     const [selectedGroupKey, setSelectedGroupKey] = useState<string>();
     const workspaceRef = useRef<HTMLDivElement>(null);
     const previousTop = useRef<number | undefined>(undefined);
@@ -214,19 +199,17 @@ export default function SearchPage() {
                         onChange={(event) => setDraft(event.target.value)}
                         allowClear
                     />
-                    <ConfigProvider theme={themeId === 'light' ? LIGHT_SCOPE_SELECT_THEME : undefined}>
-                        <Select
-                            className={styles.scopeSelect}
-                            size="large"
-                            aria-label="搜索范围"
-                            value={scope}
-                            options={[
-                                { value: 'all', label: '全部启用源' },
-                                { value: 'current', label: '当前视频源' }
-                            ]}
-                            onChange={(value) => updateQuery(value)}
-                        />
-                    </ConfigProvider>
+                    <Select
+                        className={styles.scopeSelect}
+                        size="large"
+                        aria-label="搜索范围"
+                        value={scope}
+                        options={[
+                            { value: 'all', label: '全部启用源' },
+                            { value: 'current', label: '当前视频源' }
+                        ]}
+                        onChange={(value) => updateQuery(value)}
+                    />
                     <Button size="large" type="primary" htmlType="submit" disabled={!draft.trim() || !sources.length}>
                         搜索
                     </Button>

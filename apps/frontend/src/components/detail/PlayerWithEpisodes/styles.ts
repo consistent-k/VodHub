@@ -236,12 +236,12 @@ export const useStyles = createStyles(({ css }) => ({
             color: var(--color-bg-container);
         }
         html[data-theme='light'] & {
-            background: var(--color-accent-tint);
+            background: var(--color-bg-elevated-hover);
             border-color: var(--color-accent);
-            color: var(--color-accent-ink);
+            color: var(--color-text);
             &:hover {
-                background: var(--color-accent-tint);
-                color: var(--color-accent-ink);
+                background: var(--color-bg-elevated-hover);
+                color: var(--color-text);
             }
         }
     `,

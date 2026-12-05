@@ -141,17 +141,18 @@ export const themes: Record<ThemeId, ThemeDefinition> = {
                     colorBorder: '#dfe4e8',
                     colorText: '#1d2025',
                     colorTextPlaceholder: '#616873',
-                    optionSelectedBg: scarlet.tint,
-                    optionSelectedColor: scarlet.ink,
+                    optionSelectedBg: '#e2e7ec',
+                    optionSelectedColor: '#1d2025',
                     optionActiveBg: '#eef1f3',
-                    selectorBg: '#eef1f3'
+                    controlItemBgActiveHover: '#e2e7ec',
+                    selectorBg: '#ffffff'
                 },
                 Tabs: {
                     itemColor: '#616873',
-                    itemSelectedColor: scarlet.ink,
+                    itemSelectedColor: '#1d2025',
                     itemHoverColor: '#1d2025',
                     inkBarColor: scarlet.fill,
-                    itemActiveColor: scarlet.ink
+                    itemActiveColor: '#1d2025'
                 },
                 Steps: {
                     colorPrimary: '#1d2025',

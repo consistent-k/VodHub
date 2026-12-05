@@ -39,7 +39,7 @@ export const useStyles = createStyles(({ css }) => ({
             color: var(--color-text);
             font-weight: 600;
         }
-        html[data-theme='light'] &[aria-current='page'] {
+        html[data-theme='light'] &[aria-current='page'] > span:first-child {
             color: var(--color-accent-ink);
         }
         &:hover {
