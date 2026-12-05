@@ -50,8 +50,3 @@ export function groupSearchResults(results: SearchResult[], sourceOrder: string[
     const rank = new Map(sourceOrder.map((site, index) => [site, index]));
     return [...groups.values()].map((group) => ({ ...group, items: group.items.sort((a, b) => (rank.get(a.site) ?? Number.MAX_SAFE_INTEGER) - (rank.get(b.site) ?? Number.MAX_SAFE_INTEGER)) }));
 }
-
-/** 同片聚合中的单个来源详情地址。 */
-export function sourceDetailPath(item: SearchResult): string {
-    return `/detail/cms/${encodeURIComponent(String(item.vod_id))}?site=${encodeURIComponent(item.site)}`;
-}

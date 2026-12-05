@@ -1,4 +1,6 @@
-import type { CmsMatchResult, SearcherResult } from './types';
+import type { CmsMatchResult } from '@vodhub/shared';
+
+import type { SearcherResult } from './types';
 
 interface MatchInput {
     title: string;

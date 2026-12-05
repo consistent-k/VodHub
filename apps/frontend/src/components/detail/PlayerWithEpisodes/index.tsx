@@ -1,4 +1,5 @@
 import { SwapOutlined } from '@ant-design/icons';
+import { SUCCESS_CODE } from '@vodhub/shared';
 import { useSize } from 'ahooks';
 import { Button, Collapse, Drawer, Select } from 'antd';
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -15,6 +16,7 @@ import type { DetailData, VodPlayList, VodPlayUrl } from '@/types';
 import type { PlaybackIdentity, PlaybackProgress } from '@/types/history';
 import type { PlaybackRecoveryState } from '@/types/player';
 import { episodeNumberOf, formatPlaybackTime, getHistoryId, resolveHistoryEpisode } from '@/utils/history';
+import { isSourceRefForId } from '@/utils/sourceRef';
 
 const PlayerComponent = React.lazy(() => import('@/components/VodPalyer'));
 
@@ -109,7 +111,7 @@ const PlayerWithEpisodes: React.FC<PlayerWithEpisodesProps> = ({
             try {
                 const res = await playApi(site, { url: activeUrl, parse_urls: activePlayList.parse_urls || [] }, { signal: controller.signal, timeout: 15000 });
                 if (cancelled || requestId !== requestRef.current) return;
-                if (res.code === 0 && res.data?.[0]?.play_url) setPlayerUrl(res.data[0].play_url);
+                if (res.code === SUCCESS_CODE && res.data?.[0]?.play_url) setPlayerUrl(res.data[0].play_url);
                 else setPlayFailed(true);
             } catch {
                 if (!cancelled && requestId === requestRef.current) setPlayFailed(true);
@@ -153,7 +155,7 @@ const PlayerWithEpisodes: React.FC<PlayerWithEpisodesProps> = ({
             const episode = activePlayList.urls.find((item) => item.url === activeUrl);
             if (!episode) return;
             lastProgressRef.current = { episodeUrl: episode.url, position: progress.completed ? 0 : progress.position };
-            const source = useVideoSourcesStore.getState().videoSources.find((item) => `custom_${item.id}` === site || item.id === site);
+            const source = useVideoSourcesStore.getState().videoSources.find((item) => isSourceRefForId(site, item.id));
             useViewingHistoryStore.getState().save({
                 id: historyId,
                 site,
@@ -177,7 +179,7 @@ const PlayerWithEpisodes: React.FC<PlayerWithEpisodesProps> = ({
     const hasSettings = Boolean(sourceControls || onRequestSource || seasonControls || detail.vod_play_list.length > 1);
     const isSplit = hasEpisodes && !isMobile && (availableSize?.width || 0) >= 1000;
     const episodeListHeight = isSplit ? Math.max(180, ((availableSize?.width || 0) - 340) * (9 / 16) - (seasonControls ? 170 : hasSettings ? 115 : 60)) : undefined;
-    const sourceName = useVideoSourcesStore((state) => state.videoSources.find((source) => source.id === site || `custom_${source.id}` === site)?.name);
+    const sourceName = useVideoSourcesStore((state) => state.videoSources.find((source) => isSourceRefForId(site, source.id))?.name);
     const notice =
         selectionNotice ||
         (!selectionConfirmed && resume.missing

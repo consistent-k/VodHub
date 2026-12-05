@@ -19,13 +19,13 @@ pnpm dev:backend     # tsx watch
 pnpm dev:frontend    # Vite
 pnpm lint:fix
 pnpm format
-pnpm typecheck       # currently frontend only
+pnpm typecheck       # frontend and backend
 pnpm lint            # frontend and backend
 pnpm format:check
 pnpm build
 ```
 
-No test runner is configured. For backend changes, include `pnpm --filter @vodhub/backend build`; for UI changes, smoke-test the affected routes on desktop and mobile, in both themes. Do not call paid AI providers in checks by default; mock the stream when testing cancellation or retry. For docs screenshots, use the running app without exposing saved source URLs, viewing history, or credentials.
+Verify changed API behavior locally and run `pnpm build`; for UI changes, smoke-test the affected routes on desktop and mobile, in both themes. Do not call paid AI providers in checks by default; mock the stream when testing cancellation or retry. For docs screenshots, use the running app without exposing saved source URLs, viewing history, or credentials.
 
 ## Backend gotchas
 
@@ -49,7 +49,7 @@ No test runner is configured. For backend changes, include `pnpm --filter @vodhu
 
 ## Conventions and commits
 
-- For contributions and PR scope, see [CONTRIBUTING.md](./CONTRIBUTING.md). CI for `main` runs `lint`, `typecheck` and `format:check`; PRs also run Commitlint. CI does not replace the backend build and targeted runtime smoke tests.
+- For contributions and PR scope, see [CONTRIBUTING.md](./CONTRIBUTING.md). CI for `main` runs lint, type checking, formatting and production builds; PRs also run Commitlint. CI does not replace targeted runtime smoke tests.
 - Type imports use `import type`. Keep imports grouped and alphabetized (builtin, external, internal). Component props use an interface; use project-standard `createStyles` for scoped styles.
 - Prettier: single quotes, no trailing commas, 4-space indent, `printWidth: 200`, semicolons on. Run `pnpm lint:fix` and `pnpm format` after code changes.
 - Commit messages are in Chinese using Conventional Commits; list changes per file in the body as `- path：description`, ≤ 100 characters per line. Use `pnpm commit` and commit only already-staged files. Do not stage additional changes automatically.

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import { LOCAL_PERSISTENCE, VIEWING_HISTORY_LIMIT } from '@/constant/localPersistence';
 import type { ViewingHistoryItem } from '@/types/history';
 
 interface ViewingHistoryStore {
@@ -48,15 +49,17 @@ const useViewingHistoryStore = create<ViewingHistoryStore>()(
             save: (item) => {
                 if (!get().enabled || !Number.isFinite(item.position) || !Number.isFinite(item.duration)) return;
                 set((state) => ({
-                    items: [{ ...item, position: Math.max(0, item.position), duration: Math.max(0, item.duration) }, ...state.items.filter((entry) => entry.id !== item.id)].slice(0, 100)
+                    items: [{ ...item, position: Math.max(0, item.position), duration: Math.max(0, item.duration) }, ...state.items.filter((entry) => entry.id !== item.id)].slice(
+                        0,
+                        VIEWING_HISTORY_LIMIT
+                    )
                 }));
             },
             remove: (id) => set((state) => ({ items: state.items.filter((item) => item.id !== id) })),
             clear: () => set({ items: [] })
         }),
         {
-            name: 'vodhub-viewing-history',
-            version: 1,
+            ...LOCAL_PERSISTENCE.viewingHistory,
             storage,
             partialize: (state) => ({ enabled: state.enabled, items: state.items }),
             merge: (persisted, current) => {
@@ -82,7 +85,7 @@ const useViewingHistoryStore = create<ViewingHistoryStore>()(
                                       Number.isFinite(item.position) &&
                                       Number.isFinite(item.duration)
                               )
-                              .slice(0, 100)
+                              .slice(0, VIEWING_HISTORY_LIMIT)
                         : []
                 };
             }

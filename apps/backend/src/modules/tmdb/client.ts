@@ -1,7 +1,6 @@
+import type { TmdbCastMember, TmdbMediaItem } from '@vodhub/shared';
 import { TMDB } from 'tmdb-ts';
 import { EnvHttpProxyAgent, fetch as undiciFetch } from 'undici';
-
-import type { TmdbCastMember, TmdbMediaItem } from './types';
 
 import { config } from '@/config';
 

@@ -9,11 +9,12 @@ import { useStyles } from './basicLayoutStyles';
 import AppNavigation from '@/components/AppNavigation';
 import Disclaimer from '@/components/Disclaimer';
 import SiteHeader from '@/components/SiteHeader';
+import { SIDEBAR_EXPANDED_KEY } from '@/constant/localPersistence';
 import { safeStorage } from '@/utils/safeStorage';
 
 const BasicLayout = () => {
     const { pathname } = useLocation();
-    const [expanded, setExpanded] = useState(() => safeStorage.getItem('vodhub-sidebar-expanded') === 'true');
+    const [expanded, setExpanded] = useState(() => safeStorage.getItem(SIDEBAR_EXPANDED_KEY) === 'true');
     const [mobileOpen, setMobileOpen] = useState(false);
     const [agreementOpen, setAgreementOpen] = useState(false);
     const dialogRef = useRef<HTMLDialogElement>(null);
@@ -57,7 +58,7 @@ const BasicLayout = () => {
     }, [pathname]);
     const toggleSidebar = () => {
         setExpanded((value) => {
-            safeStorage.setItem('vodhub-sidebar-expanded', String(!value));
+            safeStorage.setItem(SIDEBAR_EXPANDED_KEY, String(!value));
             return !value;
         });
     };

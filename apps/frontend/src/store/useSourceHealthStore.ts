@@ -1,8 +1,8 @@
+import { SUCCESS_CODE } from '@vodhub/shared';
 import type { VideoSource } from '@vodhub/shared/types/video-source';
 import { create } from 'zustand';
 
-import type { ApiResponse, HomeData } from '@/types';
-import request from '@/utils/request';
+import { probeCmsSourceApi } from '@/services/vodhub';
 
 interface HealthResult {
     url: string;
@@ -29,13 +29,9 @@ const useSourceHealthStore = create<HealthStore>((set) => ({
                 };
                 write({ url: source.url, status: 'checking', checkedAt: Date.now() });
                 try {
-                    const res = await request.get<ApiResponse<HomeData[]>>('/proxy', {
-                        headers: { 'x-proxy-target': source.url, 'x-proxy-action': 'home', 'Cache-Control': 'no-cache' },
-                        signal,
-                        timeout: 8000
-                    });
+                    const res = await probeCmsSourceApi(source.url, signal);
                     if (signal.aborted) throw new Error('cancelled');
-                    if (res.code !== 0 || !Array.isArray(res.data)) throw new Error('invalid');
+                    if (res.code !== SUCCESS_CODE || !Array.isArray(res.data)) throw new Error('invalid');
                     write({ url: source.url, status: 'online', latency: Math.round(performance.now() - start), checkedAt: Date.now() });
                 } catch (error) {
                     write({ url: source.url, status: signal.aborted ? 'cancelled' : error instanceof Error && /timeout/i.test(error.message) ? 'timeout' : 'error', checkedAt: Date.now() });

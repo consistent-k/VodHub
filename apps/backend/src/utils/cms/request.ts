@@ -1,11 +1,8 @@
-import axios, { AxiosRequestConfig } from 'axios';
+import type { AxiosRequestConfig } from 'axios';
+import axios from 'axios';
 import { merge } from 'lodash-es';
 
-const request = axios.create({});
-
-request.interceptors.request.use((config) => {
-    return config;
-});
+const client = axios.create();
 
 export interface CMSResponse {
     code: number;
@@ -16,14 +13,10 @@ export interface CMSResponse {
     total: string;
 }
 
-const newRequest = {
+const request = {
     async get<T>(url: string, config?: AxiosRequestConfig): Promise<CMSResponse & T> {
-        return (await request<CMSResponse & T>(url, merge({}, config, { method: 'get' }))).data;
-    },
-
-    async post<T>(url: string, config?: AxiosRequestConfig): Promise<CMSResponse & T> {
-        return (await request<CMSResponse & T>(url, merge({}, config, { method: 'post' }))).data;
+        return (await client<CMSResponse & T>(url, merge({}, config, { method: 'get' }))).data;
     }
 };
 
-export default newRequest;
+export default request;

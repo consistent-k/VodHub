@@ -1,9 +1,9 @@
+import type { TmdbDetail } from '@vodhub/shared';
 import { Image, Tag, Typography } from 'antd';
 import React from 'react';
 
 import { useStyles } from './styles';
 
-import type { TmdbDetail } from '@/types/tmdb';
 import { getPosterUrl } from '@/utils/tmdb';
 
 const { Paragraph } = Typography;

@@ -1,10 +1,10 @@
 import { ArrowLeftOutlined, ArrowRightOutlined, CaretRightOutlined, PauseOutlined } from '@ant-design/icons';
+import type { TmdbMediaItem } from '@vodhub/shared';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import { useStyles } from './styles';
 
 import useReducedMotion from '@/hooks/useReducedMotion';
-import type { TmdbMediaItem } from '@/types/tmdb';
 import { getBackdropUrl } from '@/utils/tmdb';
 
 interface FeaturedCarouselProps {

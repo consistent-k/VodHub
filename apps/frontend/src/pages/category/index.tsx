@@ -1,3 +1,4 @@
+import { SUCCESS_CODE } from '@vodhub/shared';
 import type { PaginationData } from '@vodhub/shared';
 import { Button, Empty, Pagination } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
@@ -10,6 +11,7 @@ import MediaList, { MediaListItem } from '@/components/MediaList';
 import useIsMobile from '@/hooks/useIsMobile';
 import { categoryApi, homeApi } from '@/services';
 import { CategoryVodData, Filter, FilterItem, HomeData } from '@/types';
+import { cmsDetailPath } from '@/utils/detailRoutes';
 
 const CategoryPage = () => {
     const [categoryList, setCategoryList] = useState<CategoryVodData[]>([]);
@@ -50,7 +52,7 @@ const CategoryPage = () => {
                 );
                 if (controller.signal.aborted) return;
                 const { code, data } = res;
-                if (code === 0) {
+                if (code === SUCCESS_CODE) {
                     if (res.pagination && page > res.pagination.page_count) {
                         setSearchParams(
                             (params) => {
@@ -105,7 +107,7 @@ const CategoryPage = () => {
 
         homeApi(site)
             .then((res) => {
-                if (res.code === 0) {
+                if (res.code === SUCCESS_CODE) {
                     store.set('vod_next_home_data', res.data);
                     const match = res.data.find((item) => String(item.type_id) === id);
                     if (match) setCurrentData(match);
@@ -191,7 +193,7 @@ const CategoryPage = () => {
                             badge: vod.vod_remarks || undefined
                         }))}
                         onItemClick={(media) => {
-                            window.open(`/detail/cms/${encodeURIComponent(String(media.id))}?site=${site}`, '_blank', 'noopener,noreferrer');
+                            window.open(cmsDetailPath(media.id, site), '_blank', 'noopener,noreferrer');
                         }}
                     />
                 </div>

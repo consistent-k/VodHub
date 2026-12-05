@@ -1,8 +1,9 @@
+import { ERROR_CODE, SUCCESS_CODE, SYSTEM_ERROR_CODE } from '@vodhub/shared';
 import type { Context } from 'hono';
 
+import { describeCmsError, describeCmsResponse } from '../diagnostics';
 import request from '../request';
 
-import { ERROR_CODE, SUCCESS_CODE, SYSTEM_ERROR_CODE } from '@/constant/code';
 import { SEARCH_MESSAGE } from '@/constant/message';
 import { USER_AGENT_CHROME } from '@/constant/userAgent';
 import type { Namespace, SearchData } from '@/types';
@@ -14,7 +15,7 @@ export const handler = async (ctx: Context, namespace: Namespace) => {
     try {
         const keyword = ctx.req.query('keyword') || '';
         const page = ctx.req.query('page') || '1';
-        logger.info(`${SEARCH_MESSAGE.INFO} - ${namespace.name} - keyword=${keyword}, page=${page}`);
+        logger.info(SEARCH_MESSAGE.INFO);
 
         const res = await request.get<CMSDetailData>(`${namespace.url}/api.php/provide/vod`, {
             params: {
@@ -49,7 +50,7 @@ export const handler = async (ctx: Context, namespace: Namespace) => {
             };
         }
 
-        logger.error(`${SEARCH_MESSAGE.ERROR} - ${namespace.name} - ${JSON.stringify(res)}`);
+        logger.error(`${SEARCH_MESSAGE.ERROR} - ${describeCmsResponse(code, list)}`);
         return {
             code: ERROR_CODE,
             message: SEARCH_MESSAGE.ERROR,
@@ -57,7 +58,7 @@ export const handler = async (ctx: Context, namespace: Namespace) => {
         };
     } catch (error) {
         ctx.res.headers.set('Cache-Control', 'no-cache');
-        logger.error(`${SEARCH_MESSAGE.ERROR} - ${namespace.name} - ${error instanceof Error ? error.message : String(error)}`);
+        logger.error(`${SEARCH_MESSAGE.ERROR} - reason=${describeCmsError(error)}`);
         return {
             code: SYSTEM_ERROR_CODE,
             message: SEARCH_MESSAGE.ERROR,

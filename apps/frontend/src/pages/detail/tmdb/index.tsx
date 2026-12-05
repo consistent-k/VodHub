@@ -1,3 +1,5 @@
+import { SUCCESS_CODE } from '@vodhub/shared';
+import type { SourceMatchResult, TmdbCastMember, TmdbDetail, TmdbDetailData, TmdbMediaItem } from '@vodhub/shared';
 import { Button, Empty, Select, Tabs } from 'antd';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
@@ -14,10 +16,8 @@ import FavoriteButton from '@/components/FavoriteButton';
 import Loading from '@/components/Loading';
 import { detailApi, tmdbDetailApi } from '@/services';
 import { matchStream } from '@/services/match';
-import type { SourceMatchResult } from '@/services/match';
 import useVideoSourcesStore from '@/store/useVideoSourcesStore';
 import type { DetailData } from '@/types';
-import type { TmdbCastMember, TmdbDetail, TmdbDetailData, TmdbMediaItem } from '@/types/tmdb';
 import { getHistoryId } from '@/utils/history';
 import { scrollPageToTop } from '@/utils/pageScroll';
 import { getBackdropUrl, getPosterUrl } from '@/utils/tmdb';
@@ -73,7 +73,7 @@ const TmdbDetailPage: React.FC = () => {
             try {
                 const res = await tmdbDetailApi({ id: Number(tmdbId), mediaType: mediaType as 'movie' | 'tv' });
                 if (cancelled) return;
-                if (res.code === 0 && res.data) {
+                if (res.code === SUCCESS_CODE && res.data) {
                     const d: TmdbDetailData = res.data;
                     setDetail(d.detail);
                     setCredits(d.credits?.cast || []);
@@ -161,7 +161,7 @@ const TmdbDetailPage: React.FC = () => {
         try {
             const res = await detailApi(site, { id: vodId });
             if (requestId !== sourceRequestRef.current) return;
-            if (res.code === 0 && res.data.length > 0) {
+            if (res.code === SUCCESS_CODE && res.data.length > 0) {
                 setActiveCmsDetail(res.data[0]);
                 setActiveSite(site);
             } else {

@@ -1,4 +1,5 @@
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
+import { ERROR_CODE } from '@vodhub/shared';
 import { streamText } from 'ai';
 import { Hono } from 'hono';
 import { streamSSE } from 'hono/streaming';
@@ -28,12 +29,12 @@ function normalizeBody(value: unknown) {
 summarizeApp.post('/', async (ctx) => {
     const body = normalizeBody(await ctx.req.json<unknown>().catch(() => null));
     if (!body) {
-        return ctx.json({ code: -1, message: '缺少有效的片名或剧情简介', data: null }, 400);
+        return ctx.json({ code: ERROR_CODE, message: '缺少有效的片名或剧情简介', data: null }, 400);
     }
 
     const { apiKey, baseURL, model } = config.ai;
     if (!apiKey || !model) {
-        return ctx.json({ code: -1, message: 'AI 服务未配置，请联系站点管理员', data: null }, 503);
+        return ctx.json({ code: ERROR_CODE, message: 'AI 服务未配置，请联系站点管理员', data: null }, 503);
     }
 
     const provider = createOpenAICompatible({

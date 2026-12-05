@@ -4,20 +4,16 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import useSettingStore from './useSettingStore';
 import useVideoSourcesStore from './useVideoSourcesStore';
 
-import { useVodSitesStore } from '@/store/useVodSitesStore';
+import { LOCAL_PERSISTENCE } from '@/constant/localPersistence';
 import type { SourceSubscription } from '@/types/subscriptions';
 import { safeStorage } from '@/utils/safeStorage';
+import { isSourceRefForId, toSourceRef } from '@/utils/sourceRef';
 import { fetchSubscription, validateHttpUrl } from '@/utils/subscriptions';
 
-const refreshSites = () => {
+const reconcileDefaultSource = () => {
     const state = useSettingStore.getState();
     const enabled = useVideoSourcesStore.getState().videoSources.filter((s) => s.enabled);
-    if (state.current_site && !enabled.some((s) => `custom_${s.id}` === state.current_site || s.id === state.current_site))
-        state.updateSetting({ current_site: enabled[0] ? `custom_${enabled[0].id}` : '' });
-    void useVodSitesStore
-        .getState()
-        .getVodTypes()
-        .catch(() => {});
+    if (state.current_site && !enabled.some((s) => isSourceRefForId(state.current_site, s.id))) state.updateSetting({ current_site: enabled[0] ? toSourceRef(enabled[0].id) : '' });
 };
 const requests = new Map<string, AbortController>();
 interface SubscriptionsStore {
@@ -70,7 +66,7 @@ const useSubscriptionStore = create<SubscriptionsStore>()(
                     const items = await fetchSubscription(item.url, controller.signal);
                     if (controller.signal.aborted || requests.get(id) !== controller || !get().items.some((entry) => entry.id === id)) return;
                     useVideoSourcesStore.getState().syncSubscription(id, items);
-                    refreshSites();
+                    reconcileDefaultSource();
                     set((state) => ({ items: state.items.map((entry) => (entry.id === id ? { ...entry, lastSuccess: Date.now(), error: undefined } : entry)) }));
                 } catch (error) {
                     if (requests.get(id) === controller)
@@ -101,15 +97,14 @@ const useSubscriptionStore = create<SubscriptionsStore>()(
                 requests.delete(id);
                 useVideoSourcesStore.getState().syncSubscription(id, []);
                 set((state) => ({ items: state.items.filter((item) => item.id !== id), busy: state.busy.filter((key) => key !== id) }));
-                refreshSites();
+                reconcileDefaultSource();
             },
             clear: () => {
                 for (const item of get().items) get().remove(item.id);
             }
         }),
         {
-            name: 'vodhub-source-subscriptions',
-            version: 1,
+            ...LOCAL_PERSISTENCE.subscriptions,
             storage: createJSONStorage(() => safeStorage),
             partialize: ({ items }) => ({ items }),
             merge: (saved, current) => ({

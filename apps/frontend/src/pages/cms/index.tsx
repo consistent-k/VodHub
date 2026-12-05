@@ -1,3 +1,4 @@
+import { SUCCESS_CODE } from '@vodhub/shared';
 import { Button } from 'antd';
 import { uniq } from 'lodash';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -11,6 +12,7 @@ import MediaList, { MediaListItem } from '@/components/MediaList';
 import { homeVodApi } from '@/services';
 import useSettingStore from '@/store/useSettingStore';
 import { HomeVodData } from '@/types';
+import { cmsDetailPath } from '@/utils/detailRoutes';
 
 const CmsHomePage: React.FC = () => {
     const [homeVodData, setHomeVodData] = useState<HomeVodData[]>([]);
@@ -47,7 +49,7 @@ const CmsHomePage: React.FC = () => {
             const res = await homeVodApi(site);
             if (requestId !== requestRef.current) return;
             const { code, data } = res;
-            if (code === 0) {
+            if (code === SUCCESS_CODE) {
                 setHomeVodData(data);
                 setHomeVodTypes(uniq(data.map((item) => item.type_name)));
             } else {
@@ -106,7 +108,7 @@ const CmsHomePage: React.FC = () => {
                                         badge: vod.vod_remarks || undefined
                                     }))}
                                 onItemClick={(media) => {
-                                    window.open(`/detail/cms/${encodeURIComponent(String(media.id))}?site=${current_site}`, '_blank', 'noopener,noreferrer');
+                                    window.open(cmsDetailPath(media.id, current_site), '_blank', 'noopener,noreferrer');
                                 }}
                             />
                         </div>

@@ -95,3 +95,11 @@ export interface PaginationData {
 export interface CategoryResponse extends ApiResponse<CategoryVodData[]> {
     pagination?: PaginationData;
 }
+
+/** Public capability flags; credentials remain on the server. */
+export interface PublicAppConfig {
+    tmdb: {
+        enabled: boolean;
+        hasToken: boolean;
+    };
+}

@@ -23,7 +23,7 @@ import useSettingStore from '@/store/useSettingStore';
 import useSourceHealthStore from '@/store/useSourceHealthStore';
 import useSubscriptionStore from '@/store/useSubscriptionStore';
 import useVideoSourcesStore from '@/store/useVideoSourcesStore';
-import { useVodSitesStore } from '@/store/useVodSitesStore';
+import { isSourceRefForId, toSourceRef } from '@/utils/sourceRef';
 
 const { Text } = Typography;
 
@@ -75,26 +75,9 @@ const CmsManagement = () => {
         setIsImporting(false);
     };
 
-    const {
-        videoSources,
-        isLoading,
-        error,
-        fetchVideoSources,
-        addVideoSource,
-        updateVideoSource,
-        deleteVideoSource,
-        toggleVideoSource,
-        importVideoSources,
-        clearVideoSources,
-        clearError,
-        reorderSources
-    } = useVideoSourcesStore();
+    const { videoSources, isLoading, error, addVideoSource, updateVideoSource, deleteVideoSource, toggleVideoSource, importVideoSources, clearVideoSources, clearError, reorderSources } =
+        useVideoSourcesStore();
     const { site_name, current_site, updateSetting } = useSettingStore();
-    const { getVodTypes } = useVodSitesStore();
-
-    useEffect(() => {
-        fetchVideoSources();
-    }, [fetchVideoSources]);
 
     useEffect(() => {
         if (error) {
@@ -189,14 +172,12 @@ const CmsManagement = () => {
             await deleteVideoSource(id);
             message.success('删除成功');
 
-            if (current_site === `custom_${id}`) {
+            if (isSourceRefForId(current_site, id)) {
                 updateSetting({
                     site_name: site_name || '',
                     current_site: ''
                 });
             }
-
-            await getVodTypes();
         } catch {
             // 错误已在store中处理
         }
@@ -216,7 +197,7 @@ const CmsManagement = () => {
                 await updateVideoSource({ ...input, id: editingCms.id });
                 message.success('更新成功');
 
-                if (!input.enabled && current_site === `custom_${editingCms.id}`) {
+                if (!input.enabled && isSourceRefForId(current_site, editingCms.id)) {
                     updateSetting({
                         site_name: site_name || '',
                         current_site: ''
@@ -226,8 +207,6 @@ const CmsManagement = () => {
                 await addVideoSource(input);
                 message.success('添加成功');
             }
-
-            await getVodTypes();
 
             setIsModalOpen(false);
             form.resetFields();
@@ -251,14 +230,12 @@ const CmsManagement = () => {
             await toggleVideoSource(id);
 
             const updated = useVideoSourcesStore.getState().videoSources.find((s) => s.id === id);
-            if (updated && !updated.enabled && current_site === `custom_${id}`) {
+            if (updated && !updated.enabled && isSourceRefForId(current_site, id)) {
                 updateSetting({
                     site_name: site_name || '',
                     current_site: ''
                 });
             }
-
-            await getVodTypes();
         } catch {
             // 错误已在store中处理
         }
@@ -286,18 +263,17 @@ const CmsManagement = () => {
         message.success('导出成功');
     };
 
-    const handleClearAll = async () => {
+    const handleClearAll = () => {
         useSubscriptionStore.getState().clear();
         clearVideoSources();
         updateSetting({
             site_name: site_name || '',
             current_site: ''
         });
-        await getVodTypes();
         message.success('已清空所有视频源');
     };
 
-    const handleSetDefault = async (source: VideoSource) => {
+    const handleSetDefault = (source: VideoSource) => {
         if (!source.enabled) {
             message.warning('禁用的视频源不能设为默认');
             return;
@@ -305,9 +281,8 @@ const CmsManagement = () => {
 
         updateSetting({
             site_name: site_name || '',
-            current_site: `custom_${source.id}`
+            current_site: toSourceRef(source.id)
         });
-        await getVodTypes();
         message.success(`已将 ${source.name} 设为默认`);
     };
 
@@ -319,8 +294,8 @@ const CmsManagement = () => {
         try {
             const { imported } = importVideoSources(items, mode);
             const enabledSources = useVideoSourcesStore.getState().videoSources.filter((source) => source.enabled);
-            if (!enabledSources.some((source) => current_site === source.id || current_site === `custom_${source.id}`)) {
-                updateSetting({ current_site: enabledSources[0] ? `custom_${enabledSources[0].id}` : '' });
+            if (!enabledSources.some((source) => isSourceRefForId(current_site, source.id))) {
+                updateSetting({ current_site: enabledSources[0] ? toSourceRef(enabledSources[0].id) : '' });
             }
             message.success(`成功导入 ${imported} 条视频源`);
         } catch (error) {
@@ -328,7 +303,6 @@ const CmsManagement = () => {
             return;
         }
         resetImportState();
-        getVodTypes().catch(() => {});
     };
 
     const handleFileImport = () => {
@@ -429,7 +403,7 @@ const CmsManagement = () => {
                     items: [
                         { key: 'view', label: '查看详情', icon: <EyeOutlined />, onClick: () => handleView(record) },
                         { key: 'edit', label: '编辑视频源', icon: <EditOutlined />, disabled: Boolean(record.subscriptionId), onClick: () => handleEdit(record) },
-                        { key: 'default', label: '设为默认', disabled: !record.enabled || current_site === `custom_${record.id}`, onClick: () => handleSetDefault(record) },
+                        { key: 'default', label: '设为默认', disabled: !record.enabled || isSourceRefForId(current_site, record.id), onClick: () => handleSetDefault(record) },
                         { type: 'divider' },
                         { key: 'delete', label: '删除视频源', icon: <DeleteOutlined />, danger: true, disabled: Boolean(record.subscriptionId), onClick: () => confirmDelete(record) }
                     ]
@@ -450,7 +424,7 @@ const CmsManagement = () => {
                 <Space size={4} wrap>
                     <Text type="secondary">{videoSources.findIndex((source) => source.id === record.id) + 1}.</Text>
                     <Text strong>{text}</Text>
-                    {current_site === `custom_${record.id}` && <Tag color="processing">默认</Tag>}
+                    {isSourceRefForId(current_site, record.id) && <Tag color="processing">默认</Tag>}
                     {!record.enabled && <Tag color="default">已禁用</Tag>}
                     {record.subscriptionId && <Tag>订阅</Tag>}
                 </Space>
@@ -560,7 +534,7 @@ const CmsManagement = () => {
                                     <Switch aria-label={`启用${record.name}`} checked={record.enabled} onChange={() => handleToggle(record.id)} />
                                 </div>
                                 <div className={styles.sourceMeta}>
-                                    {current_site === `custom_${record.id}` && <Tag color="processing">默认</Tag>}
+                                    {isSourceRefForId(current_site, record.id) && <Tag color="processing">默认</Tag>}
                                     {!record.enabled && <Tag>已禁用</Tag>}
                                     {record.subscriptionId && <Tag>订阅</Tag>}
                                     {healthStatus(record)}

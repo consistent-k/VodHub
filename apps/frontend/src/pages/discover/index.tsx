@@ -1,3 +1,5 @@
+import { SUCCESS_CODE } from '@vodhub/shared';
+import type { TmdbGenre, TmdbSearchData } from '@vodhub/shared';
 import { Alert, Button, Empty, Flex, Pagination, Select, Spin } from 'antd';
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router';
@@ -9,7 +11,7 @@ import PageHeading from '@/components/PageHeading';
 import useIsMobile from '@/hooks/useIsMobile';
 import { tmdbDiscoverApi, tmdbGenresApi } from '@/services';
 import useAppConfigStore from '@/store/useAppConfigStore';
-import type { TmdbGenre, TmdbSearchData } from '@/types/tmdb';
+import { tmdbDetailPath } from '@/utils/detailRoutes';
 import { scrollPageToTop } from '@/utils/pageScroll';
 import { getPosterUrl } from '@/utils/tmdb';
 
@@ -33,7 +35,7 @@ export default function DiscoverPage() {
         void tmdbGenresApi(mediaType, controller.signal)
             .then((res) => {
                 if (controller.signal.aborted) return;
-                if (res.code !== 0 || !res.data) throw new Error();
+                if (res.code !== SUCCESS_CODE || !res.data) throw new Error();
                 setGenres(res.data);
             })
             .catch(() => {
@@ -60,7 +62,7 @@ export default function DiscoverPage() {
         )
             .then((res) => {
                 if (controller.signal.aborted) return;
-                if (res.code !== 0 || !res.data) throw new Error();
+                if (res.code !== SUCCESS_CODE || !res.data) throw new Error();
                 setData(res.data);
             })
             .catch(() => {
@@ -192,7 +194,7 @@ export default function DiscoverPage() {
                             }))}
                             onItemClick={(item) => {
                                 const media = data.results.find((result) => `${result.mediaType}-${result.id}` === item.id);
-                                if (media) window.open(`/detail/tmdb/${media.id}?mediaType=${media.mediaType}`, '_blank', 'noopener,noreferrer');
+                                if (media) window.open(tmdbDetailPath(media.id, media.mediaType), '_blank', 'noopener,noreferrer');
                             }}
                         />
                         <Pagination

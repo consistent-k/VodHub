@@ -2,6 +2,8 @@ import type { CreateVideoSourceInput, ImportMode, ImportVideoSourceItem, UpdateV
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
+import { LOCAL_PERSISTENCE } from '@/constant/localPersistence';
+
 // 安全的ID生成器：支持非安全上下文（HTTP/LAN环境）
 const generateId = (): string => {
     try {
@@ -36,7 +38,6 @@ interface VideoSourcesStore {
     isLoading: boolean;
     error: string | null;
 
-    fetchVideoSources: () => Promise<void>;
     getVideoSourceById: (id: string) => VideoSource | undefined;
     addVideoSource: (input: CreateVideoSourceInput) => Promise<VideoSource>;
     updateVideoSource: (input: UpdateVideoSourceInput) => Promise<VideoSource>;
@@ -79,21 +80,6 @@ const useVideoSourcesStore = create<VideoSourcesStore>()(
                 }),
             isLoading: false,
             error: null,
-
-            fetchVideoSources: async () => {
-                set({ isLoading: true, error: null });
-                try {
-                    // 数据已通过 persist 中间件从 localStorage 恢复
-                    // 只需更新加载状态
-                    set({ isLoading: false });
-                } catch (error) {
-                    set({
-                        error: error instanceof Error ? error.message : '加载视频源列表失败',
-                        isLoading: false
-                    });
-                    throw error;
-                }
-            },
 
             getVideoSourceById: (id) => {
                 return get().videoSources.find((source) => source.id === id);
@@ -250,7 +236,19 @@ const useVideoSourcesStore = create<VideoSourcesStore>()(
             clearVideoSources: () => set({ videoSources: [] })
         }),
         {
-            name: 'vodhub-video-sources-store',
+            ...LOCAL_PERSISTENCE.videoSources,
+            merge: (saved, current) => {
+                const restored = (saved as { videoSources?: unknown } | null)?.videoSources;
+                if (!Array.isArray(restored)) return current;
+                return {
+                    ...current,
+                    videoSources: restored.filter((source: unknown): source is VideoSource => {
+                        if (!source || typeof source !== 'object') return false;
+                        const entry = source as Partial<VideoSource>;
+                        return typeof entry.id === 'string' && typeof entry.name === 'string' && typeof entry.url === 'string' && typeof entry.enabled === 'boolean';
+                    })
+                };
+            },
             partialize: (state) => ({
                 videoSources: state.videoSources
             })

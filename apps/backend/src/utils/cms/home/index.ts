@@ -1,8 +1,9 @@
+import { ERROR_CODE, SUCCESS_CODE, SYSTEM_ERROR_CODE } from '@vodhub/shared';
 import type { Context } from 'hono';
 
+import { describeCmsError, describeCmsResponse } from '../diagnostics';
 import request from '../request';
 
-import { ERROR_CODE, SUCCESS_CODE, SYSTEM_ERROR_CODE } from '@/constant/code';
 import { HOME_MESSAGE } from '@/constant/message';
 import { USER_AGENT_CHROME } from '@/constant/userAgent';
 import type { HomeData, Namespace } from '@/types';
@@ -12,7 +13,7 @@ import logger from '@/utils/logger';
 
 export const handler = async (ctx: Context, namespace: Namespace) => {
     try {
-        logger.info(`${HOME_MESSAGE.INFO} - ${namespace.name}`);
+        logger.info(HOME_MESSAGE.INFO);
         const res = await request.get<CMSHomeData>(`${namespace.url}/api.php/provide/vod`, {
             params: {
                 ac: 'list'
@@ -39,7 +40,7 @@ export const handler = async (ctx: Context, namespace: Namespace) => {
             };
         }
 
-        logger.error(`${HOME_MESSAGE.ERROR} - ${namespace.name} - ${JSON.stringify(res)}`);
+        logger.error(`${HOME_MESSAGE.ERROR} - ${describeCmsResponse(code, res.class)}`);
         return {
             code: ERROR_CODE,
             message: HOME_MESSAGE.ERROR,
@@ -47,7 +48,7 @@ export const handler = async (ctx: Context, namespace: Namespace) => {
         };
     } catch (error) {
         ctx.res.headers.set('Cache-Control', 'no-cache');
-        logger.error(`${HOME_MESSAGE.ERROR} - ${namespace.name} - ${error instanceof Error ? error.message : String(error)}`);
+        logger.error(`${HOME_MESSAGE.ERROR} - reason=${describeCmsError(error)}`);
         return {
             code: SYSTEM_ERROR_CODE,
             message: HOME_MESSAGE.ERROR,

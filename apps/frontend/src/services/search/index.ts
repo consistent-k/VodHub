@@ -1,3 +1,5 @@
+import { SUCCESS_CODE } from '@vodhub/shared';
+
 import { searchApi } from '@/services/vodhub';
 import type { SearchResult, SearchSourceState } from '@/types/search';
 
@@ -17,7 +19,7 @@ export async function searchSourcesApi(
             try {
                 const response = await searchApi(source.site, { keyword: query, page: source.page + 1 }, { signal, timeout: 15000 });
                 if (signal.aborted) return;
-                if (response.code !== 0 || !Array.isArray(response.data)) throw new Error(response.message || '视频源返回异常');
+                if (response.code !== SUCCESS_CODE || !Array.isArray(response.data)) throw new Error(response.message || '视频源返回异常');
                 onResult(
                     source,
                     response.data.map((item) => ({ ...item, site: source.site, sourceName: source.name }))

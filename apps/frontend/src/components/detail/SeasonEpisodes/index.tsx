@@ -1,10 +1,11 @@
+import { SUCCESS_CODE } from '@vodhub/shared';
+import type { TmdbSeasonData } from '@vodhub/shared';
 import { Button, Empty, Flex, Spin } from 'antd';
 import { useEffect, useState } from 'react';
 
 import { useStyles } from './styles';
 
 import { tmdbSeasonApi } from '@/services';
-import type { TmdbSeasonData } from '@/types/tmdb';
 interface Props {
     id: number;
     season: number;
@@ -24,7 +25,7 @@ export default function SeasonEpisodes({ id, season, onPlay }: Props) {
         void tmdbSeasonApi(id, season, controller.signal)
             .then((res) => {
                 if (controller.signal.aborted) return;
-                if (res.code !== 0 || !res.data) throw new Error();
+                if (res.code !== SUCCESS_CODE || !res.data) throw new Error();
                 setData(res.data);
             })
             .catch(() => {
