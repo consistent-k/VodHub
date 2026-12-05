@@ -1,99 +1,98 @@
+import { ArrowRightOutlined, PictureOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
-import React, { useCallback, useMemo } from 'react';
 import { Link, Navigate } from 'react-router';
 
 import { useStyles } from './styles';
 
+import ContinueWatching from '@/components/ContinueWatching';
 import FeaturedCarousel from '@/components/FeaturedCarousel';
 import Loading from '@/components/Loading';
-import MediaList, { MediaListItem } from '@/components/MediaList';
 import PersonalRecommendations from '@/components/PersonalRecommendations';
 import { useTmdbHome } from '@/hooks/useTmdb';
 import useAppConfigStore from '@/store/useAppConfigStore';
 import useTmdbStore from '@/store/useTmdbStore';
 import type { TmdbMediaItem } from '@/types/tmdb';
-import { getPosterUrl } from '@/utils/tmdb';
+import { getBackdropUrl, getPosterUrl } from '@/utils/tmdb';
 
-const toMediaListItems = (items: TmdbMediaItem[]): MediaListItem[] =>
-    items.map((item) => ({
-        id: `${item.mediaType}-${item.id}`,
-        title: item.title,
-        posterUrl: getPosterUrl(item.posterPath),
-        extra: item.releaseDate?.slice(0, 4),
-        tmdbItem: item
-    }));
+const mediaKey = ({ mediaType, id }: TmdbMediaItem) => `${mediaType}-${id}`;
+const detailHref = ({ mediaType, id }: TmdbMediaItem) => `/detail/tmdb/${id}?mediaType=${mediaType}`;
 
-const TmdbHomePage: React.FC = () => {
+export default function TmdbHomePage() {
     const store = useTmdbStore();
     const { refetch } = useTmdbHome();
     const { styles } = useStyles();
     const tmdbEnabled = useAppConfigStore((state) => state.tmdb_enabled);
 
-    const handleItemClick = useCallback((item: MediaListItem) => {
-        const tmdbItem = (item as MediaListItem & { tmdbItem: TmdbMediaItem }).tmdbItem;
-        window.open(`/detail/tmdb/${tmdbItem.id}?mediaType=${tmdbItem.mediaType}`, '_blank', 'noopener,noreferrer');
-    }, []);
-
-    const sections = useMemo(
-        () => [
-            { title: '热门电影', items: store.popularMovies },
-            { title: '热门剧集', items: store.popularTvShows },
-            { title: '正在上映', items: store.nowPlaying },
-            { title: '即将上映', items: store.upcoming },
-            { title: '高分电影', items: store.topRatedMovies },
-            { title: '高分剧集', items: store.topRatedTv }
-        ],
-        [store.popularMovies, store.popularTvShows, store.nowPlaying, store.upcoming, store.topRatedMovies, store.topRatedTv]
-    );
+    const sections = [
+        { title: '热门电影', items: store.popularMovies },
+        { title: '热门剧集', items: store.popularTvShows },
+        { title: '正在上映', items: store.nowPlaying },
+        { title: '即将上映', items: store.upcoming },
+        { title: '高分电影', items: store.topRatedMovies },
+        { title: '高分剧集', items: store.topRatedTv }
+    ];
+    const catalog = sections.flatMap(({ items }) => items);
+    const featured = store.trending.length ? store.trending : catalog.filter((item) => item.backdropPath).slice(0, 10);
+    const backdrops = new Map([...store.trending, ...catalog].filter((item) => item.backdropPath).map((item) => [mediaKey(item), getBackdropUrl(item.backdropPath)]));
 
     if (!tmdbEnabled) return <Navigate to="/cms" replace />;
-    if (store.isLoading && !store.isLoaded) {
-        return <Loading fullscreen description="加载 TMDB 数据中" />;
-    }
-
-    if (store.error) {
-        return (
-            <div className={styles.empty}>
-                <p>影片暂时加载失败，请检查网络后重试</p>
-                <Button onClick={refetch}>重新加载</Button>
-            </div>
-        );
-    }
-
-    if (store.isLoaded && store.trending.length === 0 && store.popularMovies.length === 0 && store.popularTvShows.length === 0) {
-        return (
-            <div className={styles.empty}>
-                <p>TMDB 数据为空，请检查网络连接或 API Token 配置</p>
-            </div>
-        );
-    }
-
     return (
         <div className={styles.home}>
-            <FeaturedCarousel
-                items={store.trending}
-                onItemClick={(item) =>
-                    handleItemClick({
-                        id: `${item.mediaType}-${item.id}`,
-                        title: item.title,
-                        posterUrl: getPosterUrl(item.posterPath),
-                        extra: item.releaseDate?.slice(0, 4),
-                        tmdbItem: item
-                    } as MediaListItem & { tmdbItem: TmdbMediaItem })
-                }
-            />
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '16px 0' }}>
-                <h2 style={{ margin: 0 }}>发现更多作品</h2>
-                <Link to="/discover">
-                    <Button>分类找片</Button>
-                </Link>
-            </div>
-            <PersonalRecommendations />
-            {sections.map((s) => (
-                <MediaList key={s.title} title={s.title} items={toMediaListItems(s.items)} onItemClick={handleItemClick} />
-            ))}
+            <ContinueWatching backdrops={backdrops} />
+            {store.isLoading && !store.isLoaded ? (
+                <Loading description="加载 TMDB 数据中" />
+            ) : store.error ? (
+                <div className={styles.empty}>
+                    <p>影片暂时加载失败，请检查网络后重试</p>
+                    <Button onClick={refetch}>重新加载</Button>
+                </div>
+            ) : store.isLoaded && !featured.length && !catalog.length ? (
+                <div className={styles.empty}>
+                    <p>TMDB 数据为空，请检查网络连接或 API Token 配置</p>
+                </div>
+            ) : (
+                <>
+                    <FeaturedCarousel items={featured} getItemHref={detailHref} />
+                    <div className={styles.discover}>
+                        <h2>发现更多作品</h2>
+                        <Link to="/discover">
+                            分类找片 <ArrowRightOutlined />
+                        </Link>
+                    </div>
+                    <PersonalRecommendations />
+                    {sections.map(({ title, items }) =>
+                        items.length ? (
+                            <section key={title} aria-label={title}>
+                                <h2 className={styles.shelfTitle}>{title}</h2>
+                                <ul className={styles.shelf}>
+                                    {items.map((item) => (
+                                        <li key={mediaKey(item)}>
+                                            <a className={styles.card} href={detailHref(item)} target="_blank" rel="noopener noreferrer" aria-label={`查看${item.title}（新标签页）`}>
+                                                <div className={styles.poster}>
+                                                    <PictureOutlined aria-hidden="true" />
+                                                    {item.posterPath && (
+                                                        <img
+                                                            src={getPosterUrl(item.posterPath)}
+                                                            alt=""
+                                                            loading="lazy"
+                                                            decoding="async"
+                                                            onError={(event) => {
+                                                                event.currentTarget.hidden = true;
+                                                            }}
+                                                        />
+                                                    )}
+                                                </div>
+                                                <strong title={item.title}>{item.title}</strong>
+                                                {item.releaseDate && <span>{item.releaseDate.slice(0, 4)}</span>}
+                                            </a>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </section>
+                        ) : null
+                    )}
+                </>
+            )}
         </div>
     );
-};
-
-export default TmdbHomePage;
+}
