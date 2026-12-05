@@ -95,7 +95,7 @@ export const useStyles = createStyles(({ css }) => ({
         background: var(--color-overlay-border);
         div {
             height: 100%;
-            background: var(--color-image-text);
+            background: var(--color-accent, var(--color-image-text));
         }
     `,
     resumeMeta: css`
@@ -180,13 +180,5 @@ export const useStyles = createStyles(({ css }) => ({
         gap: 8px;
         color: var(--color-text-secondary);
         font-size: 12px;
-    `,
-    empty: css`
-        min-height: 200px;
-        display: grid;
-        place-content: center;
-        gap: 16px;
-        text-align: center;
-        color: var(--color-text-secondary);
     `
 }));

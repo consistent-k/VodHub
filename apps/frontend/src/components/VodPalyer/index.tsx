@@ -1,5 +1,7 @@
+import { StepForwardFilled } from '@ant-design/icons';
 import CryptoJS from 'crypto-js';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Player, { I18N } from 'xgplayer';
 import ZH from 'xgplayer/es/lang/zh-cn';
 import HlsPlugin from 'xgplayer-hls';
@@ -8,6 +10,7 @@ import 'xgplayer/dist/index.min.css';
 
 import { useStyles } from './styles';
 
+import { PLAYBACK_RATES } from '@/constant/playback';
 import usePlaybackSettingsStore from '@/store/usePlaybackSettingsStore';
 import type { PlaybackProgress } from '@/types/history';
 import type { PlaybackRecoveryState } from '@/types/player';
@@ -71,15 +74,17 @@ export interface PlayerProps {
     initialTime?: number;
     onProgress?: (progress: PlaybackProgress) => void;
     onEnded?: () => void;
+    onNextEpisode?: () => void;
 }
 
 const VodPalyer: React.FC<PlayerProps> = (props) => {
-    const { url, onError, style, showType = 'xgplayer', initialTime = 0, onProgress, onEnded, onRecoveryChange } = props;
+    const { url, onError, style, showType = 'xgplayer', initialTime = 0, onProgress, onEnded, onRecoveryChange, onNextEpisode } = props;
     const { styles, cx } = useStyles();
     const { mini, gestures } = usePlaybackSettingsStore();
     const shellRef = useRef<HTMLDivElement>(null);
     const surfaceRef = useRef<HTMLDivElement>(null);
     const playerRef = useRef<Player | null>(null);
+    const [controlsLeft, setControlsLeft] = useState<HTMLElement>();
     const [outside, setOutside] = useState(false);
     const [dismissed, setDismissed] = useState(false);
     const [notice, setNotice] = useState('');
@@ -152,6 +157,14 @@ const VodPalyer: React.FC<PlayerProps> = (props) => {
                 width: '100%',
                 autoplay: true,
                 playsinline: true,
+                defaultPlaybackRate: usePlaybackSettingsStore.getState().rate,
+                playbackRate: [...PLAYBACK_RATES].reverse().map((rate) => ({ rate, text: `${rate}×`, iconText: `${rate}×` })),
+                miniprogress: true,
+                commonStyle: {
+                    playedColor: 'var(--color-accent, var(--color-primary))',
+                    cachedColor: 'rgba(255, 255, 255, 0.48)',
+                    progressColor: 'rgba(255, 255, 255, 0.22)'
+                },
                 disableGesture: true,
                 isLive: false,
                 preloadTime: 60,
@@ -163,7 +176,7 @@ const VodPalyer: React.FC<PlayerProps> = (props) => {
             return;
         }
         playerRef.current = player;
-        player.playbackRate = usePlaybackSettingsStore.getState().rate;
+        setControlsLeft(player.controls?.left);
         const startTime = resumeTimeRef.current;
         let pendingSeek = startTime > 0;
         let started = false;
@@ -280,6 +293,24 @@ const VodPalyer: React.FC<PlayerProps> = (props) => {
     return (
         <div ref={shellRef} className={styles.shell} style={{ ...style }}>
             <div ref={surfaceRef} className={cx(styles.player, floating && styles.floating)} style={{ touchAction: gestures && showType !== 'iframe' ? 'pan-y' : undefined }}>
+                {showType === 'xgplayer' &&
+                    controlsLeft &&
+                    onNextEpisode &&
+                    createPortal(
+                        <button
+                            type="button"
+                            className={styles.nextEpisode}
+                            aria-label="下一集"
+                            title="下一集"
+                            onClick={(event) => {
+                                event.stopPropagation();
+                                onNextEpisode();
+                            }}
+                        >
+                            <StepForwardFilled aria-hidden="true" />
+                        </button>,
+                        controlsLeft
+                    )}
                 {floating && (
                     <button className={styles.close} aria-label="关闭迷你播放器" onClick={() => setDismissed(true)}>
                         关闭悬浮

@@ -1,5 +1,6 @@
+import js from '@eslint/js';
+import eslintConfigPrettier from 'eslint-config-prettier/flat';
 import importPlugin from 'eslint-plugin-import-x';
-import prettier from 'eslint-plugin-prettier';
 import react from 'eslint-plugin-react';
 import reactHooks from 'eslint-plugin-react-hooks';
 import unusedImports from 'eslint-plugin-unused-imports';
@@ -9,13 +10,13 @@ export default tseslint.config(
     {
         ignores: ['node_modules/', 'apps/frontend/dist/', 'apps/backend/dist/']
     },
+    js.configs.recommended,
     ...tseslint.configs.recommended,
     {
         files: ['**/*.{ts,tsx,js,jsx}'],
         plugins: {
             react,
             'react-hooks': reactHooks,
-            prettier,
             'unused-imports': unusedImports,
             'import-x': importPlugin
         },
@@ -27,7 +28,6 @@ export default tseslint.config(
         rules: {
             ...reactHooks.configs.recommended.rules,
             'react-hooks/set-state-in-effect': 'off',
-            'prettier/prettier': 'warn',
             'react/react-in-jsx-scope': 'off',
             'react/prop-types': 'off',
             '@typescript-eslint/no-unused-vars': [
@@ -53,5 +53,6 @@ export default tseslint.config(
                 }
             ]
         }
-    }
+    },
+    eslintConfigPrettier
 );

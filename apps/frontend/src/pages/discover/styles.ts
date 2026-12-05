@@ -22,6 +22,12 @@ export const useStyles = createStyles(({ css }) => ({
     select: css`
         width: 100%;
         min-width: 0;
+        @media (max-width: 767px) {
+            && {
+                --vod-next-select-height: 44px;
+                min-height: 44px;
+            }
+        }
     `,
     results: css`
         min-height: 200px;

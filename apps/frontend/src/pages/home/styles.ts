@@ -48,29 +48,22 @@ export const useStyles = createStyles(({ css }) => ({
     `,
     shelf: css`
         display: grid;
-        grid-auto-flow: column;
-        grid-auto-columns: calc((100% - 80px) / 6);
-        gap: 16px;
-        margin: 0 -4px;
-        padding: 4px 4px 10px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px;
+        margin: 0;
+        padding: 0;
         list-style: none;
-        overflow-x: auto;
-        overscroll-behavior-inline: contain;
-        scroll-snap-type: x proximity;
-        scroll-padding-inline: 4px;
         li {
             min-width: 0;
-            scroll-snap-align: start;
         }
-        @media (max-width: 1199px) {
-            grid-auto-columns: calc((100% - 64px) / 5);
+        @media (min-width: 576px) {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
         }
-        @media (max-width: 991px) {
-            grid-auto-columns: calc((100% - 48px) / 4);
+        @media (min-width: 768px) {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
         }
-        @media (max-width: 767px) {
-            grid-auto-columns: clamp(105px, 29vw, 170px);
-            gap: 10px;
+        @media (min-width: 992px) {
+            grid-template-columns: repeat(6, minmax(0, 1fr));
         }
     `,
     card: css`

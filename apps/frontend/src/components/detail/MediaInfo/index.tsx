@@ -15,8 +15,16 @@ export default function MediaInfo({ detail }: MediaInfoProps) {
         <section className={styles.wrapper} aria-label="影片资料">
             <div className={styles.header}>
                 <h2>剧情简介</h2>
-                {detail.vod_content && (
-                    <AiSummary inline title={detail.vod_name} content={detail.vod_content} year={detail.vod_year} area={detail.vod_area} actor={detail.vod_actor} director={detail.vod_director} />
+                {detail.vod_content?.trim() && (
+                    <AiSummary
+                        key={detail.vod_id}
+                        title={detail.vod_name}
+                        content={detail.vod_content}
+                        year={detail.vod_year}
+                        area={detail.vod_area}
+                        actor={detail.vod_actor}
+                        director={detail.vod_director}
+                    />
                 )}
             </div>
             <Typography.Paragraph className={styles.overview} ellipsis={{ rows: 3, expandable: 'collapsible', symbol: (expanded) => (expanded ? '收起' : '展开') }}>

@@ -90,6 +90,10 @@ export const useStyles = createStyles(({ css }) => ({
         border-radius: 16px;
         background: var(--color-bg-container);
         outline: none;
+        &:has(> [data-cms-layout]) {
+            overflow: hidden;
+            scrollbar-gutter: auto;
+        }
         @media (max-width: 767px) {
             border-radius: 12px;
         }

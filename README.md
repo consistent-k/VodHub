@@ -1,319 +1,121 @@
 <div align="center">
-   <h1>VodHub</h1>
-   一个视频源聚合解决方案
+    <h1>🎬 VodHub</h1>
+    <p>自托管的 CMS 视频源聚合与 TMDB 片库浏览</p>
 </div>
 
-## 📋 项目简介
+VodHub 把你自行配置的 CMS 视频源和可选的 TMDB 片库放在同一个观影界面里。项目本身不内置视频源；TMDB 提供的是影片资料，不提供播放地址。
 
-VodHub 是一个完整的视频聚合解决方案，包含两个核心部分：
+## ✨ 功能
 
-### 后端服务
-- 📦 开箱即用的 Hono API 服务
-- ⚙️ CMS 代理系统，支持任意标准 CMS 视频源即插即用
-- 🎬 内置 TMDB 元数据集成（趋势、热门、搜索、详情）
-- 🛡 使用 TypeScript 开发，保持输出接口的一致性
-
-### 前端应用
-- 📦 支持标准 CMS 视频源和 TMDB 元数据
-- 🖥 提供视频分类、搜索、详情、播放等页面
-- 🐳 支持 PC、手机端页面自适应
-- 🎨 深色观影与浅色模式，一键切换
-- ⚙️ 支持自定义 CMS 视频源管理
+- 🎬 **发现影片**：配置 TMDB 后可浏览精选、热门和分类；进入详情后，可以查找已启用的 CMS 源。未启用 TMDB 也能直接浏览已添加的 CMS 源。
+- 🔍 **统一搜索**：顶部和侧栏都进入「搜索中心」。默认「找播放源」，搜索所有启用源、合并同片结果，并支持取消、重试失败源和加载更多。CMS 分类栏的「仅搜 …」只搜指定源；启用 TMDB 后可切到「查片库（TMDB）」查看评分、简介和演职员。
+- ⚙️ **视频源管理**：在「设置 → 视频源」添加、启停、排序、检测和批量导入导出。远程订阅支持手动刷新或在应用打开时自动同步，读取失败保留上次列表。桌面用表格，手机用卡片。
+- ▶️ **播放和个人片库**：支持继续观看、收藏状态、观看记录和内置播放器的倍速、手势等偏好。数据保存在浏览器，不会跨设备自动同步；可以在「设置 → 数据」导出或恢复 JSON 备份。
+- 🎨 **浅色和深色**：在「设置 → 基础与外观」切换。搜索中心、收藏夹、观看记录与设置共用紧凑页头；浏览 CMS 时分类栏固定，仅下面的内容滚动。
+- 🤖 **可选 AI 总结**：在带有片源简介的 **CMS 详情页**，点「剧情简介」旁的「AI 总结」后才请求模型。浏览详情不会自动生成，同一详情页重新打开已完成的总结也不会重发请求。停止生成或关闭面板会取消未完成的请求。本功能需要后端配置模型。
 
 ## 📸 界面展示
 
-#### 首页
-![首页](/apps/frontend/docs/images/home.png)
+**发现首页 · 深色**
 
-#### 搜索
-![搜索](/apps/frontend/docs/images/search.png)
+![VodHub 深色发现首页：精选推荐与热门影片](./apps/frontend/docs/images/home.png)
 
-#### 播放页
-![播放页](/apps/frontend/docs/images/play.png)
+**搜索中心 · 浅色 · 找播放源**
 
-## 🖥 开发环境
+![在搜索中心查找《秒速五厘米》的跨源结果](./apps/frontend/docs/images/search.png)
 
-环境配置文档：[Docs](https://consistent-k.github.io/docs/environment/nodejs.html)
+**影片详情 · 《秒速五厘米》（2007）**
 
-- Node.js >= 24
-- PNPM >= 10
+![《秒速五厘米》的影片资料与候选播放源](./apps/frontend/docs/images/play.png)
 
-## ⌨️ 本地启动
+候选来源取决于已配置的视频源；同名影片可能有不同版本，选择前请核对年份。
 
-```bash
-# 克隆项目
-$ git clone git@github.com:consistent-k/VodHub.git
-$ cd VodHub
+## 💻 本地开发
 
-# 安装依赖
-$ pnpm install
-
-# 启动前后端服务
-$ pnpm dev
-```
-
-> 启动成功后访问 http://127.0.0.1:3000/setting 进行配置
-
-### 单独启动
+使用 Node.js 24 或更新版本，以及与 `package.json` 一致的 pnpm（当前为 `11.22.0`）。
 
 ```bash
-# 仅启动后端
-$ pnpm dev:backend
-
-# 仅启动前端
-$ pnpm dev:frontend
+git clone https://github.com/consistent-k/VodHub.git
+cd VodHub
+pnpm install
+pnpm dev
 ```
 
-## 🔧 配置说明
+浏览器打开 [http://127.0.0.1:3000](http://127.0.0.1:3000)。在「设置 → 视频源」添加你有权访问的 CMS 源。如果未配置 TMDB、也没有已启用的源，应用会引导你去设置。
 
-### 配置前端 VodHub 接口地址
+- `pnpm dev:backend`：仅启动后端，默认端口 `8888`。
+- `pnpm dev:frontend`：仅启动前端，默认端口 `3000`。Vite 会把 `/api/vodhub` 代理到 `http://127.0.0.1:8888`；使用其他后端时，在启动前端前设置 `API_BASE_URL`，无需在页面里填写接口地址。
 
-#### 方式一
-本地启动前后端，配置为 `/` 即可
+## 🔧 配置
 
-#### 方式二
-只启动前端，使用第三方提供的VodHub服务，配置为 `http://abc.com` 即可
+本地运行时，把需要的选项放在 `apps/backend/.env`。示例中的值仅为占位符，实际 Token 和密钥不要提交到 Git。
 
-### 后端 API 使用示例
+| 环境变量 | 用途 |
+| --- | --- |
+| `TMDB_ENABLED` | 设为 `true` 启用 TMDB。还需要提供下面的 Token。 |
+| `TMDB_API_TOKEN` | TMDB API 访问令牌。 |
+| `TMDB_BASE_URL` | 可选，默认 `https://api.themoviedb.org/3`。可换成同样以 `/3` 结尾的代理地址。 |
+| `LLM_API_KEY`、`LLM_MODEL` | 可选，分别为 AI 总结的模型服务密钥和模型名，二者都要配置。 |
+| `LLM_BASE_URL` | 可选，OpenAI 兼容接口的基础地址；不填则使用 `https://api.openai.com/v1`。 |
+| `REDIS_URL`、`CACHE_TTL` | 可选，Redis 连接地址及缓存有效期（秒，默认 60）。 |
+| `BANNED_KEYWORDS` | 可选，覆盖后端默认过滤词，多个词用英文逗号分隔。 |
 
-#### CMS 视频源代理请求
-所有 CMS 视频源请求通过统一代理 `/api/vodhub/cms/proxy` 发送，使用请求头指定目标地址和操作：
+使用 [Cloudflare Worker 示例](./cloudflare/tmdb-proxy.js)时，把 `TMDB_BASE_URL` 设置成 `https://你的Worker域名/3`。Token 仍由后端传入；该 Worker 只代理 API，海报和背景图仍由浏览器访问 `image.tmdb.org`。
+
+远程视频源订阅使用允许浏览器跨域访问（CORS）的 JSON 地址，内容为包含 `name`、`url` 的数组。完整备份可能包含源地址、订阅地址和个人观看记录，分享前请检查。
+
+### API 示例
+
+CMS 统一走 `GET /api/vodhub/cms/proxy`，操作写在 `x-proxy-action` 请求头。把示例地址换成实际支持的 CMS 接口，不是影片页面的地址。
 
 ```bash
-# 获取视频源首页分类（通过 CMS 代理）
-curl --location 'http://127.0.0.1:8888/api/vodhub/cms/proxy' \
-  --header 'x-proxy-target: https://www.360kan.com' \
-  --header 'x-proxy-action: home'
+curl -G 'http://127.0.0.1:8888/api/vodhub/cms/proxy' \
+  -H 'x-proxy-target: https://your-cms.example/api' \
+  -H 'x-proxy-action: search' \
+  --data-urlencode 'keyword=复仇者联盟' \
+  --data-urlencode 'page=1'
 
-# 搜索（通过 CMS 代理）
-curl --location 'http://127.0.0.1:8888/api/vodhub/cms/proxy?keyword=钢铁侠&page=1' \
-  --header 'x-proxy-target: https://www.360kan.com' \
-  --header 'x-proxy-action: search'
-
-# 获取分类列表（通过 CMS 代理）
-curl --location 'http://127.0.0.1:8888/api/vodhub/cms/proxy?id=1&page=1' \
-  --header 'x-proxy-target: https://www.360kan.com' \
-  --header 'x-proxy-action: category'
-
-# 获取详情（通过 CMS 代理）
-curl --location 'http://127.0.0.1:8888/api/vodhub/cms/proxy?id=12345' \
-  --header 'x-proxy-target: https://www.360kan.com' \
-  --header 'x-proxy-action: detail'
-
-# 获取播放地址（通过 CMS 代理）
-curl --location 'http://127.0.0.1:8888/api/vodhub/cms/proxy?url=PLAY_URL' \
-  --header 'x-proxy-target: https://www.360kan.com' \
-  --header 'x-proxy-action: play'
+curl -G 'http://127.0.0.1:8888/api/vodhub/tmdb/search' \
+  --data-urlencode 'query=复仇者联盟' \
+  --data-urlencode 'page=1'
 ```
 
-#### TMDB 元数据 API
+CMS 支持 `home`、`homeVod`、`category`、`detail`、`play`、`search`。TMDB 模块还提供首页、发现、详情和分季资料；`GET /api/vodhub/config` 只返回配置状态，不返回 Token。AI 总结使用 `POST /api/vodhub/ai/summarize`，以 SSE 流返回。
+
+## 🐳 Docker 部署
 
 ```bash
-# 获取 TMDB 首页数据（趋势、热门电影/剧集、正在上映等）
-curl --location 'http://127.0.0.1:8888/api/vodhub/tmdb/home'
-
-# TMDB 多类型搜索
-curl --location --request GET 'http://127.0.0.1:8888/api/vodhub/tmdb/search?query=钢铁侠&page=1'
-
-# TMDB 详情查询（电影）
-curl --location --request GET 'http://127.0.0.1:8888/api/vodhub/tmdb/detail?id=299534&mediaType=movie'
-
-# 获取 TMDB 配置状态
-curl --location --request GET 'http://127.0.0.1:8888/api/vodhub/config'
+docker compose up -d
+# 或使用带 Redis 和日志挂载的生产配置
+docker compose -f docker-compose.prod.yml up -d
 ```
 
-## 💾 Docker 部署
+两份 Compose 默认都只绑定本机：前端 `127.0.0.1:3000`，后端 `127.0.0.1:8888`；生产配置还运行 Redis，并将后端日志挂载到 `./logs`。需要部署当前源码时，加上 `--build`。
 
-### Docker Compose 部署
+升级到 Keyv 6 后，Redis 使用新的缓存命名空间。首次访问会重新填充缓存；不需要清空 Redis，也不会影响浏览器里的收藏和观看记录。
 
-#### 镜像加速器配置
-为提高 Docker 镜像拉取速度，建议配置镜像加速器：
-
-1. **创建/修改 Docker 配置文件**：
-   ```bash
-   sudo mkdir -p /etc/docker
-   sudo tee /etc/docker/daemon.json <<-'EOF'
-   {
-     "registry-mirrors": [
-       "https://docker.mirrors.ustc.edu.cn",
-       "https://hub-mirror.c.163.com",
-       "https://mirror.baidubce.com"
-     ]
-   }
-   EOF
-   ```
-
-2. **重启 Docker 服务**：
-   ```bash
-   sudo systemctl daemon-reload
-   sudo systemctl restart docker
-   ```
-
-3. **验证配置**：
-   ```bash
-   docker info | grep -A 1 "Registry Mirrors"
-   ```
-
-#### 开发环境
-使用 `docker-compose.yml` 配置文件：
-
-```bash
-$ docker compose up -d
-```
-
-#### 生产环境
-使用 `docker-compose.prod.yml` 配置文件，包含 Redis 缓存服务、日志持久化等生产环境优化：
-
-```bash
-$ docker compose -f docker-compose.prod.yml up -d
-```
-
-**生产环境配置说明：**
-- **服务架构**：包含 frontend、backend、redis 三个服务
-- **端口映射**：
-  - 前端：127.0.0.1:3000 → 容器 80 端口（如需外部访问可改为 `3000:80`）
-  - 后端：127.0.0.1:8888 → 容器 8888 端口
-  - Redis：127.0.0.1:6379 → 容器 6379 端口（仅本地访问）
-- **环境变量**：
-  - `REDIS_URL=redis://redis:6379` - Redis 连接地址
-  - `CACHE_TTL=60` - 缓存时间（秒）
-  - `BANNED_KEYWORDS=测试` - 禁用关键词
-  - `TMDB_ENABLED=true` - 启用 TMDB 元数据（可选）
-  - `TMDB_BASE_URL=https://api.themoviedb.org/3` - TMDB API 地址；使用代理时填写包含 `/3` 的地址（可选）
-  - `TMDB_API_TOKEN=xxx` - TMDB API 访问令牌（可选）
-- **数据持久化**：
-  - 后端日志：主机 `./logs` 目录映射到容器日志目录
-- **依赖关系**：backend 依赖 redis 服务启动
-
-**环境变量自定义：**
-可根据实际需求在 `docker-compose.prod.yml` 中修改环境变量值，或通过 `.env` 文件注入。
-
-使用 Cloudflare Worker 代理时，可将 [cloudflare/tmdb-proxy.js](cloudflare/tmdb-proxy.js) 部署到 Worker，并将 `TMDB_BASE_URL` 设为 `https://你的Worker域名/3`。
-Token 仍配置在后端的 `TMDB_API_TOKEN`，Worker 透传认证头，无需保存 Token。此代理仅覆盖 API，图片仍由浏览器访问 `image.tmdb.org`。
-环境变量每行一项，URL 不使用反斜杠转义。修改后运行 `docker compose -f docker-compose.prod.yml up -d --force-recreate backend` 重新创建后端容器。
+在仓库根目录的 Compose `.env` 中可填写两份 Compose 已引用的 `TMDB_ENABLED`、`TMDB_API_TOKEN` 和 `TMDB_BASE_URL`。如果要在容器里启用 AI 总结，需要通过 Compose 覆盖文件或 `backend.environment` 显式传入 `LLM_API_KEY`、`LLM_MODEL`，以及可选的 `LLM_BASE_URL`；仅写进 Compose `.env` 不会自动传给容器。
 
 ## 📂 项目结构
 
-VodHub 是一个基于 pnpm workspace 的 monorepo，采用现代化的前后端分离架构：
-
-```
-VodHub/
-├── apps/
-│   ├── backend/                    # 后端服务 (Hono + TypeScript)
-│   │   ├── src/
-│   │   │   ├── api/                # API 入口（config 配置端点）
-│   │   │   ├── modules/            # 业务模块
-│   │   │   │   ├── cms/            # CMS 代理模块（统一处理所有 CMS 请求）
-│   │   │   │   └── tmdb/           # TMDB 模块（home, search, detail）
-│   │   │   ├── config/             # 配置（端口、缓存、TMDB 设置等）
-│   │   │   ├── constant/           # 常量定义（状态码、消息、User-Agent 等）
-│   │   │   ├── types/              # 后端类型定义（CMS 响应类型等）
-│   │   │   ├── middleware/         # 中间件（缓存、CORS、压缩、JSON 序列化）
-│   │   │   ├── services/           # 后端服务层
-│   │   │   └── utils/              # 工具函数
-│   │   │       ├── cms/            # CMS 代理处理器（home, homeVod, category, detail, play, search）
-│   │   │       ├── cache/          # 缓存工具（内存 LRU + Redis）
-│   │   │       ├── filters/        # 数据过滤/规范化
-│   │   │       ├── format/         # 格式化工具
-│   │   │       ├── headers/        # HTTP 头常量
-│   │   │       └── logger/         # 日志工具
-│   │   ├── Dockerfile              # 容器化配置
-│   │   └── package.json
-│   └── frontend/                   # 前端应用 (Vite + React 19 + React Router)
-│       ├── src/
-│       │   ├── components/         # 可复用组件
-│       │   │   ├── AiSummary/      # AI 内容摘要
-│       │   │   ├── CmsManagement/  # 视频源管理（CRUD）
-│       │   │   ├── detail/         # 详情相关组件
-│       │   │   ├── Disclaimer/     # 免责声明组件
-│       │   │   ├── FeaturedCarousel/ # TMDB 精选轮播
-│       │   │   ├── Icons/          # 图标组件
-│       │   │   ├── InitProvider/   # 初始化 Provider
-│       │   │   ├── Loading/        # 加载状态组件
-│       │   │   ├── MediaList/      # 通用媒体列表
-│       │   │   ├── SearchTmdb/     # TMDB 全局搜索
-│       │   │   ├── SiteHeader/     # 站点导航（含 TMDB/CMS 切换）
-│       │   │   ├── ThemeProvider/  # 主题 Provider
-│       │   │   ├── ThemeSelector/  # 主题切换
-│       │   │   ├── VodPalyer/      # 视频播放器
-│       │   │   ├── VodSearch/      # 视频源搜索
-│       │   │   ├── VodSites/       # 视频源站点选择器
-│       │   │   └── VodTypes/       # 分类选择器
-│       │   ├── hooks/              # 自定义 Hooks（useTmdb、useIsMobile 等）
-│       │   ├── pages/              # React Router 页面路由
-│       │   │   ├── home/           # 首页（TMDB 轮播 + CMS 内容）
-│       │   │   ├── category/       # 分类页面
-│       │   │   ├── detail/         # 详情页面
-│       │   │   ├── cms/            # 视频源管理页面
-│       │   │   └── setting/        # 设置页面
-│       │   ├── store/              # Zustand 状态管理
-│       │   │   ├── useAppConfigStore.ts   # 应用配置
-│       │   │   ├── useSettingStore.ts     # 设置状态
-│       │   │   ├── useThemeStore.ts       # 主题状态
-│       │   │   ├── useVideoSourcesStore.ts # 视频源管理（替代旧 useCmsStore）
-│       │   │   ├── useVodSitesStore.ts    # 视频源站点状态
-│       │   │   ├── useTmdbStore.ts         # TMDB 首页数据
-│       │   │   ├── useTmdbDetailStore.ts   # TMDB 详情数据
-│       │   │   └── useTmdbMatchStore.ts    # TMDB-CMS 匹配缓存
-│       │   ├── services/           # API 服务层（index.ts, match.ts, vodhub/）
-│       │   ├── utils/              # 工具函数（tmdb, tmdb-match, request）
-│       │   ├── themes/             # 多主题定义
-│       │   └── App.tsx             # 应用根组件
-│       ├── conf/                   # 配置文件（nginx.conf）
-│       ├── index.html              # 入口 HTML
-│       ├── Dockerfile              # 容器化配置
-│       └── package.json
-├── packages/
-│   └── shared/                     # 共享类型和工具
-│       ├── src/types/
-│       │   ├── index.ts            # 核心类型（Namespace, HomeData, ApiResponse 等）
-│       │   └── video-source.ts     # 视频源类型（VideoSource, CRUD 输入类型）
-│       └── package.json
-├── .github/workflows/              # CI/CD 流水线
-├── docker-compose.yml              # 开发环境 Docker 编排
-├── docker-compose.prod.yml         # 生产环境 Docker 编排（含 Redis）
-├── package.json                    # 根 package.json（workspace 配置）
-└── pnpm-workspace.yaml             # pnpm workspace 定义
+```text
+apps/
+  backend/    Hono：配置状态、CMS 代理、TMDB、跨源匹配、AI 总结
+  frontend/   Vite + React 19 + Ant Design 6：路由、界面、播放器、浏览器状态
+packages/
+  shared/     @vodhub/shared：前后端共用类型
 ```
 
-**架构亮点**：
-- **后端**：基于 Hono 的轻量级 API 服务，三大模块（config/cms/tmdb）显式注册，支持多级缓存（内存+Redis）、统一错误处理
-- **CMS 代理**：所有 CMS 视频源通过统一代理入口 `/api/vodhub/cms/proxy` 处理，无需为每个视频源单独编写后端路由
-- **前端**：Vite + React 19 + React Router，Ant Design 6 UI 库，Zustand 状态管理，CSS 变量多主题支持
-- **TMDB 集成**：后端直接调用 TMDB API，提供首页推荐、多类型搜索和详情数据，与 CMS 源互补
-- **视频源管理**：前端通过 `useVideoSourcesStore` 统一管理所有视频源（内置 + 自定义），支持 CRUD 和批量导入
-- **共享**：通过 `@vodhub/shared` 包提供统一的类型定义，确保前后端类型安全
-
-## 🛠 开发命令
+## 🛠️ 常用命令
 
 ```bash
-# 安装依赖
-pnpm install
-
-# 启动所有服务
-pnpm dev
-
-# 类型检查
-pnpm typecheck
-
-# 代码检查
-pnpm lint
-
-# 代码格式化
-pnpm format
-
-# 格式化检查
+pnpm typecheck    # 前端 TypeScript 检查
+pnpm lint        # 前后端 ESLint
 pnpm format:check
-
-# 提交代码
-pnpm commit
+pnpm build       # 构建前后端
 ```
 
-## 🤝 参与共建
-
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](http://makeapullrequest.com)
-
-[贡献指南](./CONTRIBUTING.md)
+参与开发请看 [贡献指南](./CONTRIBUTING.md) 和 [仓库开发约定](./AGENTS.md)。
 
 ## 🚨 免责声明
 

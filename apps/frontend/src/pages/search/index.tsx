@@ -1,14 +1,18 @@
 import { SearchOutlined } from '@ant-design/icons';
-import { Button, Drawer, Flex, Input, Progress, Select } from 'antd';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Button, Drawer, Flex, Input, Progress, Segmented, Select } from 'antd';
+import type { InputRef } from 'antd';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router';
 
 import { useStyles } from './styles';
+import TmdbResults from './TmdbResults';
 
-import PageHeading from '@/components/PageHeading';
 import SearchSuggestions from '@/components/SearchSuggestions';
+import UtilityPage from '@/components/UtilityPage';
+import { useUtilityPageStyles } from '@/components/UtilityPage/styles';
 import useIsMobile from '@/hooks/useIsMobile';
 import { searchSourcesApi } from '@/services';
+import useAppConfigStore from '@/store/useAppConfigStore';
 import useSearchHistoryStore from '@/store/useSearchHistoryStore';
 import useSearchStore from '@/store/useSearchStore';
 import useSettingStore from '@/store/useSettingStore';
@@ -21,35 +25,23 @@ const STATUS_LABELS = { idle: '等待中', loading: '搜索中', success: '已�
 
 export default function SearchPage() {
     const { styles, cx } = useStyles();
+    const { styles: utility } = useUtilityPageStyles();
     const { isMobile } = useIsMobile();
     const [selectedGroupKey, setSelectedGroupKey] = useState<string>();
-    const workspaceRef = useRef<HTMLDivElement>(null);
-    const previousTop = useRef<number | undefined>(undefined);
+    const searchInputRef = useRef<InputRef>(null);
     const [params, setParams] = useSearchParams();
+    const location = useLocation();
+    const { tmdb_enabled: tmdbEnabled, isConfigLoaded } = useAppConfigStore();
+    const isTmdb = params.get('mode') === 'tmdb';
     const query = (params.get('q') || '').trim();
-    const hasQuery = Boolean(query);
-    useLayoutEffect(() => {
-        const node = workspaceRef.current;
-        if (!node) return;
-        const top = node.getBoundingClientRect().top;
-        if (previousTop.current !== undefined && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            const animation = node.animate(
-                [
-                    { transform: `translateY(${previousTop.current - top}px)`, opacity: 0.8 },
-                    { transform: 'translateY(0)', opacity: 1 }
-                ],
-                { duration: 200, easing: 'cubic-bezier(0.2,0.8,0.2,1)' }
-            );
-            previousTop.current = top;
-            return () => animation.cancel();
-        }
-        previousTop.current = top;
-    }, [hasQuery]);
+    useEffect(() => {
+        if (location.state?.focusSearch) searchInputRef.current?.focus();
+    }, [location.key, location.state]);
     useEffect(() => {
         const focus = (event: KeyboardEvent) => {
             if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
                 event.preventDefault();
-                workspaceRef.current?.querySelector('input')?.focus();
+                searchInputRef.current?.focus();
             }
         };
         window.addEventListener('keydown', focus);
@@ -64,7 +56,7 @@ export default function SearchPage() {
     const selected = enabled.filter((source) => scope === 'all' || `custom_${source.id}` === site || source.id === site);
     const sources = selected.map((source) => ({ site: `custom_${source.id}`, name: source.name, url: source.url }));
     const sessionKey = JSON.stringify([query, scope, sources]);
-    const session = useSearchStore((state) => state.sessions[sessionKey]);
+    const session = useSearchStore((state) => (isTmdb ? undefined : state.sessions[sessionKey]));
     const controllerRef = useRef<AbortController | null>(null);
 
     const run = useCallback((key: string, tasks: SearchSourceState[]) => {
@@ -115,6 +107,10 @@ export default function SearchPage() {
 
     useEffect(() => {
         setDraft(query);
+        if (isTmdb) {
+            getPageScrollContainer()?.scrollTo({ top: 0, behavior: 'instant' });
+            return;
+        }
         const store = useSearchStore.getState();
         const cached = store.sessions[sessionKey];
         const scrollContainer = getPageScrollContainer();
@@ -139,7 +135,7 @@ export default function SearchPage() {
         };
         // sessionKey contains the submitted query, scope and full source configuration.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [sessionKey, run]);
+    }, [sessionKey, run, isTmdb]);
 
     const groups = useMemo(
         () =>
@@ -158,6 +154,13 @@ export default function SearchPage() {
     const completed = session?.sources.filter((source) => source.status === 'success' || source.status === 'error').length || 0;
     const updateQuery = (nextScope = scope) => {
         useSearchHistoryStore.getState().add(draft);
+        if (isTmdb) {
+            const next = new URLSearchParams(params);
+            if (draft.trim()) next.set('q', draft.trim());
+            else next.delete('q');
+            setParams(next);
+            return;
+        }
         if (draft.trim() && draft.trim() === query && nextScope === scope && sources.length) {
             controllerRef.current?.abort();
             const tasks: SearchSourceState[] = sources.map((source) => ({ ...source, status: 'idle', page: 0, hasMore: true }));
@@ -170,6 +173,16 @@ export default function SearchPage() {
         if (nextScope === 'current' && site) next.set('site', site);
         setParams(next);
     };
+    const changeMode = (mode: 'sources' | 'tmdb') => {
+        const next = new URLSearchParams(params);
+        if (mode === 'tmdb') next.set('mode', 'tmdb');
+        else next.delete('mode');
+        if (draft.trim()) {
+            next.set('q', draft.trim());
+            useSearchHistoryStore.getState().add(draft);
+        } else next.delete('q');
+        setParams(next);
+    };
     const configurationMessage = !videoSources.length
         ? '还没有视频源，添加后即可搜索'
         : !enabled.length
@@ -178,18 +191,36 @@ export default function SearchPage() {
             ? '当前视频源不可用，请切换到全部启用源或重新选择视频源'
             : '';
 
+    const description = isTmdb
+        ? '查评分、简介和演职员。片库结果不代表已有播放源。'
+        : scope === 'current' && sources[0]
+          ? '仅搜索 ' + sources[0].name + ' 的播放资源。'
+          : '一次搜索多个视频源，同一部作品合并展示。';
+
     return (
-        <section className={cx(styles.page, !query && styles.landing)}>
-            <div ref={workspaceRef} className={styles.workspace}>
-                <PageHeading eyebrow="跨源搜索" title={query ? `搜索“${query}”` : '下一部，想看什么？'} description="一次搜索多个视频源，同一部作品合并展示。" />
+        <UtilityPage title="搜索中心" description={description}>
+            <div className={styles.workspace}>
+                {(tmdbEnabled || isTmdb) && (
+                    <Segmented<'sources' | 'tmdb'>
+                        className={cx(utility.switcher, styles.mode)}
+                        aria-label="搜索类型"
+                        options={[
+                            { label: '找播放源', value: 'sources' },
+                            { label: '查片库（TMDB）', value: 'tmdb', disabled: !tmdbEnabled }
+                        ]}
+                        value={isTmdb ? 'tmdb' : 'sources'}
+                        onChange={changeMode}
+                    />
+                )}
                 <form
-                    className={styles.form}
+                    className={cx(utility.toolbar, styles.form)}
                     onSubmit={(event) => {
                         event.preventDefault();
                         updateQuery();
                     }}
                 >
                     <Input
+                        ref={searchInputRef}
                         className={styles.queryInput}
                         size="large"
                         prefix={<SearchOutlined />}
@@ -199,23 +230,26 @@ export default function SearchPage() {
                         onChange={(event) => setDraft(event.target.value)}
                         allowClear
                     />
-                    <Select
-                        className={styles.scopeSelect}
-                        size="large"
-                        aria-label="搜索范围"
-                        value={scope}
-                        options={[
-                            { value: 'all', label: '全部启用源' },
-                            { value: 'current', label: '当前视频源' }
-                        ]}
-                        onChange={(value) => updateQuery(value)}
-                    />
-                    <Button size="large" type="primary" htmlType="submit" disabled={!draft.trim() || !sources.length}>
+                    {!isTmdb && (
+                        <Select
+                            className={styles.scopeSelect}
+                            size="large"
+                            aria-label="搜索范围"
+                            value={scope}
+                            options={[
+                                { value: 'all', label: '全部启用源' },
+                                { value: 'current', label: '当前视频源' }
+                            ]}
+                            onChange={(value) => updateQuery(value)}
+                        />
+                    )}
+                    <Button size="large" type="primary" htmlType="submit" disabled={!draft.trim() || (isTmdb ? !tmdbEnabled : !sources.length)}>
                         搜索
                     </Button>
                 </form>
                 <SearchSuggestions
                     query={draft}
+                    suggestFromTmdb={isTmdb && draft.trim() !== query}
                     onSelect={(query) => {
                         setDraft(query);
                         useSearchHistoryStore.getState().add(query);
@@ -251,8 +285,16 @@ export default function SearchPage() {
                     </details>
                 </div>
             )}
-            {configurationMessage ? (
-                <div className={styles.empty}>
+            {isTmdb ? (
+                tmdbEnabled ? (
+                    query && <TmdbResults key={query} query={query} />
+                ) : (
+                    <div className={utility.empty} role="status">
+                        {isConfigLoaded ? 'TMDB 片库未启用，请切换到「找播放源」。' : '正在检查 TMDB 配置…'}
+                    </div>
+                )
+            ) : configurationMessage ? (
+                <div className={utility.empty}>
                     <span>{configurationMessage}</span>
                     <Link to="/setting?section=sources">管理视频源</Link>
                 </div>
@@ -312,7 +354,7 @@ export default function SearchPage() {
                     {!busy && !more.length && !pending.length && !failures.length && <p>已加载全部结果</p>}
                 </>
             ) : query ? (
-                <div className={styles.empty} role="status">
+                <div className={utility.empty} role="status">
                     {!query
                         ? '输入片名开始搜索'
                         : busy
@@ -345,6 +387,6 @@ export default function SearchPage() {
                     ))}
                 </div>
             </Drawer>
-        </section>
+        </UtilityPage>
     );
 }

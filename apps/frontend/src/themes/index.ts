@@ -5,6 +5,10 @@ export type ThemeId = 'light' | 'dark';
 export const DEFAULT_THEME: ThemeId = 'light';
 
 export interface ThemeCssVariables {
+    '--color-accent'?: string;
+    '--color-accent-hover'?: string;
+    '--color-accent-ink'?: string;
+    '--color-accent-tint'?: string;
     '--color-primary': string;
     '--color-primary-light': string;
     '--color-bg': string;
@@ -40,6 +44,14 @@ export interface ThemeDefinition {
     config: ThemeConfig;
 }
 
+// Scarlet Dock 的红色只用于动作、当前项和进度；压深后用于白底小字及白字按钮。
+const scarlet = {
+    fill: '#c62c26',
+    hover: '#ab241f',
+    ink: '#a52620',
+    tint: '#fde9e7'
+};
+
 export const themes: Record<ThemeId, ThemeDefinition> = {
     light: {
         id: 'light',
@@ -47,49 +59,53 @@ export const themes: Record<ThemeId, ThemeDefinition> = {
         description: '适合白天浏览',
         isDark: false,
         preview: {
-            primary: '#171717',
+            primary: '#1d2025',
             background: '#ffffff',
-            accent: '#4d4d4d'
+            accent: scarlet.fill
         },
         cssVariables: {
-            '--color-primary': '#171717',
-            '--color-primary-light': '#4d4d4d',
+            '--color-accent': scarlet.fill,
+            '--color-accent-hover': scarlet.hover,
+            '--color-accent-ink': scarlet.ink,
+            '--color-accent-tint': scarlet.tint,
+            '--color-primary': '#1d2025',
+            '--color-primary-light': '#525963',
             '--color-bg': '#ffffff',
             '--color-bg-container': '#ffffff',
-            '--color-bg-elevated': '#fafafa',
-            '--color-text': '#171717',
-            '--color-text-secondary': '#4d4d4d',
-            '--color-text-tertiary': '#666666',
-            '--color-border': 'rgba(0, 0, 0, 0.08)',
-            '--color-border-secondary': 'rgba(0, 0, 0, 0.04)',
-            '--color-bg-container-alpha': 'rgba(255, 255, 255, 0.85)',
-            '--color-bg-elevated-alpha': 'rgba(250, 250, 250, 0.7)',
-            '--color-bg-elevated-hover': 'rgba(235, 235, 235, 0.9)',
-            '--color-primary-alpha-low': 'rgba(23, 23, 23, 0.1)',
-            '--color-primary-alpha-medium': 'rgba(23, 23, 23, 0.3)',
-            '--color-primary-alpha-hover': 'rgba(23, 23, 23, 0.12)',
-            '--color-primary-shadow': 'rgba(23, 23, 23, 0.1)',
+            '--color-bg-elevated': '#eef1f3',
+            '--color-text': '#1d2025',
+            '--color-text-secondary': '#525963',
+            '--color-text-tertiary': '#616873',
+            '--color-border': '#dfe4e8',
+            '--color-border-secondary': '#e8ebee',
+            '--color-bg-container-alpha': 'rgba(255, 255, 255, 0.96)',
+            '--color-bg-elevated-alpha': 'rgba(238, 241, 243, 0.9)',
+            '--color-bg-elevated-hover': '#e2e7ec',
+            '--color-primary-alpha-low': 'rgba(29, 32, 37, 0.08)',
+            '--color-primary-alpha-medium': 'rgba(29, 32, 37, 0.28)',
+            '--color-primary-alpha-hover': 'rgba(29, 32, 37, 0.07)',
+            '--color-primary-shadow': 'rgba(29, 32, 37, 0.08)',
             '--color-overlay': 'rgba(0, 0, 0, 0.5)',
             '--color-overlay-border': 'rgba(255, 255, 255, 0.2)'
         },
         config: {
             algorithm: undefined,
             token: {
-                colorPrimary: '#171717',
+                colorPrimary: '#1d2025',
                 colorBgContainer: '#ffffff',
-                colorBgElevated: '#fafafa',
+                colorBgElevated: '#eef1f3',
                 colorBgLayout: '#ffffff',
-                colorText: '#171717',
-                colorTextSecondary: '#4d4d4d',
-                colorTextTertiary: '#666666',
-                colorBorder: 'rgba(0, 0, 0, 0.08)',
-                colorBorderSecondary: 'rgba(0, 0, 0, 0.04)',
+                colorText: '#1d2025',
+                colorTextSecondary: '#525963',
+                colorTextTertiary: '#616873',
+                colorBorder: '#dfe4e8',
+                colorBorderSecondary: '#e8ebee',
                 borderRadius: 6,
                 fontFamily: '"Inter", "Roboto", "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif'
             },
             components: {
                 Button: {
-                    colorPrimary: '#171717',
+                    colorPrimary: '#1d2025',
                     borderRadius: 6,
                     fontWeight: 500,
                     primaryColor: '#ffffff'
@@ -98,13 +114,14 @@ export const themes: Record<ThemeId, ThemeDefinition> = {
                     borderRadiusLG: 8
                 },
                 Input: {
-                    hoverBorderColor: '#171717',
-                    activeBorderColor: '#171717',
-                    colorBgContainer: '#ffffff',
-                    colorBorder: 'rgba(0, 0, 0, 0.08)',
-                    colorText: '#171717',
-                    colorTextPlaceholder: '#666666',
-                    activeShadow: '0 0 0 1px rgba(23, 23, 23, 0.2)'
+                    colorBorder: '#878f9a',
+                    hoverBorderColor: '#525963',
+                    activeBorderColor: '#1d2025',
+                    colorTextPlaceholder: '#616873',
+                    colorBgContainerDisabled: '#eef1f3',
+                    colorBorderDisabled: '#dfe4e8',
+                    colorTextDisabled: '#737a84',
+                    activeShadow: '0 0 0 2px rgba(29, 32, 37, 0.18)'
                 },
                 Layout: {
                     bodyBg: '#ffffff',
@@ -122,42 +139,43 @@ export const themes: Record<ThemeId, ThemeDefinition> = {
                 },
                 Select: {
                     colorBgContainer: '#ffffff',
-                    colorBorder: 'rgba(0, 0, 0, 0.08)',
-                    colorText: '#171717',
-                    colorTextPlaceholder: '#666666',
-                    optionSelectedBg: 'rgba(23, 23, 23, 0.1)',
-                    optionSelectedColor: '#171717',
-                    optionActiveBg: 'rgba(235, 235, 235, 0.8)',
+                    colorBorder: '#dfe4e8',
+                    colorText: '#1d2025',
+                    colorTextPlaceholder: '#616873',
+                    optionSelectedBg: '#e2e7ec',
+                    optionSelectedColor: '#1d2025',
+                    optionActiveBg: '#eef1f3',
+                    controlItemBgActiveHover: '#e2e7ec',
                     selectorBg: '#ffffff'
                 },
                 Tabs: {
-                    itemColor: '#666666',
-                    itemSelectedColor: '#171717',
-                    itemHoverColor: '#171717',
-                    inkBarColor: '#171717',
-                    itemActiveColor: '#171717'
+                    itemColor: '#616873',
+                    itemSelectedColor: '#1d2025',
+                    itemHoverColor: '#1d2025',
+                    inkBarColor: scarlet.fill,
+                    itemActiveColor: '#1d2025'
                 },
                 Steps: {
-                    colorPrimary: '#171717',
-                    colorText: '#171717',
-                    colorTextDescription: '#666666',
-                    colorIcon: '#666666',
-                    colorPrimaryBorder: '#171717'
+                    colorPrimary: '#1d2025',
+                    colorText: '#1d2025',
+                    colorTextDescription: '#616873',
+                    colorIcon: '#616873',
+                    colorPrimaryBorder: '#1d2025'
                 },
                 Descriptions: {
-                    colorText: '#171717',
-                    colorTextSecondary: '#4d4d4d',
-                    colorTextTertiary: '#666666',
-                    labelColor: '#666666',
-                    contentColor: '#4d4d4d'
+                    colorText: '#1d2025',
+                    colorTextSecondary: '#525963',
+                    colorTextTertiary: '#616873',
+                    labelColor: '#616873',
+                    contentColor: '#525963'
                 },
                 Typography: {
-                    colorText: '#4d4d4d',
-                    colorTextSecondary: '#666666'
+                    colorText: '#525963',
+                    colorTextSecondary: '#616873'
                 },
                 Form: {
-                    labelColor: '#4d4d4d',
-                    labelRequiredMarkColor: '#171717'
+                    labelColor: '#525963',
+                    labelRequiredMarkColor: '#1d2025'
                 }
             }
         }
@@ -200,7 +218,19 @@ export const themes: Record<ThemeId, ThemeDefinition> = {
                 colorTextTertiary: '#999999',
                 borderRadius: 8
             },
-            components: { Button: { primaryColor: '#111111' } }
+            components: {
+                Button: { primaryColor: '#111111' },
+                Input: {
+                    colorBorder: '#6b6b6b',
+                    hoverBorderColor: '#a3a3a3',
+                    activeBorderColor: '#ededed',
+                    colorTextPlaceholder: '#a3a3a3',
+                    colorBgContainerDisabled: '#262626',
+                    colorBorderDisabled: '#3a3a3a',
+                    colorTextDisabled: '#858585',
+                    activeShadow: '0 0 0 2px rgba(237, 237, 237, 0.22)'
+                }
+            }
         }
     }
 };

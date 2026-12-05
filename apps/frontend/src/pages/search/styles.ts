@@ -2,47 +2,66 @@ import { createStyles } from 'antd-style';
 
 export const useStyles = createStyles(({ css }) => ({
     workspace: css`
-        width: 100%;
-        min-width: 0;
+        width: min(100%, 880px);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    `,
+    mode: css`
+        align-self: flex-start;
+        && {
+            --vod-next-segmented-item-selected-bg: var(--color-bg-container);
+        }
+        html[data-theme='light'] && {
+            --vod-next-segmented-item-selected-bg: var(--color-bg-elevated-hover);
+        }
+        .vod-next-segmented-item-selected {
+            box-shadow: var(--shadow-border);
+            font-weight: 600;
+        }
+        label {
+            min-height: 38px;
+            display: flex;
+            align-items: center;
+        }
+        @media (max-width: 767px) {
+            label {
+                min-height: 44px;
+            }
+        }
+    `,
+    tmdbResults: css`
         display: flex;
         flex-direction: column;
         gap: 16px;
-        padding: 0 clamp(14px, 3vw, 32px) clamp(14px, 3vw, 28px);
-        border: 1px solid var(--color-border);
-        border-radius: var(--radius-panel);
-        background: var(--color-bg-elevated);
-        @media (max-width: 767px) {
-            padding-top: 10px;
-        }
-    `,
-    landing: css`
-        > div:first-child {
-            max-width: 880px;
-            margin: clamp(12px, 6vh, 56px) auto 0;
-        }
-    `,
-    page: css`
-        display: flex;
-        flex-direction: column;
-        gap: 24px;
-        padding: 0 0 32px;
+        color: var(--color-text-secondary);
     `,
     form: css`
-        display: flex;
-        gap: 12px;
-        align-items: center;
-        flex-wrap: wrap;
+        > button {
+            flex-shrink: 0;
+        }
     `,
     queryInput: css`
         flex: 1 !important;
         min-width: 180px;
         width: auto !important;
+        @media (max-width: 767px) {
+            && {
+                min-height: 44px;
+            }
+        }
         @media (max-width: 640px) {
             flex-basis: 100% !important;
         }
     `,
     scopeSelect: css`
         width: 160px !important;
+        @media (max-width: 767px) {
+            && {
+                --vod-next-select-height: 44px;
+                min-height: 44px;
+            }
+        }
         @media (max-width: 640px) {
             flex: 1;
         }
@@ -206,18 +225,5 @@ export const useStyles = createStyles(({ css }) => ({
             padding: 6px 8px;
             font-size: 12px;
         }
-    `,
-    empty: css`
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-direction: column;
-        min-height: 180px;
-        padding: 24px;
-        border: 1px dashed var(--color-border);
-        border-radius: var(--radius-panel);
-        gap: 16px;
-        text-align: center;
-        color: var(--color-text-secondary);
     `
 }));

@@ -12,13 +12,13 @@ import {
     MoreOutlined
 } from '@ant-design/icons';
 import type { CreateVideoSourceInput, ImportMode, ImportVideoSourceItem, VideoSource } from '@vodhub/shared/types/video-source';
-import { useSize } from 'ahooks';
 import { App, Button, Dropdown, Empty, Pagination, Table, Tag, Space, Modal, Form, Input, Switch, Typography, Descriptions, Radio, Upload } from 'antd';
 import type { Breakpoint, TableProps } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 
 import { useStyles } from './styles';
 
+import useIsMobile from '@/hooks/useIsMobile';
 import useSettingStore from '@/store/useSettingStore';
 import useSourceHealthStore from '@/store/useSourceHealthStore';
 import useSubscriptionStore from '@/store/useSubscriptionStore';
@@ -49,9 +49,7 @@ const downloadJson = (data: unknown, filename: string) => {
 const CmsManagement = () => {
     const { message, modal } = App.useApp();
     const { styles } = useStyles();
-    const rootRef = useRef<HTMLDivElement>(null);
-    const size = useSize(rootRef);
-    const compact = (size?.width || 0) < 900;
+    const { isMobile } = useIsMobile();
     const healthController = useRef<AbortController | null>(null);
     const [healthJob, setHealthJob] = useState<string | null>(null);
     const [page, setPage] = useState(1);
@@ -501,7 +499,7 @@ const CmsManagement = () => {
     ];
 
     return (
-        <div ref={rootRef} className={styles.root}>
+        <div className={styles.root}>
             <div className={styles.toolbar}>
                 <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>
                     添加视频源
@@ -549,7 +547,7 @@ const CmsManagement = () => {
                 </Dropdown>
             </div>
             <p className={styles.hint}>编号越小，搜索优先级越高。检测仅代表接口可达，不保证影片可播放；结果仅在本次会话保留。</p>
-            {compact ? (
+            {isMobile ? (
                 <div aria-label="视频源列表" aria-busy={isLoading}>
                     {!videoSources.length && <Empty description="暂无视频源，请添加或导入" />}
                     <div className={styles.sourceList}>
@@ -574,7 +572,16 @@ const CmsManagement = () => {
                             </article>
                         ))}
                     </div>
-                    <Pagination className={styles.pagination} current={page} total={videoSources.length} pageSize={10} hideOnSinglePage showSizeChanger={false} onChange={setPage} />
+                    <Pagination
+                        className={styles.pagination}
+                        current={page}
+                        total={videoSources.length}
+                        pageSize={10}
+                        simple={{ readOnly: true }}
+                        hideOnSinglePage
+                        showSizeChanger={false}
+                        onChange={setPage}
+                    />
                 </div>
             ) : (
                 <Table<VideoSource>

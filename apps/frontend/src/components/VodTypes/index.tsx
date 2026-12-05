@@ -1,3 +1,5 @@
+import { SearchOutlined } from '@ant-design/icons';
+import { Button } from 'antd';
 import { useCallback, useEffect, useState, useRef, useMemo } from 'react';
 import { useNavigate, useLocation, useSearchParams } from 'react-router';
 import store from 'store2';
@@ -5,6 +7,7 @@ import store from 'store2';
 import { useStyles } from './styles';
 
 import { homeApi } from '@/services';
+import useVideoSourcesStore from '@/store/useVideoSourcesStore';
 
 interface VodTypesProps {
     site: string;
@@ -22,6 +25,8 @@ const VodTypes: React.FC<VodTypesProps> = ({ site }) => {
     const scrollContainerRef = useRef<HTMLDivElement>(null);
     const { styles, cx } = useStyles();
 
+    const sourceName = useVideoSourcesStore((state) => state.videoSources.find((source) => source.enabled && (source.id === site || `custom_${source.id}` === site))?.name);
+    const searchLabel = sourceName ? `仅搜 ${sourceName}` : '';
     const navigate = useNavigate();
     const location = useLocation();
     const [searchParams] = useSearchParams();
@@ -57,7 +62,7 @@ const VodTypes: React.FC<VodTypesProps> = ({ site }) => {
     useEffect(() => {
         store.set('vod_next_home_data', []);
 
-        getHome(site);
+        if (site) void getHome(site);
     }, [site, getHome]);
 
     const updateScrollButtons = () => {
@@ -94,10 +99,10 @@ const VodTypes: React.FC<VodTypesProps> = ({ site }) => {
 
     const handleTabClick = (key: string) => {
         if (key === 'all') {
-            navigate('/cms');
+            navigate(`/cms?id=${encodeURIComponent(site)}`);
         } else {
             const name = items.find((item) => item.key === key)?.label || '';
-            navigate(`/cms/category?id=${key}&name=${name}&site=${site}`);
+            navigate(`/cms/category?${new URLSearchParams({ id: key, name, site })}`);
         }
     };
 
@@ -137,6 +142,18 @@ const VodTypes: React.FC<VodTypesProps> = ({ site }) => {
                     </button>
                 )}
             </div>
+            {sourceName && (
+                <Button
+                    className={styles.sourceSearch}
+                    icon={<SearchOutlined />}
+                    aria-label={searchLabel}
+                    title={searchLabel}
+                    autoInsertSpace={false}
+                    onClick={() => navigate(`/search?${new URLSearchParams({ scope: 'current', site })}`, { state: { focusSearch: true } })}
+                >
+                    <span className={styles.sourceSearchLabel}>{searchLabel}</span>
+                </Button>
+            )}
         </div>
     );
 };

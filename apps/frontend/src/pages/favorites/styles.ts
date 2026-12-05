@@ -1,11 +1,60 @@
 import { createStyles } from 'antd-style';
 
 export const useStyles = createStyles(({ css }) => ({
-    page: css`
-        padding: 0 0 32px;
-        display: flex;
-        flex-direction: column;
-        gap: 24px;
+    toolbar: css`
+        @media (max-width: 767px) {
+            .vod-next-select {
+                --vod-next-select-height: 44px;
+                min-height: 44px;
+            }
+        }
+    `,
+    filters: css`
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 4px;
+        width: min(100%, 370px);
+    `,
+    filterButton: css`
+        && {
+            gap: 4px;
+            min-width: 0;
+            padding-inline: 4px;
+            height: 38px;
+            font-size: 13px;
+            color: var(--color-text-secondary);
+        }
+        &&[aria-pressed='true'] {
+            background: var(--color-bg-container);
+            box-shadow: var(--shadow-border);
+            color: var(--color-text);
+            font-weight: 600;
+        }
+        html[data-theme='light'] &&[aria-pressed='true'] {
+            background: var(--color-bg-elevated-hover);
+        }
+        small {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: var(--color-text-tertiary);
+            font-size: 11px;
+        }
+        @media (max-width: 767px) {
+            && {
+                height: 44px;
+            }
+        }
+    `,
+    bulk: css`
+        margin-inline-start: auto;
+        @media (max-width: 767px) {
+            width: 100%;
+            margin-inline-start: 0;
+            > button {
+                min-height: 44px;
+            }
+        }
     `,
     grid: css`
         display: grid;
@@ -82,13 +131,5 @@ export const useStyles = createStyles(({ css }) => ({
             height: 100%;
             object-fit: cover;
         }
-    `,
-    empty: css`
-        min-height: 240px;
-        display: grid;
-        place-content: center;
-        text-align: center;
-        gap: 16px;
-        color: var(--color-text-secondary);
     `
 }));

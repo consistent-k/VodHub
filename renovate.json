@@ -1,6 +1,7 @@
 {
     "$schema": "https://docs.renovatebot.com/renovate-schema.json",
     "extends": ["config:recommended"],
+    "rangeStrategy": "bump",
     "timezone": "Asia/Singapore",
     "schedule": ["before 12pm on friday"],
     "prConcurrentLimit": 10,

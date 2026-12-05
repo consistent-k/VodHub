@@ -95,6 +95,14 @@ export const useStyles = createStyles(({ css }) => ({
             background: var(--color-image-text-secondary);
             color: var(--color-image-backdrop);
         }
+        html[data-theme='light'] & {
+            background: var(--color-accent);
+            color: var(--color-image-text);
+            &:hover {
+                background: var(--color-accent-hover);
+                color: var(--color-image-text);
+            }
+        }
     `,
     controls: css`
         position: absolute;

@@ -235,6 +235,15 @@ export const useStyles = createStyles(({ css }) => ({
             background: var(--color-primary);
             color: var(--color-bg-container);
         }
+        html[data-theme='light'] & {
+            background: var(--color-bg-elevated-hover);
+            border-color: var(--color-accent);
+            color: var(--color-text);
+            &:hover {
+                background: var(--color-bg-elevated-hover);
+                color: var(--color-text);
+            }
+        }
     `,
     quickActions: css`
         display: flex;
