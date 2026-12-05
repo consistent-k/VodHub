@@ -8,49 +8,57 @@ export const useStyles = createStyles(({ css }) => ({
         margin: 0 auto;
         padding-bottom: 12px;
     `,
-    header: css`
-        margin-bottom: 22px;
-        h1 {
-            margin: 0 0 6px;
-            font-size: 26px;
-            line-height: 1.4;
-            font-weight: 650;
-        }
-        p {
-            margin: 0;
-            color: var(--color-text-secondary);
-            line-height: 1.7;
-            font-size: 13px;
-        }
-        @media (max-width: 799px) {
-            margin-bottom: 16px;
-            h1 {
-                font-size: 22px;
-            }
+    workspace: css`
+        display: grid;
+        grid-template-columns: minmax(140px, 184px) minmax(0, 1fr);
+        gap: clamp(16px, 3vw, 30px);
+        align-items: start;
+        margin-top: 22px;
+        @media (max-width: 767px) {
+            grid-template-columns: minmax(0, 1fr);
+            margin-top: 16px;
         }
     `,
     navigation: css`
         display: grid;
-        grid-template-columns: 1.5fr 1fr 1fr 1fr;
-        max-width: 480px;
         gap: 4px;
-        padding: 4px;
+        padding: 6px;
         border: 1px solid var(--color-border);
-        border-radius: 10px;
+        border-radius: var(--radius-card);
         background: var(--color-bg-elevated);
-        margin-bottom: 24px;
+        @media (max-width: 767px) {
+            grid-template-columns: 1.55fr repeat(3, 1fr);
+        }
+    `,
+    context: css`
+        padding-bottom: 16px;
+        margin-bottom: 4px;
+        h2 {
+            margin: 0 0 4px;
+            font-size: 20px;
+        }
+        p {
+            margin: 0;
+            font-size: 13px;
+            color: var(--color-text-secondary);
+        }
     `,
     navButton: css`
         && {
             min-width: 0;
-            height: 40px;
+            justify-content: flex-start;
+            height: 44px;
             padding-inline: 8px;
             font-size: 13px;
             color: var(--color-text-secondary);
         }
-        @media (max-width: 799px) {
+        @media (max-width: 767px) {
             && {
-                height: 44px;
+                justify-content: center;
+                padding-inline: 4px;
+                .vod-next-btn-icon {
+                    display: none;
+                }
             }
         }
     `,
@@ -67,10 +75,12 @@ export const useStyles = createStyles(({ css }) => ({
     `,
     section: css`
         min-width: 0;
-        padding-bottom: 24px;
+        padding: clamp(14px, 2.5vw, 24px);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-panel);
+        background: var(--color-bg-container);
         & + & {
-            padding-top: 24px;
-            border-top: 1px solid var(--color-border);
+            margin-top: 14px;
         }
     `,
     sectionHeading: css`
@@ -122,6 +132,7 @@ export const useStyles = createStyles(({ css }) => ({
         }
     `,
     subscription: css`
+        margin-top: 14px;
         background: var(--color-bg-container);
         border-color: var(--color-border);
         .vod-next-collapse-header {

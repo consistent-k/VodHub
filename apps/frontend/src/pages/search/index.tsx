@@ -5,6 +5,7 @@ import { Link, useSearchParams } from 'react-router';
 
 import { useStyles } from './styles';
 
+import PageHeading from '@/components/PageHeading';
 import SearchSuggestions from '@/components/SearchSuggestions';
 import useIsMobile from '@/hooks/useIsMobile';
 import { searchSourcesApi } from '@/services';
@@ -180,15 +181,7 @@ export default function SearchPage() {
     return (
         <section className={cx(styles.page, !query && styles.landing)}>
             <div ref={workspaceRef} className={styles.workspace}>
-                <header className={styles.searchHeader}>
-                    {!query && (
-                        <span className={styles.searchMark} aria-hidden="true">
-                            <SearchOutlined />
-                        </span>
-                    )}
-                    <h1>{query ? `搜索“${query}”` : '下一部，想看什么？'}</h1>
-                    <p>一次搜索，查找多个视频源中的电影和剧集。</p>
-                </header>
+                <PageHeading eyebrow="跨源搜索" title={query ? `搜索“${query}”` : '下一部，想看什么？'} description="一次搜索多个视频源，同一部作品合并展示。" />
                 <form
                     className={styles.form}
                     onSubmit={(event) => {
@@ -246,19 +239,22 @@ export default function SearchPage() {
                         </Flex>
                     </Flex>
                     {busy && <Progress percent={Math.round((completed / session.sources.length) * 100)} showInfo={false} size="small" />}
-                    <div className={styles.sourceList}>
-                        {session.sources.map((source) => (
-                            <span key={source.site}>
-                                {source.name} · {source.error || STATUS_LABELS[source.status]}
-                            </span>
-                        ))}
-                    </div>
+                    <details className={styles.sourceDetails}>
+                        <summary>查看各源状态</summary>
+                        <div className={styles.sourceList}>
+                            {session.sources.map((source) => (
+                                <span key={source.site}>
+                                    {source.name} · {source.error || STATUS_LABELS[source.status]}
+                                </span>
+                            ))}
+                        </div>
+                    </details>
                 </div>
             )}
             {configurationMessage ? (
                 <div className={styles.empty}>
                     <span>{configurationMessage}</span>
-                    <Link to="/setting">管理视频源</Link>
+                    <Link to="/setting?section=sources">管理视频源</Link>
                 </div>
             ) : session?.results.length ? (
                 <>

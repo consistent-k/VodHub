@@ -14,7 +14,7 @@ export const useStyles = createStyles(({ css }) => ({
         gap: 20px;
     `,
     withEpisodes: css`
-        grid-template-columns: minmax(0, 1fr) 320px;
+        grid-template-columns: minmax(0, 1fr) clamp(280px, 25vw, 340px);
     `,
     watch: css`
         min-width: 0;
@@ -23,7 +23,7 @@ export const useStyles = createStyles(({ css }) => ({
         position: relative;
         width: 100%;
         aspect-ratio: 16 / 9;
-        border-radius: 12px;
+        border-radius: var(--radius-panel);
         background: var(--color-image-backdrop);
         color: var(--color-image-text);
         > div {
@@ -56,7 +56,7 @@ export const useStyles = createStyles(({ css }) => ({
     `,
     title: css`
         margin: 0;
-        font-size: 24px;
+        font-size: clamp(21px, 2.6vw, 36px);
         font-weight: 650;
         line-height: 1.4;
         letter-spacing: -0.5px;
@@ -80,7 +80,11 @@ export const useStyles = createStyles(({ css }) => ({
     `,
     actions: css`
         flex-shrink: 0;
-        max-width: 42%;
+        max-width: 50%;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 8px;
         @media (max-width: 799px) {
             button {
                 min-height: 40px;
@@ -97,8 +101,39 @@ export const useStyles = createStyles(({ css }) => ({
         min-width: 0;
         padding: 4px 16px;
         border: 1px solid var(--color-border);
-        border-radius: 12px;
+        border-radius: var(--radius-panel);
         background: var(--color-bg-container);
+    `,
+    playlistHeading: css`
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 15px 0 12px;
+        border-bottom: 1px solid var(--color-border);
+        > div {
+            min-width: 0;
+        }
+        h2 {
+            margin: 0;
+            font-size: 17px;
+        }
+        p {
+            margin: 4px 0 0;
+            color: var(--color-text-secondary);
+            font-size: 12px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        > span {
+            flex-shrink: 0;
+            font-size: 12px;
+            color: var(--color-text-secondary);
+            padding: 3px 7px;
+            border-radius: 6px;
+            background: var(--color-bg-elevated);
+        }
     `,
     panels: css`
         .vod-next-collapse-header {
@@ -222,8 +257,9 @@ export const useStyles = createStyles(({ css }) => ({
     movieControls: css`
         padding: 0 16px;
         border: 1px solid var(--color-border);
-        border-radius: 10px;
+        border-radius: var(--radius-card);
         margin-top: 4px;
+        background: var(--color-bg-container);
     `,
     drawer: css`
         .vod-next-drawer-content {

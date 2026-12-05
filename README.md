@@ -17,7 +17,7 @@ VodHub 是一个完整的视频聚合解决方案，包含两个核心部分：
 - 📦 支持标准 CMS 视频源和 TMDB 元数据
 - 🖥 提供视频分类、搜索、详情、播放等页面
 - 🐳 支持 PC、手机端页面自适应
-- 🎨 内置多套主题 一键切换
+- 🎨 深色观影与浅色模式，一键切换
 - ⚙️ 支持自定义 CMS 视频源管理
 
 ## 📸 界面展示
@@ -30,12 +30,6 @@ VodHub 是一个完整的视频聚合解决方案，包含两个核心部分：
 
 #### 播放页
 ![播放页](/apps/frontend/docs/images/play.png)
-
-#### CMS配置、主题选择
-![设置页](/apps/frontend/docs/images/theme1.png)
-
-#### Claude风格主题
-![claude风格](/apps/frontend/docs/images/theme.png)
 
 ## 🖥 开发环境
 

@@ -3,60 +3,29 @@ import { createStyles } from 'antd-style';
 export const useStyles = createStyles(({ css }) => ({
     workspace: css`
         width: 100%;
+        min-width: 0;
         display: flex;
         flex-direction: column;
-        gap: 24px;
+        gap: 16px;
+        padding: 0 clamp(14px, 3vw, 32px) clamp(14px, 3vw, 28px);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-panel);
+        background: var(--color-bg-elevated);
+        @media (max-width: 767px) {
+            padding-top: 10px;
+        }
     `,
     landing: css`
-        & > div:first-child {
-            max-width: 820px;
-            margin: clamp(24px, 8vh, 80px) auto 0;
+        > div:first-child {
+            max-width: 880px;
+            margin: clamp(12px, 6vh, 56px) auto 0;
         }
-        & h1 {
-            font-size: clamp(28px, 4vw, 40px);
-        }
-        & header {
-            text-align: center;
-        }
-        @media (max-width: 767px) {
-            & > div:first-child {
-                margin-top: 24px;
-            }
-        }
-    `,
-    searchHeader: css`
-        h1 {
-            overflow-wrap: anywhere;
-        }
-        p {
-            font-size: 14px;
-        }
-    `,
-    searchMark: css`
-        display: grid;
-        place-items: center;
-        width: 56px;
-        height: 56px;
-        margin: 0 auto 24px;
-        border-radius: 16px;
-        background: var(--color-primary-alpha-low);
-        color: var(--color-primary);
-        font-size: 26px;
     `,
     page: css`
         display: flex;
         flex-direction: column;
         gap: 24px;
         padding: 0 0 32px;
-        h1 {
-            margin: 0;
-            font-size: clamp(24px, 4vw, 32px);
-            letter-spacing: -0.03em;
-        }
-        p {
-            margin: 8px 0 0;
-            color: var(--color-text-secondary);
-        }
     `,
     form: css`
         display: flex;
@@ -83,6 +52,14 @@ export const useStyles = createStyles(({ css }) => ({
         gap: 10px;
         flex-direction: column;
         color: var(--color-text-secondary);
+    `,
+    sourceDetails: css`
+        > summary {
+            width: fit-content;
+            min-height: 32px;
+            cursor: pointer;
+            font-size: 13px;
+        }
     `,
     sourceList: css`
         display: flex;
@@ -205,7 +182,7 @@ export const useStyles = createStyles(({ css }) => ({
     `,
     poster: css`
         aspect-ratio: 2 / 3;
-        border-radius: 12px;
+        border-radius: var(--radius-card);
         overflow: hidden;
         background: var(--color-bg-elevated);
         border: 1px solid var(--color-border-secondary);
@@ -235,7 +212,10 @@ export const useStyles = createStyles(({ css }) => ({
         align-items: center;
         justify-content: center;
         flex-direction: column;
-        min-height: 240px;
+        min-height: 180px;
+        padding: 24px;
+        border: 1px dashed var(--color-border);
+        border-radius: var(--radius-panel);
         gap: 16px;
         text-align: center;
         color: var(--color-text-secondary);

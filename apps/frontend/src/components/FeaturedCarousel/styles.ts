@@ -1,105 +1,131 @@
 import { createStyles } from 'antd-style';
 
 export const useStyles = createStyles(({ css }) => ({
-    carousel: css`
-        width: 100%;
-        border-radius: 16px;
-    `,
-    slide: css`
+    hero: css`
+        isolation: isolate;
         position: relative;
-        cursor: pointer;
-        height: clamp(300px, calc(var(--featured-available-height, 100dvh) * 0.5), 380px);
-        border-radius: 16px;
+        display: flex;
+        align-items: flex-end;
+        min-height: clamp(340px, 36vw, 500px);
+        border-radius: 24px;
         overflow: hidden;
-        @media (max-width: 768px) {
-            height: clamp(260px, 65vw, 380px);
+        background: var(--color-image-backdrop);
+        color: var(--color-image-text);
+        @media (max-width: 767px) {
+            min-height: clamp(360px, 112vw, 460px);
+            border-radius: 18px;
         }
     `,
     backdrop: css`
         position: absolute;
+        z-index: -2;
         inset: 0;
-        background-size: cover;
-        background-position: right top;
-        background-repeat: no-repeat;
-        background-color: var(--color-image-backdrop);
-        @media (max-width: 768px) {
-            background-position: 65% center;
-        }
+        height: 100%;
+        width: 100%;
+        object-fit: cover;
+        object-position: 65% center;
     `,
-    overlay: css`
+    scrim: css`
         position: absolute;
+        z-index: -1;
         inset: 0;
-        background: linear-gradient(90deg, var(--color-image-scrim-strong) 0%, var(--color-image-scrim) 40%, var(--color-image-scrim-soft) 65%, transparent 100%);
-        display: flex;
-        align-items: center;
-        @media (max-width: 768px) {
-            align-items: flex-end;
-            background: linear-gradient(to top, var(--color-image-scrim-strong) 0%, var(--color-image-scrim) 45%, transparent 100%);
+        background: linear-gradient(90deg, var(--color-image-scrim-strong), var(--color-image-scrim) 35%, transparent 77%), linear-gradient(0deg, var(--color-image-scrim-strong), transparent 56%);
+        @media (max-width: 767px) {
+            background: linear-gradient(0deg, var(--color-image-scrim-strong) 10%, var(--color-image-scrim) 45%, transparent 100%);
         }
     `,
     content: css`
-        padding: 28px 48px;
-        max-width: 640px;
-        width: 62%;
-        @media (min-width: 769px) and (max-width: 1023px) {
-            width: 76%;
-            padding: 24px 32px;
-        }
-        @media (max-width: 768px) {
+        width: min(65%, 620px);
+        padding: 38px 42px;
+        @media (max-width: 767px) {
             width: 100%;
-            padding: 24px;
+            padding: 24px 20px 76px;
         }
     `,
-    meta: css`
-        display: flex;
-        align-items: center;
-        gap: 12px;
+    kicker: css`
         margin-bottom: 12px;
-    `,
-    year: css`
         color: var(--color-image-text-secondary);
-        font-size: 14px;
-        font-weight: 500;
+        font-size: 12px;
+        font-weight: 650;
+        letter-spacing: 0.18em;
     `,
     title: css`
-        font-size: 28px;
-        font-weight: 700;
-        color: var(--color-image-text);
-        letter-spacing: -0.5px;
-        line-height: 1.3;
-        margin: 0 0 8px;
+        margin: 0 0 12px;
+        font-size: clamp(28px, 4.6vw, 64px);
+        font-weight: 750;
+        letter-spacing: -0.035em;
+        line-height: 1.08;
         display: -webkit-box;
-        -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
         overflow: hidden;
         overflow-wrap: anywhere;
-        @media (max-width: 768px) {
-            font-size: 20px;
+    `,
+    meta: css`
+        margin: 0;
+        font-size: 13px;
+        font-weight: 550;
+        color: var(--color-image-text-secondary);
+    `,
+    overview: css`
+        max-width: 44ch;
+        margin: 10px 0 0;
+        color: var(--color-image-text-secondary);
+        font-size: 14px;
+        line-height: 1.65;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
+    `,
+    action: css`
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 44px;
+        margin-top: 20px;
+        padding: 0 16px;
+        border-radius: 8px;
+        background: var(--color-image-text);
+        color: var(--color-image-backdrop);
+        font-size: 14px;
+        font-weight: 650;
+        text-decoration: none;
+        &:hover {
+            background: var(--color-image-text-secondary);
+            color: var(--color-image-backdrop);
         }
     `,
-    rating: css`
+    controls: css`
+        position: absolute;
+        right: 28px;
+        bottom: 28px;
         display: flex;
         align-items: center;
         gap: 8px;
-        margin-bottom: 12px;
-    `,
-    score: css`
-        color: var(--color-image-text);
-        font-size: 14px;
-        font-weight: 600;
-    `,
-    overview: css`
-        color: var(--color-image-text-secondary);
-        font-size: 14px;
-        line-height: 1.6;
-        margin: 0;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-        @media (max-width: 768px) {
-            -webkit-line-clamp: 2;
-            font-size: 13px;
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+        span:first-child {
+            color: var(--color-image-text-secondary);
+            margin-right: 4px;
+        }
+        button {
+            display: grid;
+            place-items: center;
+            width: 44px;
+            height: 44px;
+            border: 1px solid var(--color-overlay-border);
+            border-radius: 50%;
+            background: var(--color-image-scrim);
+            color: var(--color-image-text);
+            cursor: pointer;
+            &:hover {
+                background: var(--color-image-scrim-strong);
+            }
+        }
+        @media (max-width: 767px) {
+            right: 20px;
+            bottom: 16px;
         }
     `
 }));

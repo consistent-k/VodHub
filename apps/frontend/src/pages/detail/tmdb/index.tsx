@@ -20,7 +20,7 @@ import type { DetailData } from '@/types';
 import type { TmdbCastMember, TmdbDetail, TmdbDetailData, TmdbMediaItem } from '@/types/tmdb';
 import { getHistoryId } from '@/utils/history';
 import { scrollPageToTop } from '@/utils/pageScroll';
-import { getPosterUrl } from '@/utils/tmdb';
+import { getBackdropUrl, getPosterUrl } from '@/utils/tmdb';
 
 const TmdbDetailPage: React.FC = () => {
     const { tmdbId } = useParams<{ tmdbId: string }>();
@@ -320,14 +320,19 @@ const TmdbDetailPage: React.FC = () => {
                 ) : (
                     <section className={styles.pending} aria-label="查找播放源">
                         <div className={styles.pendingSurface}>
-                            <span className={styles.pendingIcon} aria-hidden="true">
-                                ▷
-                            </span>
-                            <span role="status">{isLoadingCms ? '正在准备播放…' : isMatching ? '正在查找可用播放源…' : '选择播放源，开始观看'}</span>
-                        </div>
-                        <div className={styles.pendingTitle}>
-                            <h1>{detail.title}</h1>
-                            {favorite}
+                            {detail.backdropPath && <img className={styles.pendingBackdrop} src={getBackdropUrl(detail.backdropPath, 'w1280')} alt="" fetchPriority="high" />}
+                            <div className={styles.pendingTitle}>
+                                <div>
+                                    <p>
+                                        {[mediaType === 'tv' ? '剧集' : '电影', detail.releaseDate?.slice(0, 4), detail.voteAverage > 0 ? `TMDB ${detail.voteAverage.toFixed(1)}` : null]
+                                            .filter(Boolean)
+                                            .join(' · ')}
+                                    </p>
+                                    <h1>{detail.title}</h1>
+                                    <span role="status">{isLoadingCms ? '正在准备播放…' : isMatching ? '正在查找可用播放源…' : '选择播放源，开始观看'}</span>
+                                </div>
+                                {favorite}
+                            </div>
                         </div>
                         {sourceError && <p role="alert">这个播放源暂时无法加载，请选择其他播放源</p>}
                         {seasonControls}

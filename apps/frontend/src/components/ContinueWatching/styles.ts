@@ -19,6 +19,93 @@ export const useStyles = createStyles(({ css }) => ({
             color: var(--color-text-secondary);
         }
     `,
+    resumeShelf: css`
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: calc((100% - 48px) / 4);
+        gap: 16px;
+        margin: -4px -4px 0;
+        padding: 4px 4px 8px;
+        list-style: none;
+        overflow-x: auto;
+        overscroll-behavior-inline: contain;
+        scroll-snap-type: x proximity;
+        scroll-padding-inline: 4px;
+        li {
+            min-width: 0;
+            scroll-snap-align: start;
+        }
+        @media (max-width: 1024px) {
+            grid-auto-columns: calc((100% - 32px) / 3);
+        }
+        @media (max-width: 767px) {
+            grid-auto-columns: clamp(155px, 43vw, 240px);
+            gap: 10px;
+        }
+    `,
+    resumeCard: css`
+        display: block;
+        border-radius: 12px;
+        color: var(--color-text);
+        text-decoration: none;
+        strong {
+            display: block;
+            margin-top: 8px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: 14px;
+        }
+        &:hover strong,
+        &:focus-visible strong {
+            text-decoration: underline;
+        }
+    `,
+    resumeCover: css`
+        position: relative;
+        overflow: hidden;
+        aspect-ratio: 16 / 9;
+        border-radius: inherit;
+        background: var(--color-image-backdrop);
+        color: var(--color-image-text);
+        img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center 35%;
+        }
+    `,
+    resumeShade: css`
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(0deg, var(--color-image-scrim-strong), transparent 65%);
+    `,
+    resumePlay: css`
+        position: absolute;
+        left: 12px;
+        bottom: 12px;
+        font-size: 24px;
+    `,
+    resumeProgress: css`
+        position: absolute;
+        inset: auto 0 0;
+        height: 3px;
+        background: var(--color-overlay-border);
+        div {
+            height: 100%;
+            background: var(--color-image-text);
+        }
+    `,
+    resumeMeta: css`
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: var(--color-text-secondary);
+        font-size: 12px;
+    `,
     grid: css`
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));

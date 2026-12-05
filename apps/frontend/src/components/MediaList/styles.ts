@@ -75,12 +75,11 @@ export const useStyles = createStyles(({ css, token }) => ({
     `,
     cardCover: css`
         position: relative;
-        height: 0;
-        padding-top: 150%;
+        aspect-ratio: 2 / 3;
         overflow: hidden;
-        border-radius: 12px;
+        border-radius: var(--radius-card);
         background-color: ${token.colorBgContainer};
-        box-shadow: var(--shadow-border-light);
+        border: 1px solid var(--color-border);
         transition:
             transform var(--motion-duration) var(--motion-ease),
             opacity var(--motion-duration) var(--motion-ease),
@@ -108,7 +107,7 @@ export const useStyles = createStyles(({ css, token }) => ({
         bottom: 8px;
         z-index: 1;
         pointer-events: none;
-        color: #fff;
+        color: var(--color-image-text);
         font-weight: 600;
         background: var(--color-overlay);
         backdrop-filter: blur(8px);
@@ -125,7 +124,7 @@ export const useStyles = createStyles(({ css, token }) => ({
         transform: translate(-50%, -50%);
         width: 44px;
         height: 44px;
-        background: ${token.colorPrimary};
+        background: var(--color-image-scrim);
         border-radius: 50%;
         display: flex;
         align-items: center;
@@ -133,7 +132,7 @@ export const useStyles = createStyles(({ css, token }) => ({
         opacity: 0;
         transition: opacity var(--motion-duration) var(--motion-ease);
         backdrop-filter: blur(8px);
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        border: 1px solid var(--color-overlay-border);
         svg {
             margin-left: 2px;
         }

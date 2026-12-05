@@ -5,6 +5,7 @@ import { Link, Navigate, useSearchParams } from 'react-router';
 import { useStyles } from './styles';
 
 import MediaList from '@/components/MediaList';
+import PageHeading from '@/components/PageHeading';
 import { tmdbDiscoverApi, tmdbGenresApi } from '@/services';
 import useAppConfigStore from '@/store/useAppConfigStore';
 import type { TmdbGenre, TmdbSearchData } from '@/types/tmdb';
@@ -79,13 +80,7 @@ export default function DiscoverPage() {
     if (!enabled) return <Navigate to="/cms" replace />;
     return (
         <div className={styles.page}>
-            <Flex align="center" justify="space-between" wrap gap={12}>
-                <div>
-                    <h1 style={{ fontSize: 28, margin: '0 0 8px' }}>分类找片</h1>
-                    <p style={{ color: 'var(--color-text-secondary)' }}>按类型、年份和制作地区，找到下一部想看的作品。</p>
-                </div>
-                <Link to="/home">返回发现</Link>
-            </Flex>
+            <PageHeading eyebrow="影片库" title="分类找片" description="按类型、年份和制作地区筛选电影与剧集。" actions={<Link to="/home">返回发现</Link>} />
             <div className={styles.filters}>
                 <Select
                     aria-label="影片类型"
