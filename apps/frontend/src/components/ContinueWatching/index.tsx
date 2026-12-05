@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 
 import { useStyles } from './styles';
 
+import { useUtilityPageStyles } from '@/components/UtilityPage/styles';
 import useVideoSourcesStore from '@/store/useVideoSourcesStore';
 import useViewingHistoryStore from '@/store/useViewingHistoryStore';
 import { formatPlaybackTime, getHistoryPath } from '@/utils/history';
@@ -15,6 +16,7 @@ interface ContinueWatchingProps {
 
 export default function ContinueWatching({ full = false, backdrops }: ContinueWatchingProps) {
     const { styles } = useStyles();
+    const { styles: utility } = useUtilityPageStyles();
     const { items, remove, enabled, storageError } = useViewingHistoryStore();
     const sources = useVideoSourcesStore((state) => state.videoSources);
     const visible = full ? items : items.filter((item) => !item.completed).slice(0, 6);
@@ -78,7 +80,7 @@ export default function ContinueWatching({ full = false, backdrops }: ContinueWa
         <section className={styles.section}>
             {storageError && <p role="status">浏览器未能保存观看记录，本次进度可能在刷新后丢失。</p>}
             {!visible.length ? (
-                <div className={styles.empty}>
+                <div className={utility.empty}>
                     <span>{enabled ? '还没有观看记录，播放后会自动记录' : '观看记录已关闭'}</span>
                     <Link to="/home">发现影片</Link>
                 </div>

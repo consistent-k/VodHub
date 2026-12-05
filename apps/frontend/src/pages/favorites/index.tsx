@@ -4,7 +4,8 @@ import { Link, useSearchParams } from 'react-router';
 
 import { useStyles } from './styles';
 
-import PageHeading from '@/components/PageHeading';
+import UtilityPage from '@/components/UtilityPage';
+import { useUtilityPageStyles } from '@/components/UtilityPage/styles';
 import useAppConfigStore from '@/store/useAppConfigStore';
 import useFavoritesStore from '@/store/useFavoritesStore';
 import useVideoSourcesStore from '@/store/useVideoSourcesStore';
@@ -12,7 +13,8 @@ import type { WatchStatus } from '@/types/favorites';
 import { WATCH_STATUS_LABELS } from '@/types/favorites';
 
 export default function FavoritesPage() {
-    const { styles } = useStyles();
+    const { styles, cx } = useStyles();
+    const { styles: utility } = useUtilityPageStyles();
     const { items, remove, setStatus, storageError } = useFavoritesStore();
     const sources = useVideoSourcesStore((state) => state.videoSources);
     const tmdbEnabled = useAppConfigStore((state) => state.tmdb_enabled);
@@ -30,17 +32,28 @@ export default function FavoritesPage() {
     };
 
     return (
-        <section className={styles.page}>
-            <PageHeading eyebrow="我的片库" title="收藏夹" description={`已收藏 ${items.length} 部作品，按观看状态整理你的片单。`} />
+        <UtilityPage title="收藏夹" description={`已收藏 ${items.length} 部作品，按观看状态整理你的片单。`}>
             {storageError && <p role="status">浏览器未能保存收藏，刷新后可能丢失。</p>}
-            <Flex gap={8} wrap role="group" aria-label="按观看状态筛选">
-                {[['all', '全部'], ...Object.entries(WATCH_STATUS_LABELS)].map(([value, label]) => (
-                    <Button key={value} type={filter === value ? 'primary' : 'default'} aria-pressed={filter === value} onClick={() => updateFilter(value)}>
-                        {label}（{items.filter((item) => value === 'all' || item.status === value).length}）
-                    </Button>
-                ))}
-            </Flex>
-            <Flex gap={12} align="center" justify="space-between" wrap>
+            <div className={cx(utility.toolbar, styles.toolbar)}>
+                <div className={cx(utility.switcher, styles.filters)} role="group" aria-label="按观看状态筛选">
+                    {[['all', '全部'], ...Object.entries(WATCH_STATUS_LABELS)].map(([value, label]) => {
+                        const count = items.filter((item) => value === 'all' || item.status === value).length;
+                        return (
+                            <Button
+                                key={value}
+                                type="text"
+                                autoInsertSpace={false}
+                                aria-label={`${label}（${count}）`}
+                                aria-pressed={filter === value}
+                                className={styles.filterButton}
+                                onClick={() => updateFilter(value)}
+                            >
+                                <span>{label}</span>
+                                <small>{count}</small>
+                            </Button>
+                        );
+                    })}
+                </div>
                 <Select
                     aria-label="收藏排序"
                     style={{ width: 150 }}
@@ -55,39 +68,41 @@ export default function FavoritesPage() {
                         setParams(next);
                     }}
                 />
-                <Flex gap={8} align="center" wrap>
-                    <Button disabled={!visible.length} onClick={() => setSelected(selectedIds.length === visible.length ? [] : visible.map((item) => item.id))}>
-                        {visible.length > 0 && selectedIds.length === visible.length ? '取消全选' : '全选当前列表'}
-                    </Button>
-                    <Select
-                        aria-label="批量修改观看状态"
-                        placeholder="批量设为"
-                        value={null}
-                        disabled={!selectedIds.length}
-                        style={{ width: 130 }}
-                        options={Object.entries(WATCH_STATUS_LABELS).map(([value, label]) => ({ value, label }))}
-                        onChange={(value: WatchStatus) => {
-                            setStatus(selectedIds, value);
-                            setSelected([]);
-                        }}
-                    />
-                    <Popconfirm
-                        title={`删除选中的 ${selectedIds.length} 部收藏？`}
-                        onConfirm={() => {
-                            remove(selectedIds);
-                            setSelected([]);
-                        }}
-                        okText="删除"
-                        cancelText="取消"
-                    >
-                        <Button danger disabled={!selectedIds.length}>
-                            删除所选（{selectedIds.length}）
+                {visible.length > 0 && (
+                    <Flex className={styles.bulk} gap={8} align="center" wrap>
+                        <Button disabled={!visible.length} onClick={() => setSelected(selectedIds.length === visible.length ? [] : visible.map((item) => item.id))}>
+                            {visible.length > 0 && selectedIds.length === visible.length ? '取消全选' : '全选当前列表'}
                         </Button>
-                    </Popconfirm>
-                </Flex>
-            </Flex>
+                        <Select
+                            aria-label="批量修改观看状态"
+                            placeholder="批量设为"
+                            value={null}
+                            disabled={!selectedIds.length}
+                            style={{ width: 130 }}
+                            options={Object.entries(WATCH_STATUS_LABELS).map(([value, label]) => ({ value, label }))}
+                            onChange={(value: WatchStatus) => {
+                                setStatus(selectedIds, value);
+                                setSelected([]);
+                            }}
+                        />
+                        <Popconfirm
+                            title={`删除选中的 ${selectedIds.length} 部收藏？`}
+                            onConfirm={() => {
+                                remove(selectedIds);
+                                setSelected([]);
+                            }}
+                            okText="删除"
+                            cancelText="取消"
+                        >
+                            <Button danger disabled={!selectedIds.length}>
+                                删除所选（{selectedIds.length}）
+                            </Button>
+                        </Popconfirm>
+                    </Flex>
+                )}
+            </div>
             {!visible.length ? (
-                <div className={styles.empty}>
+                <div className={utility.empty}>
                     <span>{items.length ? '这个分类还没有影片' : '暂无收藏，在影片详情页点击收藏即可加入'}</span>
                     <Link to="/search">搜索影片</Link>
                 </div>
@@ -139,6 +154,6 @@ export default function FavoritesPage() {
                     })}
                 </div>
             )}
-        </section>
+        </UtilityPage>
     );
 }

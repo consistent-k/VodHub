@@ -1,10 +1,10 @@
-import { AppstoreOutlined, MenuOutlined, VideoCameraOutlined } from '@ant-design/icons';
+import { AppstoreOutlined, MenuOutlined, SearchOutlined, VideoCameraOutlined } from '@ant-design/icons';
 import { Button, Flex, Layout, Tooltip } from 'antd';
+import { useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 
 import { useStyles } from './styles';
 
-import VodSearch from '@/components/VodSearch';
 import VodSites from '@/components/VodSites';
 import { useIsTmdbView } from '@/hooks/useTmdb';
 import useAppConfigStore from '@/store/useAppConfigStore';
@@ -18,12 +18,24 @@ interface SiteHeaderProps {
 export default function SiteHeader({ onToggleNavigation, mobileNavigationOpen }: SiteHeaderProps) {
     const { styles } = useStyles();
     const navigate = useNavigate();
-    const { pathname } = useLocation();
+    const { pathname, search } = useLocation();
     const { site_name, current_site } = useSettingStore();
     const tmdb = useAppConfigStore((state) => state.tmdb_enabled);
     const { sites } = useVodSitesStore();
     const isTmdbView = useIsTmdbView();
     const searchPage = pathname === '/search';
+    const cmsSite = new URLSearchParams(search).get(pathname === '/cms/category' ? 'site' : 'id') || current_site;
+    useEffect(() => {
+        if (searchPage) return;
+        const openSearch = (event: KeyboardEvent) => {
+            if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+                event.preventDefault();
+                navigate('/search', { state: { focusSearch: true } });
+            }
+        };
+        window.addEventListener('keydown', openSearch);
+        return () => window.removeEventListener('keydown', openSearch);
+    }, [navigate, searchPage]);
     return (
         <Layout.Header className={styles.header}>
             <Flex gap={12} align="center" className={styles.brand}>
@@ -47,7 +59,7 @@ export default function SiteHeader({ onToggleNavigation, mobileNavigationOpen }:
                 {!isTmdbView && pathname.startsWith('/cms') && (
                     <VodSites
                         options={sites}
-                        value={current_site}
+                        value={cmsSite}
                         onChange={(value) => {
                             const source = sites?.find((s) => s.value === value);
                             navigate(`/cms?id=${encodeURIComponent(value)}&name=${encodeURIComponent(String(source?.label || ''))}`);
@@ -64,7 +76,11 @@ export default function SiteHeader({ onToggleNavigation, mobileNavigationOpen }:
                         />
                     </Tooltip>
                 )}
-                {!searchPage && <VodSearch site={current_site} />}
+                {!searchPage && (
+                    <Button className={styles.search} icon={<SearchOutlined />} aria-label="打开搜索中心" onClick={() => navigate('/search', { state: { focusSearch: true } })}>
+                        <span className={styles.searchLabel}>搜索电影、剧集</span>
+                    </Button>
+                )}
                 {searchPage && <span className={styles.context}>搜索中心</span>}
             </Flex>
         </Layout.Header>

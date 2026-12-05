@@ -114,13 +114,14 @@ export const themes: Record<ThemeId, ThemeDefinition> = {
                     borderRadiusLG: 8
                 },
                 Input: {
-                    hoverBorderColor: '#1d2025',
+                    colorBorder: '#878f9a',
+                    hoverBorderColor: '#525963',
                     activeBorderColor: '#1d2025',
-                    colorBgContainer: '#eef1f3',
-                    colorBorder: '#dfe4e8',
-                    colorText: '#1d2025',
                     colorTextPlaceholder: '#616873',
-                    activeShadow: '0 0 0 1px rgba(29, 32, 37, 0.2)'
+                    colorBgContainerDisabled: '#eef1f3',
+                    colorBorderDisabled: '#dfe4e8',
+                    colorTextDisabled: '#737a84',
+                    activeShadow: '0 0 0 2px rgba(29, 32, 37, 0.18)'
                 },
                 Layout: {
                     bodyBg: '#ffffff',
@@ -217,7 +218,19 @@ export const themes: Record<ThemeId, ThemeDefinition> = {
                 colorTextTertiary: '#999999',
                 borderRadius: 8
             },
-            components: { Button: { primaryColor: '#111111' } }
+            components: {
+                Button: { primaryColor: '#111111' },
+                Input: {
+                    colorBorder: '#6b6b6b',
+                    hoverBorderColor: '#a3a3a3',
+                    activeBorderColor: '#ededed',
+                    colorTextPlaceholder: '#a3a3a3',
+                    colorBgContainerDisabled: '#262626',
+                    colorBorderDisabled: '#3a3a3a',
+                    colorTextDisabled: '#858585',
+                    activeShadow: '0 0 0 2px rgba(237, 237, 237, 0.22)'
+                }
+            }
         }
     }
 };

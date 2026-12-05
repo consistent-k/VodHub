@@ -6,6 +6,7 @@ import { useStyles } from './styles';
 
 import MediaList from '@/components/MediaList';
 import PageHeading from '@/components/PageHeading';
+import useIsMobile from '@/hooks/useIsMobile';
 import { tmdbDiscoverApi, tmdbGenresApi } from '@/services';
 import useAppConfigStore from '@/store/useAppConfigStore';
 import type { TmdbGenre, TmdbSearchData } from '@/types/tmdb';
@@ -14,6 +15,7 @@ import { getPosterUrl } from '@/utils/tmdb';
 
 export default function DiscoverPage() {
     const { styles } = useStyles();
+    const { isMobile } = useIsMobile();
     const [params, setParams] = useSearchParams();
     const enabled = useAppConfigStore((s) => s.tmdb_enabled);
     const mediaType = params.get('mediaType') === 'tv' ? 'tv' : 'movie';
@@ -117,7 +119,7 @@ export default function DiscoverPage() {
                 <Select
                     aria-label="制作地区"
                     className={styles.select}
-                    placeholder="全部制作地区"
+                    placeholder={isMobile ? '地区不限' : '全部制作地区'}
                     allowClear
                     value={params.get('country') || undefined}
                     onChange={(v) => update('country', v)}
@@ -198,6 +200,7 @@ export default function DiscoverPage() {
                             pageSize={20}
                             total={Math.min(data.totalResults, data.totalPages * 20)}
                             showSizeChanger={false}
+                            simple={isMobile ? { readOnly: true } : false}
                             responsive
                             onChange={(page) => {
                                 const next = new URLSearchParams(params);

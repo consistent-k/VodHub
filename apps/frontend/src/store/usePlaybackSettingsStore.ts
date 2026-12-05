@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import { PLAYBACK_RATES } from '@/constant/playback';
 import { safeStorage } from '@/utils/safeStorage';
 
 interface PlaybackSettings {
@@ -18,12 +19,13 @@ const usePlaybackSettingsStore = create<PlaybackSettings>()(
         partialize: ({ mini, gestures, autoNext, rate }) => ({ mini, gestures, autoNext, rate }),
         merge: (saved, current) => {
             const value = saved as Partial<PlaybackSettings> | undefined;
+            const rate = value?.rate ?? 1;
             return {
                 ...current,
                 mini: value?.mini === true,
                 gestures: value?.gestures === true,
                 autoNext: value?.autoNext === true,
-                rate: [0.5, 1, 1.25, 1.5, 2].includes(value?.rate || 0) ? value!.rate! : 1
+                rate: PLAYBACK_RATES.some((option) => option === rate) ? rate : 1
             };
         }
     })

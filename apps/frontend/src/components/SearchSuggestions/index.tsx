@@ -7,15 +7,16 @@ import useSearchHistoryStore from '@/store/useSearchHistoryStore';
 
 interface SearchSuggestionsProps {
     query: string;
+    suggestFromTmdb: boolean;
     onSelect: (query: string) => void;
 }
-export default function SearchSuggestions({ query, onSelect }: SearchSuggestionsProps) {
+export default function SearchSuggestions({ query, suggestFromTmdb, onSelect }: SearchSuggestionsProps) {
     const { queries, clear } = useSearchHistoryStore();
     const enabled = useAppConfigStore((state) => state.tmdb_enabled);
     const [suggestions, setSuggestions] = useState<string[]>([]);
     useEffect(() => {
         setSuggestions([]);
-        if (!enabled || !query.trim()) return;
+        if (!enabled || !suggestFromTmdb || !query.trim()) return;
         const controller = new AbortController();
         const timer = setTimeout(async () => {
             try {
@@ -29,9 +30,9 @@ export default function SearchSuggestions({ query, onSelect }: SearchSuggestions
             clearTimeout(timer);
             controller.abort();
         };
-    }, [enabled, query]);
+    }, [enabled, query, suggestFromTmdb]);
     const local = queries.filter((item) => !query.trim() || item.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())).slice(0, 6);
-    const choices = [...new Set([...local, ...suggestions])].slice(0, 8);
+    const choices = [...new Set([...local, ...(suggestFromTmdb ? suggestions : [])])].slice(0, 8);
     if (!choices.length) return null;
     return (
         <Flex vertical gap={8} role="region" aria-label="搜索建议">

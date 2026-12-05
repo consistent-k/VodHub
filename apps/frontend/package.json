@@ -14,33 +14,31 @@
     "dependencies": {
         "@ant-design/icons": "^6.3.2",
         "@vodhub/shared": "workspace:*",
-        "ahooks": "^3.9.6",
-        "antd": "^6.6.1",
+        "ahooks": "^3.11.0",
+        "antd": "^6.7.2",
         "antd-style": "^4.1.0",
-        "axios": "^1.19.0",
+        "axios": "^1.22.0",
         "crypto-js": "^4.2.0",
         "dayjs": "^1.11.23",
         "hls.js": "^1.7.1",
         "lodash": "^4.17.23",
-        "query-string": "^9.5.0",
         "react": "^19.2.8",
         "react-dom": "^19.2.8",
-        "react-router": "^8.3.0",
+        "react-router": "^8.5.3",
         "store2": "^2.14.4",
-        "valtio": "^2.3.2",
         "xgplayer": "^3.0.26",
         "xgplayer-flv": "^3.0.26",
         "xgplayer-hls": "^3.0.26",
         "xgplayer-mp4": "^3.0.26",
-        "zustand": "^5.0.15"
+        "zustand": "^5.1.0"
     },
     "devDependencies": {
         "@types/crypto-js": "^4.2.2",
         "@types/lodash": "^4.17.25",
         "@types/react": "^19.2.18",
         "@types/react-dom": "^19.2.4",
-        "@vitejs/plugin-react": "^6.1.0",
+        "@vitejs/plugin-react": "^6.3.1",
         "typescript": "^7.0.2",
-        "vite": "^8.2.2"
+        "vite": "^8.4.1"
     }
 }

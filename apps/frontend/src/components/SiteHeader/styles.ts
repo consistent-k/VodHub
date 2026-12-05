@@ -62,6 +62,20 @@ export const useStyles = createStyles(({ css }) => ({
             gap: 4px !important;
         }
     `,
+    search: css`
+        @media (max-width: 799px) {
+            && {
+                width: 40px;
+                height: 44px;
+                padding-inline: 0;
+            }
+        }
+    `,
+    searchLabel: css`
+        @media (max-width: 799px) {
+            display: none;
+        }
+    `,
     context: css`
         color: var(--color-text-tertiary);
         font-size: 13px;

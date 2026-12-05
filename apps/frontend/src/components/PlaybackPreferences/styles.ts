@@ -64,7 +64,10 @@ export const useStyles = createStyles(({ css }) => ({
     rate: css`
         width: 110px;
         @media (max-width: 799px) {
-            min-height: 40px;
+            && {
+                --vod-next-select-height: 44px;
+                min-height: 44px;
+            }
         }
     `,
     links: css`

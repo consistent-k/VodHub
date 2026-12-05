@@ -144,6 +144,9 @@ const PlayerWithEpisodes: React.FC<PlayerWithEpisodesProps> = ({
         [activeUrl, activePlayList]
     );
 
+    const nextEpisode = activeIndex >= 0 ? episodes[activeIndex + 1] : undefined;
+    const playNextEpisode = nextEpisode ? () => handleEpisodeClick(nextEpisode) : undefined;
+
     const saveProgress = useCallback(
         (progress: PlaybackProgress) => {
             if (!activePlayList) return;
@@ -239,7 +242,7 @@ const PlayerWithEpisodes: React.FC<PlayerWithEpisodesProps> = ({
                     <Button disabled={activeIndex <= 0} onClick={() => handleEpisodeClick(episodes[activeIndex - 1])}>
                         上一集
                     </Button>
-                    <Button disabled={activeIndex < 0 || activeIndex >= episodes.length - 1} onClick={() => handleEpisodeClick(episodes[activeIndex + 1])}>
+                    <Button disabled={!playNextEpisode} onClick={playNextEpisode}>
                         下一集
                     </Button>
                 </div>
@@ -349,8 +352,9 @@ const PlayerWithEpisodes: React.FC<PlayerWithEpisodesProps> = ({
                                     url={playerUrl}
                                     initialTime={initialTime}
                                     onProgress={saveProgress}
+                                    onNextEpisode={playNextEpisode}
                                     onEnded={() => {
-                                        if (usePlaybackSettingsStore.getState().autoNext && activeIndex >= 0 && activeIndex < episodes.length - 1) handleEpisodeClick(episodes[activeIndex + 1]);
+                                        if (usePlaybackSettingsStore.getState().autoNext) playNextEpisode?.();
                                     }}
                                     onRecoveryChange={setRecovery}
                                     showType={playerShowType}

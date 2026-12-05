@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { useStyles } from './styles';
 
 import BackupManager from '@/components/BackupManager';
+import { PLAYBACK_RATES } from '@/constant/playback';
 import usePlaybackSettingsStore from '@/store/usePlaybackSettingsStore';
 import useSearchHistoryStore from '@/store/useSearchHistoryStore';
 import useViewingHistoryStore from '@/store/useViewingHistoryStore';
@@ -56,7 +57,7 @@ export default function PlaybackPreferences({ section }: PlaybackPreferencesProp
                                 aria-label="默认播放速度"
                                 value={rate}
                                 className={styles.rate}
-                                options={[0.5, 1, 1.25, 1.5, 2].map((value) => ({ value, label: `${value} 倍速` }))}
+                                options={PLAYBACK_RATES.map((value) => ({ value, label: `${value} 倍速` }))}
                                 onChange={(rate) => update({ rate })}
                             />
                         </div>

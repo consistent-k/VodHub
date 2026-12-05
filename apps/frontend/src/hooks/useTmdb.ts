@@ -69,6 +69,7 @@ export const useTmdbHome = () => {
 export const useTmdbSearch = () => {
     const [results, setResults] = useState<TmdbMediaItem[]>([]);
     const [isLoading, setIsLoading] = useState(false);
+    const [currentPage, setCurrentPage] = useState(0);
     const [totalPages, setTotalPages] = useState(0);
     const [totalResults, setTotalResults] = useState(0);
     const [error, setError] = useState<string | null>(null);
@@ -100,6 +101,7 @@ export const useTmdbSearch = () => {
             } else {
                 setResults((prev) => [...prev, ...items]);
             }
+            setCurrentPage(page);
             setTotalPages(res.data.totalPages);
             setTotalResults(res.data.totalResults);
         } catch {
@@ -113,15 +115,6 @@ export const useTmdbSearch = () => {
         }
     }, []);
 
-    const reset = useCallback(() => {
-        abortRef.current++;
-        setError(null);
-        setResults([]);
-        setTotalPages(0);
-        setTotalResults(0);
-        setIsLoading(false);
-    }, []);
-
     useEffect(
         () => () => {
             abortRef.current++;
@@ -129,7 +122,7 @@ export const useTmdbSearch = () => {
         []
     );
 
-    return { error, results, isLoading, totalPages, totalResults, search, reset };
+    return { error, results, isLoading, currentPage, totalPages, totalResults, search };
 };
 
 export const useTmdbDetail = () => {

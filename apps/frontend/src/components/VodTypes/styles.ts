@@ -17,15 +17,41 @@ export const useStyles = createStyles(({ css, token }) => ({
         backdrop-filter: blur(12px);
         border-bottom: 1px solid ${token.colorBorder};
         position: relative;
+        display: flex;
+        align-items: center;
+        gap: 12px;
         padding: 0 24px;
+        @media (max-width: 767px) {
+            gap: 6px;
+            padding: 0 8px;
+        }
     `,
     tabsWrapper: css`
+        flex: 1;
+        min-width: 0;
         display: flex;
         align-items: center;
         position: relative;
-        @media (max-width: 768px) {
-            padding: 0 8px;
+    `,
+    sourceSearch: css`
+        && {
+            flex-shrink: 0;
+            max-width: 160px;
         }
+        @media (max-width: 767px) {
+            && {
+                height: 44px;
+                max-width: min(38%, 140px);
+                padding-inline: 8px;
+                gap: 4px;
+                font-size: 12px;
+            }
+        }
+    `,
+    sourceSearchLabel: css`
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
     `,
     scrollButton: css`
         display: flex;

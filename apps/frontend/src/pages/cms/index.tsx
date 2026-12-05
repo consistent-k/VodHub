@@ -8,10 +8,8 @@ import { useStyles } from './styles';
 import ContinueWatching from '@/components/ContinueWatching';
 import Loading from '@/components/Loading';
 import MediaList, { MediaListItem } from '@/components/MediaList';
-import PageHeading from '@/components/PageHeading';
 import { homeVodApi } from '@/services';
 import useSettingStore from '@/store/useSettingStore';
-import useVideoSourcesStore from '@/store/useVideoSourcesStore';
 import { HomeVodData } from '@/types';
 
 const CmsHomePage: React.FC = () => {
@@ -27,7 +25,6 @@ const CmsHomePage: React.FC = () => {
     const navigate = useNavigate();
 
     const currentSite = useMemo(() => searchParams.get('id') || '', [searchParams]);
-    const sourceName = useVideoSourcesStore((state) => state.videoSources.find((source) => source.id === currentSite || `custom_${source.id}` === currentSite)?.name);
 
     useEffect(() => {
         if (!currentSite && current_site) {
@@ -85,12 +82,6 @@ const CmsHomePage: React.FC = () => {
 
     return (
         <div className={styles.home}>
-            <PageHeading
-                eyebrow="视频源"
-                title={sourceName || '来源片库'}
-                description="浏览这个视频源提供的电影与剧集。"
-                actions={<Button onClick={() => navigate('/setting?section=sources')}>管理视频源</Button>}
-            />
             <ContinueWatching />
             {loading ? (
                 <Loading description="加载中" />
@@ -130,7 +121,7 @@ const CmsHomePage: React.FC = () => {
                     </svg>
                     <span>{failed ? '这个视频源暂时无法加载' : '当前视频源还没有影片'}</span>
                     {currentSite && <Button onClick={() => getHomeVod(currentSite)}>重新加载</Button>}
-                    <Button onClick={() => navigate('/setting')}>管理视频源</Button>
+                    <Button onClick={() => navigate('/setting?section=sources')}>管理视频源</Button>
                 </div>
             )}
         </div>
