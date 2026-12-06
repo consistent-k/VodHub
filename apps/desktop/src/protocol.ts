@@ -8,6 +8,8 @@ export interface BackendApp {
     fetch(request: Request): Response | Promise<Response>;
 }
 
+export const APP_PROTOCOL = 'daoyingtv';
+
 const policy = [
     "default-src 'self'",
     "script-src 'self'",
@@ -25,7 +27,7 @@ const policy = [
 export function isAppUrl(value: string): boolean {
     try {
         const url = new URL(value);
-        return url.protocol === 'vodhub:' && url.host === 'app' && !url.username && !url.password;
+        return url.protocol === `${APP_PROTOCOL}:` && url.host === 'app' && !url.username && !url.password;
     } catch {
         return false;
     }

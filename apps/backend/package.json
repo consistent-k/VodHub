@@ -1,6 +1,6 @@
 {
-    "name": "@vodhub/backend",
-    "version": "0.1.0",
+    "name": "@daoyingtv/backend",
+    "version": "1.0.0",
     "keywords": [
         "电影",
         "视频",
@@ -23,7 +23,7 @@
         "@ai-sdk/openai-compatible": "^3.0.99",
         "@hono/node-server": "^2.1.1",
         "@keyv/redis": "^6.1.0",
-        "@vodhub/shared": "workspace:*",
+        "@daoyingtv/shared": "workspace:*",
         "ai": "^7.1.0",
         "axios": "^1.22.0",
         "cross-env": "^10.1.0",

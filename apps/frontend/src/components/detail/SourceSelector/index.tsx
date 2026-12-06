@@ -1,4 +1,4 @@
-import type { CmsMatchResult, SourceMatchResult } from '@vodhub/shared';
+import type { CmsMatchResult, SourceMatchResult } from '@daoyingtv/shared';
 import { Col, Image, Progress, Row } from 'antd';
 import React from 'react';
 

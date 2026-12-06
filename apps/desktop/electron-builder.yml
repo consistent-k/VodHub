@@ -1,6 +1,6 @@
-appId: com.vodhub.desktop
+appId: com.daoyingtv.desktop
 icon: assets/icon.png
-artifactName: VodHub-${version}-${arch}.${ext}
+artifactName: DaoYingTV-${version}-${arch}.${ext}
 
 directories:
     output: release
@@ -29,11 +29,11 @@ win:
         - portable
 
 nsis:
-    artifactName: VodHub-Setup-${version}-${arch}.${ext}
+    artifactName: DaoYingTV-Setup-${version}-${arch}.${ext}
     oneClick: false
     installerLanguages:
         - zh_CN
     allowToChangeInstallationDirectory: true
 
 portable:
-    artifactName: VodHub-${version}-${arch}-portable.${ext}
+    artifactName: DaoYingTV-${version}-${arch}-portable.${ext}

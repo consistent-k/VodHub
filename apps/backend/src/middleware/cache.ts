@@ -1,4 +1,4 @@
-import { CMS_PROXY_HEADERS, CMS_PROXY_ROUTE } from '@vodhub/shared';
+import { API_BASE_PATH, CMS_PROXY_HEADERS, CMS_PROXY_ROUTE } from '@daoyingtv/shared';
 import CryptoJS from 'crypto-js';
 import dayjs from 'dayjs';
 import type { MiddlewareHandler } from 'hono';
@@ -23,15 +23,15 @@ const middleware: MiddlewareHandler = async (ctx, next) => {
     const query = ctx.req.query();
     const queryHash = '-' + CryptoJS.MD5(JSON.stringify(query)).toString(Hex);
 
-    let cacheKey = `vod-hub:redis-cache:${path}${queryHash}`;
-    let pathKey = `vod-hub:path-requested:${path}${queryHash}`;
+    let cacheKey = `daoyingtv:redis-cache:${path}${queryHash}`;
+    let pathKey = `daoyingtv:path-requested:${path}${queryHash}`;
 
-    if (path === '/api/vodhub/cms' + CMS_PROXY_ROUTE) {
+    if (path === `${API_BASE_PATH}/cms` + CMS_PROXY_ROUTE) {
         const target = ctx.req.header(CMS_PROXY_HEADERS.target) || '';
         const action = ctx.req.header(CMS_PROXY_HEADERS.action) || '';
         const headerHash = '-' + CryptoJS.MD5(`${target}:${action}`).toString(Hex);
-        cacheKey = `vod-hub:redis-cache:${path}${headerHash}${queryHash}`;
-        pathKey = `vod-hub:path-requested:${path}${headerHash}${queryHash}`;
+        cacheKey = `daoyingtv:redis-cache:${path}${headerHash}${queryHash}`;
+        pathKey = `daoyingtv:path-requested:${path}${headerHash}${queryHash}`;
     }
 
     const isRequesting = await cache.get(pathKey);
@@ -57,7 +57,7 @@ const middleware: MiddlewareHandler = async (ctx, next) => {
 
     if (value) {
         ctx.status(200);
-        ctx.header('Vod-Hub-Cache-Status', 'HIT');
+        ctx.header('DaoYingTV-Cache-Status', 'HIT');
         logger.info(`Cache hit for ${ctx.req.method} ${ctx.req.path}`);
         try {
             return ctx.json(JSON.parse(value as string));
@@ -84,7 +84,7 @@ const middleware: MiddlewareHandler = async (ctx, next) => {
 
         const headers = new Headers(response.headers);
         headers.set('Content-Type', 'application/json');
-        headers.set('Vod-Hub-Cache-Status', 'MISS');
+        headers.set('DaoYingTV-Cache-Status', 'MISS');
         ctx.res = new Response(body, { headers, status: response.status });
     } catch (error) {
         logger.error(`Cache middleware error for ${path}: ${error instanceof Error ? error.message : String(error)}`);

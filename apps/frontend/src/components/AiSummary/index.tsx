@@ -1,4 +1,5 @@
 import { RobotOutlined, StopOutlined } from '@ant-design/icons';
+import { API_BASE_PATH } from '@daoyingtv/shared';
 import { Button, Drawer, Space, Spin } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 
@@ -44,7 +45,7 @@ export default function AiSummary(props: AiSummaryProps) {
         setStatus('loading');
 
         try {
-            const response = await fetch('/api/vodhub/ai/summarize', {
+            const response = await fetch(`${API_BASE_PATH}/ai/summarize`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(props),

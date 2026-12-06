@@ -1,5 +1,5 @@
-import { SUCCESS_CODE, ERROR_CODE, SYSTEM_ERROR_CODE } from '@vodhub/shared';
-import type { MatchRequest } from '@vodhub/shared';
+import { SUCCESS_CODE, ERROR_CODE, SYSTEM_ERROR_CODE } from '@daoyingtv/shared';
+import type { MatchRequest } from '@daoyingtv/shared';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { compress } from 'hono/compress';

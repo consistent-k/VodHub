@@ -1,5 +1,5 @@
-import { SUCCESS_CODE } from '@vodhub/shared';
-import type { TmdbMediaItem } from '@vodhub/shared';
+import { SUCCESS_CODE } from '@daoyingtv/shared';
+import type { TmdbMediaItem } from '@daoyingtv/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 

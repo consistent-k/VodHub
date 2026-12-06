@@ -23,7 +23,7 @@ export const useStyles = createStyles(({ css }) => ({
             font-size: 12px;
             color: var(--color-text-secondary);
         }
-        .vod-next-select {
+        .daoyingtv-select {
             width: 100%;
             min-width: 0;
         }
@@ -36,7 +36,7 @@ export const useStyles = createStyles(({ css }) => ({
     `,
     details: css`
         border-top: 1px solid var(--color-border);
-        .vod-next-tabs-nav {
+        .daoyingtv-tabs-nav {
             margin-bottom: 18px;
         }
     `,

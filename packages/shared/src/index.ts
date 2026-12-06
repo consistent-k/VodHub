@@ -5,3 +5,4 @@ export type { SourceInput, MatchRequest, CmsMatchResult, SourceMatchResult, Matc
 export type { TmdbMediaType, TmdbMediaItem, TmdbGenre, TmdbCastMember, TmdbDetail, TmdbHomeData, TmdbSearchData, TmdbDetailData, TmdbSeasonSummary, TmdbEpisode, TmdbSeasonData } from './types/tmdb';
 export { CMS_PROXY_HEADERS, CMS_PROXY_ROUTE } from './cms-proxy';
 export type { CmsProxyAction } from './cms-proxy';
+export { API_BASE_PATH } from './api-routes';

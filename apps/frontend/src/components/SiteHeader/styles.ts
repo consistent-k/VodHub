@@ -37,7 +37,7 @@ export const useStyles = createStyles(({ css }) => ({
         }
         @media (max-width: 540px) {
             &[data-desktop-titlebar] {
-                --vodhub-source-picker-width: 74px;
+                --daoyingtv-source-picker-width: 74px;
                 gap: 6px;
             }
         }

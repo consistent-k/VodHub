@@ -1,5 +1,5 @@
-import { SUCCESS_CODE, SYSTEM_ERROR_CODE } from '@vodhub/shared';
-import type { TmdbHomeData } from '@vodhub/shared';
+import { SUCCESS_CODE, SYSTEM_ERROR_CODE } from '@daoyingtv/shared';
+import type { TmdbHomeData } from '@daoyingtv/shared';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 

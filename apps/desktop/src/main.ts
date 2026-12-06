@@ -5,10 +5,10 @@ import path from 'node:path';
 import { app, BrowserWindow, dialog, protocol, session } from 'electron';
 
 import { installMenu } from './menu.js';
-import { createAppHandler, isAppUrl } from './protocol.js';
+import { APP_PROTOCOL, createAppHandler, isAppUrl } from './protocol.js';
 import type { BackendApp } from './protocol.js';
 
-const startUrl = 'vodhub://app/';
+const startUrl = `${APP_PROTOCOL}://app/`;
 const appName = app.getName();
 const iconPath = path.join(app.getAppPath(), 'assets', 'icon.png');
 const startupErrorTitle = `${appName}启动失败`;
@@ -24,12 +24,11 @@ const windowOptions: Electron.BrowserWindowConstructorOptions = {
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
 };
 
-// The visible name can change without creating a new profile or losing existing settings.
-const dataDir = path.resolve(process.env.VODHUB_DESKTOP_DATA_DIR || path.join(app.getPath('appData'), 'VodHub'));
+const dataDir = path.resolve(process.env.DAOYINGTV_DESKTOP_DATA_DIR || path.join(app.getPath('appData'), 'DaoYingTV'));
 mkdirSync(dataDir, { recursive: true });
 app.setPath('userData', dataDir);
 
-protocol.registerSchemesAsPrivileged([{ scheme: 'vodhub', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true, codeCache: true } }]);
+protocol.registerSchemesAsPrivileged([{ scheme: APP_PROTOCOL, privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true, codeCache: true } }]);
 
 let mainWindow: BrowserWindow | null = null;
 
@@ -44,7 +43,7 @@ async function loadBackend(): Promise<BackendApp> {
         if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
     }
     process.env.DOTENV_CONFIG_PATH = configFile;
-    process.env.VODHUB_LOG_DIR = logDir;
+    process.env.DAOYINGTV_LOG_DIR = logDir;
     process.env.NODE_ENV = 'production';
     const backendPath = app.isPackaged ? path.join(process.resourcesPath, 'backend', 'desktop.cjs') : path.join(app.getAppPath(), '../backend/dist/desktop/desktop.cjs');
     const { createRequire } = await import('node:module');
@@ -97,7 +96,7 @@ if (!app.requestSingleInstanceLock()) {
             session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
             session.defaultSession.setPermissionCheckHandler(() => false);
             const devServer = !app.isPackaged && process.env.VITE_DEV_SERVER_URL ? new URL(process.env.VITE_DEV_SERVER_URL) : undefined;
-            protocol.handle('vodhub', createAppHandler(webRoot, backend, devServer));
+            protocol.handle(APP_PROTOCOL, createAppHandler(webRoot, backend, devServer));
             if (!app.isPackaged) app.dock?.setIcon(iconPath);
             installMenu(appName);
             openMainWindow();

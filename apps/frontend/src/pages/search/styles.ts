@@ -10,12 +10,12 @@ export const useStyles = createStyles(({ css }) => ({
     mode: css`
         align-self: flex-start;
         && {
-            --vod-next-segmented-item-selected-bg: var(--color-bg-container);
+            --daoyingtv-segmented-item-selected-bg: var(--color-bg-container);
         }
         html[data-theme='light'] && {
-            --vod-next-segmented-item-selected-bg: var(--color-bg-elevated-hover);
+            --daoyingtv-segmented-item-selected-bg: var(--color-bg-elevated-hover);
         }
-        .vod-next-segmented-item-selected {
+        .daoyingtv-segmented-item-selected {
             box-shadow: var(--shadow-border);
             font-weight: 600;
         }
@@ -61,7 +61,7 @@ export const useStyles = createStyles(({ css }) => ({
         width: 160px !important;
         @media (max-width: 767px) {
             && {
-                --vod-next-select-height: 44px;
+                --daoyingtv-select-height: 44px;
                 min-height: 44px;
             }
         }

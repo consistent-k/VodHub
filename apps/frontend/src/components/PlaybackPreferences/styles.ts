@@ -43,9 +43,9 @@ export const useStyles = createStyles(({ css }) => ({
             color: var(--color-text-tertiary);
             line-height: 1.7;
         }
-        > .vod-next-switch,
-        > .vod-next-btn,
-        > .vod-next-select {
+        > .daoyingtv-switch,
+        > .daoyingtv-btn,
+        > .daoyingtv-select {
             flex-shrink: 0;
         }
         @media (max-width: 599px) {
@@ -53,7 +53,7 @@ export const useStyles = createStyles(({ css }) => ({
             > div:first-child {
                 flex-basis: calc(100% - 80px);
             }
-            > .vod-next-btn {
+            > .daoyingtv-btn {
                 min-height: 44px;
             }
         }
@@ -65,7 +65,7 @@ export const useStyles = createStyles(({ css }) => ({
         width: 110px;
         @media (max-width: 799px) {
             && {
-                --vod-next-select-height: 44px;
+                --daoyingtv-select-height: 44px;
                 min-height: 44px;
             }
         }

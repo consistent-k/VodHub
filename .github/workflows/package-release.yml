@@ -1,0 +1,235 @@
+name: Package Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: '已有版本 tag，如 v1.0.0；留空时试打包当前分支'
+        type: string
+      create_draft:
+        description: '把签名后的安装包上传到 Release 草稿；不自动发布'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: package-release-${{ inputs.tag || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.version.outputs.sha }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: 确认目标提交与版本
+        id: version
+        env:
+          TAG: ${{ inputs.tag }}
+          CREATE_DRAFT: ${{ inputs.create_draft }}
+        run: |
+          set -euo pipefail
+          sha="$GITHUB_SHA"
+          if [[ -n "$TAG" ]]; then
+            [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo 'Tag 必须为 vX.Y.Z'; exit 1; }
+            sha=$(git rev-parse --verify "refs/tags/$TAG^{commit}")
+          fi
+          if [[ "$CREATE_DRAFT" == true ]]; then
+            [[ "$GITHUB_REF" == refs/heads/main && -n "$TAG" ]] ||
+              { echo '创建草稿时必须选择 main 并填写已有 tag'; exit 1; }
+            git merge-base --is-ancestor "$sha" "$GITHUB_SHA" ||
+              { echo 'Tag 对应的提交不在 main 历史上'; exit 1; }
+          fi
+          git checkout --detach "$sha"
+          version=$(node scripts/check-release-version.mjs "$TAG")
+          printf 'sha=%s\nversion=%s\n' "$sha" "$version" >> "$GITHUB_OUTPUT"
+
+  desktop:
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            target: mac-arm64
+            arch: arm64
+          - runner: macos-15-intel
+            target: mac-x64
+            arch: x64
+          - runner: windows-latest
+            target: windows-x64
+            arch: x64
+    runs-on: ${{ matrix.runner }}
+    environment: ${{ inputs.create_draft && 'release' || 'package-preview' }}
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      TARGET_ARCH: ${{ matrix.arch }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: 构建 Windows 安装版和便携版
+        if: runner.os == 'Windows'
+        run: |
+          set -euo pipefail
+          pnpm package:desktop:win
+          mkdir -p release-assets
+          cp "apps/desktop/release/DaoYingTV-Setup-$VERSION-x64.exe" release-assets/
+          cp "apps/desktop/release/DaoYingTV-$VERSION-x64-portable.exe" release-assets/
+      - name: 编译 macOS 应用
+        if: runner.os == 'macOS'
+        run: pnpm --filter @daoyingtv/desktop assemble
+      - name: 构建 macOS 安装包
+        if: runner.os == 'macOS'
+        env:
+          CREATE_DRAFT: ${{ inputs.create_draft }}
+          CSC_LINK: ${{ inputs.create_draft && secrets.MAC_CSC_LINK || '' }}
+          CSC_KEY_PASSWORD: ${{ inputs.create_draft && secrets.MAC_CSC_KEY_PASSWORD || '' }}
+          APPLE_ID: ${{ inputs.create_draft && secrets.APPLE_ID || '' }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ inputs.create_draft && secrets.APPLE_APP_SPECIFIC_PASSWORD || '' }}
+          APPLE_TEAM_ID: ${{ inputs.create_draft && secrets.APPLE_TEAM_ID || '' }}
+        run: |
+          set -euo pipefail
+          flags=(--publish never)
+          if [[ "$CREATE_DRAFT" == true ]]; then
+            : "${CSC_LINK:?缺少 MAC_CSC_LINK}" "${CSC_KEY_PASSWORD:?缺少 MAC_CSC_KEY_PASSWORD}"
+            : "${APPLE_ID:?缺少 APPLE_ID}" "${APPLE_APP_SPECIFIC_PASSWORD:?缺少 APPLE_APP_SPECIFIC_PASSWORD}" "${APPLE_TEAM_ID:?缺少 APPLE_TEAM_ID}"
+            flags+=("-c.mac.identity=$APPLE_TEAM_ID" "-c.forceCodeSigning=true")
+          fi
+          pnpm --filter @daoyingtv/desktop exec electron-builder --mac "--$TARGET_ARCH" "${flags[@]}"
+          if [[ "$CREATE_DRAFT" == true ]]; then
+            shopt -s nullglob
+            apps=(apps/desktop/release/mac*/*.app)
+            [[ ${#apps[@]} -eq 1 ]]
+            codesign --verify --deep --strict "${apps[0]}"
+            spctl --assess --type execute "${apps[0]}"
+            xcrun stapler validate "${apps[0]}"
+          fi
+          mkdir -p release-assets
+          cp "apps/desktop/release/DaoYingTV-$VERSION-$TARGET_ARCH.dmg" "release-assets/DaoYingTV-$VERSION-mac-$TARGET_ARCH.dmg"
+          cp "apps/desktop/release/DaoYingTV-$VERSION-$TARGET_ARCH.zip" "release-assets/DaoYingTV-$VERSION-mac-$TARGET_ARCH.zip"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-${{ matrix.target }}
+          path: release-assets/
+          if-no-files-found: error
+
+  android-tv:
+    needs: prepare
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.create_draft && 'release' || 'package-preview' }}
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: 准备 Android SDK
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0' > /dev/null
+      - name: 单测与 Lint
+        working-directory: apps/android
+        run: ./gradlew --no-daemon :tv:testDebugUnitTest :tv:lintDebug
+      - name: 构建调试 APK（仅试打包）
+        if: ${{ !inputs.create_draft }}
+        run: |
+          set -euo pipefail
+          (cd apps/android && ./gradlew --no-daemon :tv:assembleDebug)
+          mkdir -p release-assets
+          cp apps/android/tv/build/outputs/apk/debug/tv-debug.apk "release-assets/DaoYingTV-$VERSION-TV-debug.apk"
+      - name: 构建正式 APK
+        if: inputs.create_draft
+        working-directory: apps/android
+        run: ./gradlew --no-daemon :tv:assembleRelease
+      - name: 正式签名并校验
+        if: inputs.create_draft
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          EXPECTED_CERT: ${{ vars.ANDROID_SIGNING_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          : "${KEYSTORE_B64:?缺少 ANDROID_KEYSTORE_BASE64}" "${STORE_PASSWORD:?缺少 ANDROID_KEYSTORE_PASSWORD}"
+          : "${KEY_ALIAS:?缺少 ANDROID_KEY_ALIAS}" "${KEY_PASSWORD:?缺少 ANDROID_KEY_PASSWORD}"
+          expected=$(printf '%s' "$EXPECTED_CERT" | tr -d ':' | tr '[:upper:]' '[:lower:]')
+          [[ "$expected" =~ ^[0-9a-f]{64}$ ]] || { echo '请设置 ANDROID_SIGNING_CERT_SHA256'; exit 1; }
+          umask 077
+          keystore=$(mktemp "$RUNNER_TEMP/daoyingtv-keystore.XXXXXX")
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$keystore"
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          mkdir -p release-assets
+          apk="release-assets/DaoYingTV-$VERSION-TV.apk"
+          "$tools/apksigner" sign --ks "$keystore" --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD \
+            --out "$apk" apps/android/tv/build/outputs/apk/release/tv-release-unsigned.apk
+          actual=$("$tools/apksigner" verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          [[ "$actual" == "$expected" ]] || { echo 'APK 签名证书与发布指纹不一致'; exit 1; }
+          "$tools/aapt" dump badging "$apk" | grep -F "package: name='com.daoyingtv.tv'"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-android-tv
+          path: release-assets/*.apk
+          if-no-files-found: error
+
+  draft:
+    if: inputs.create_draft
+    needs: [prepare, desktop, android-tv]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: package-*
+          merge-multiple: true
+          path: release-assets
+      - name: 检查完整产物并创建草稿
+        working-directory: release-assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          EXPECTED_SHA: ${{ needs.prepare.outputs.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$(gh api "repos/$GH_REPO/commits/$TAG" --jq '.sha')" == "$EXPECTED_SHA" ]]
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo '已存在同名 Release；请先核对现有草稿，本流程不会覆盖。'
+            exit 1
+          fi
+          files=()
+          for arch in arm64 x64; do
+            files+=("DaoYingTV-$VERSION-mac-$arch.dmg" "DaoYingTV-$VERSION-mac-$arch.zip")
+          done
+          files+=("DaoYingTV-Setup-$VERSION-x64.exe" "DaoYingTV-$VERSION-x64-portable.exe" "DaoYingTV-$VERSION-TV.apk")
+          for file in "${files[@]}"; do [[ -s "$file" ]] || { echo "缺少 $file"; exit 1; }; done
+          sha256sum "${files[@]}" > SHA256SUMS.txt
+          gh release create "$TAG" --draft --verify-tag --generate-notes --title "倒映TV $TAG" "${files[@]}" SHA256SUMS.txt

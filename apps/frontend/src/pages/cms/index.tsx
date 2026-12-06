@@ -1,4 +1,4 @@
-import { SUCCESS_CODE } from '@vodhub/shared';
+import { SUCCESS_CODE } from '@daoyingtv/shared';
 import { Button } from 'antd';
 import { uniq } from 'lodash';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -20,7 +20,7 @@ const CmsHomePage: React.FC = () => {
     const requestRef = useRef(0);
     const [failed, setFailed] = useState(false);
     const [loading, setLoading] = useState(true);
-    const { current_site, site_name, updateSetting } = useSettingStore();
+    const { current_site, updateSetting } = useSettingStore();
     const { styles } = useStyles();
 
     const [searchParams] = useSearchParams();
@@ -30,9 +30,9 @@ const CmsHomePage: React.FC = () => {
 
     useEffect(() => {
         if (!currentSite && current_site) {
-            navigate(`/cms?id=${encodeURIComponent(current_site)}&name=${encodeURIComponent(site_name || '')}`, { replace: true });
+            navigate(`/cms?id=${encodeURIComponent(current_site)}`, { replace: true });
         }
-    }, [currentSite, current_site, site_name, navigate]);
+    }, [currentSite, current_site, navigate]);
 
     useEffect(() => {
         if (currentSite && currentSite !== current_site) {

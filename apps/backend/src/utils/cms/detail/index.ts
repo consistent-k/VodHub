@@ -1,4 +1,4 @@
-import { ERROR_CODE, SUCCESS_CODE, SYSTEM_ERROR_CODE } from '@vodhub/shared';
+import { ERROR_CODE, SUCCESS_CODE, SYSTEM_ERROR_CODE } from '@daoyingtv/shared';
 import type { Context } from 'hono';
 
 import { describeCmsError, describeCmsResponse } from '../diagnostics';

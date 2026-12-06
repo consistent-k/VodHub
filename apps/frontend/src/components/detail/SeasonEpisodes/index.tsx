@@ -1,5 +1,5 @@
-import { SUCCESS_CODE } from '@vodhub/shared';
-import type { TmdbSeasonData } from '@vodhub/shared';
+import { SUCCESS_CODE } from '@daoyingtv/shared';
+import type { TmdbSeasonData } from '@daoyingtv/shared';
 import { Button, Empty, Flex, Spin } from 'antd';
 import { useEffect, useState } from 'react';
 

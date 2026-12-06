@@ -64,7 +64,7 @@ export const useStyles = createStyles(({ css }) => ({
     modes: css`
         display: grid;
         gap: 14px;
-        .vod-next-radio-wrapper {
+        .daoyingtv-radio-wrapper {
             align-items: flex-start;
             margin-inline-end: 0;
         }

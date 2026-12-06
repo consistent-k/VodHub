@@ -3,8 +3,8 @@ import { createStyles } from 'antd-style';
 export const useStyles = createStyles(({ css }) => ({
     toolbar: css`
         @media (max-width: 767px) {
-            .vod-next-select {
-                --vod-next-select-height: 44px;
+            .daoyingtv-select {
+                --daoyingtv-select-height: 44px;
                 min-height: 44px;
             }
         }

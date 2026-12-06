@@ -1,4 +1,4 @@
-import type { CreateVideoSourceInput, ImportMode, ImportVideoSourceItem, UpdateVideoSourceInput, VideoSource } from '@vodhub/shared/types/video-source';
+import type { CreateVideoSourceInput, ImportMode, ImportVideoSourceItem, UpdateVideoSourceInput, VideoSource } from '@daoyingtv/shared/types/video-source';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 

@@ -47,7 +47,7 @@ export const useStyles = createStyles(({ css }) => ({
         min-width: 0;
         @media (max-width: 767px) {
             && {
-                --vod-next-select-height: 44px;
+                --daoyingtv-select-height: 44px;
                 min-height: 44px;
             }
         }

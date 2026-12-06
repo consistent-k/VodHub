@@ -1,5 +1,6 @@
-import type { VideoSource } from '@vodhub/shared/types/video-source';
+import type { VideoSource } from '@daoyingtv/shared/types/video-source';
 
+import type { LOCAL_BACKUP_FORMAT } from '@/constant/localPersistence';
 import type { ThemeId } from '@/themes';
 import type { FavoriteItem } from '@/types/favorites';
 import type { ViewingHistoryItem } from '@/types/history';
@@ -12,15 +13,15 @@ export interface BackupData {
     favorites: FavoriteItem[];
     history: { enabled: boolean; items: ViewingHistoryItem[] };
     searches: string[];
-    settings: { site_name: string; current_site: string };
+    settings: { current_site: string };
     playback: { mini: boolean; gestures: boolean; autoNext: boolean; rate: number };
     theme: ThemeId;
     sidebarExpanded: boolean;
 }
 
 export interface LocalBackup {
-    app: 'VodNext';
-    version: 1;
+    app: typeof LOCAL_BACKUP_FORMAT.app;
+    version: typeof LOCAL_BACKUP_FORMAT.version;
     createdAt: string;
     data: BackupData;
 }

@@ -1,4 +1,4 @@
-import type { TmdbMediaItem } from '@vodhub/shared';
+import type { TmdbMediaItem } from '@daoyingtv/shared';
 import React from 'react';
 
 import { useStyles } from './styles';

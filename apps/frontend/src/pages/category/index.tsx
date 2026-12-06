@@ -1,5 +1,5 @@
-import { SUCCESS_CODE } from '@vodhub/shared';
-import type { PaginationData } from '@vodhub/shared';
+import { SUCCESS_CODE } from '@daoyingtv/shared';
+import type { PaginationData } from '@daoyingtv/shared';
 import { Button, Empty } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router';
@@ -99,7 +99,7 @@ const CategoryPage = () => {
     }, [site, navigate]);
 
     useEffect(() => {
-        const homeData: HomeData[] = store.get('vod_next_home_data') || [];
+        const homeData: HomeData[] = store.get('daoyingtv-cms-category-cache') || [];
         const found = homeData.find((item) => String(item.type_id) === id);
         if (found) {
             setCurrentData(found);
@@ -109,7 +109,7 @@ const CategoryPage = () => {
         homeApi(site)
             .then((res) => {
                 if (res.code === SUCCESS_CODE) {
-                    store.set('vod_next_home_data', res.data);
+                    store.set('daoyingtv-cms-category-cache', res.data);
                     const match = res.data.find((item) => String(item.type_id) === id);
                     if (match) setCurrentData(match);
                 }

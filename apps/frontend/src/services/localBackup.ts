@@ -1,4 +1,5 @@
-import { SIDEBAR_EXPANDED_KEY } from '@/constant/localPersistence';
+import { APP_SLUG } from '@/constant/brand';
+import { LOCAL_BACKUP_FORMAT, SIDEBAR_EXPANDED_KEY } from '@/constant/localPersistence';
 import useFavoritesStore from '@/store/useFavoritesStore';
 import usePlaybackSettingsStore from '@/store/usePlaybackSettingsStore';
 import useSearchHistoryStore from '@/store/useSearchHistoryStore';
@@ -22,12 +23,12 @@ export function captureBackup(): LocalBackup {
         favorites: useFavoritesStore.getState().items,
         history: { enabled: history.enabled, items: history.items },
         searches: useSearchHistoryStore.getState().queries,
-        settings: { site_name: settings.site_name, current_site: settings.current_site },
+        settings: { current_site: settings.current_site },
         playback: { mini: playback.mini, gestures: playback.gestures, autoNext: playback.autoNext, rate: playback.rate },
         theme: useThemeStore.getState().themeId,
         sidebarExpanded: safeStorage.getItem(SIDEBAR_EXPANDED_KEY) === 'true'
     };
-    return parseBackup(JSON.stringify({ app: 'VodNext', version: 1, createdAt: new Date().toISOString(), data }));
+    return parseBackup(JSON.stringify({ ...LOCAL_BACKUP_FORMAT, createdAt: new Date().toISOString(), data }));
 }
 
 /** 导出标准完整备份，不读取任意 localStorage 键或服务端环境变量。 */
@@ -38,7 +39,7 @@ export function downloadBackup(): void {
     const objectUrl = URL.createObjectURL(content);
     const anchor = document.createElement('a');
     anchor.href = objectUrl;
-    anchor.download = `VodNext-backup-${backup.createdAt.slice(0, 10)}.json`;
+    anchor.download = `${APP_SLUG}-backup-${backup.createdAt.slice(0, 10)}.json`;
     anchor.click();
     setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
 }

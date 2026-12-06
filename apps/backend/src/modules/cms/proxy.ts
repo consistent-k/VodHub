@@ -1,5 +1,5 @@
-import type { CmsProxyAction } from '@vodhub/shared';
-import { CMS_PROXY_HEADERS, ERROR_CODE } from '@vodhub/shared';
+import type { CmsProxyAction } from '@daoyingtv/shared';
+import { CMS_PROXY_HEADERS, ERROR_CODE } from '@daoyingtv/shared';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 

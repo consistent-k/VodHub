@@ -1,4 +1,4 @@
-import type { TmdbCastMember } from '@vodhub/shared';
+import type { TmdbCastMember } from '@daoyingtv/shared';
 import { Image } from 'antd';
 import React from 'react';
 

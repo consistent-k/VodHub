@@ -1,5 +1,5 @@
 import { ArrowLeftOutlined, ArrowRightOutlined } from '@ant-design/icons';
-import type { TmdbMediaItem } from '@vodhub/shared';
+import type { TmdbMediaItem } from '@daoyingtv/shared';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router';
 

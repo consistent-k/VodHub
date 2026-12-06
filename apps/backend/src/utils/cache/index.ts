@@ -7,7 +7,7 @@ import logger from '@/utils/logger';
 
 const MAX_MEMORY_ENTRIES = 5000;
 const REDIS_CONNECTION_TIMEOUT_MS = 500;
-const REDIS_NAMESPACE = 'vodhub-cache-v6';
+const REDIS_NAMESPACE = 'daoyingtv-cache-v1';
 
 const memory = new Keyv<string>({
     store: new KeyvMemoryAdapter(createLRU({ max: MAX_MEMORY_ENTRIES }))
