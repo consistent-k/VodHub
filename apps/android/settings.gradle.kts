@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "VodHubAndroid"
+rootProject.name = "DaoYingTVAndroid"
 include(":tv")

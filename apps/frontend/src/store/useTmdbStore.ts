@@ -1,4 +1,4 @@
-import type { TmdbGenre, TmdbMediaItem } from '@vodhub/shared';
+import type { TmdbGenre, TmdbMediaItem } from '@daoyingtv/shared';
 import { create } from 'zustand';
 
 interface TmdbStore {

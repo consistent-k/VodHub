@@ -51,7 +51,7 @@ export default function ThemeProvider({ children }: { children: React.ReactNode 
                 }
             }}
             wave={{ disabled: reduceMotion }}
-            prefixCls="vod-next"
+            prefixCls="daoyingtv"
             locale={zhCN}
         >
             <App style={{ height: '100%', width: '100%' }}>{children}</App>

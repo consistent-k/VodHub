@@ -136,15 +136,15 @@ export const useStyles = createStyles(({ css }) => ({
         }
     `,
     panels: css`
-        .vod-next-collapse-header {
+        .daoyingtv-collapse-header {
             padding: 14px 0 !important;
             font-weight: 600;
             align-items: center !important;
         }
-        .vod-next-collapse-content-box {
+        .daoyingtv-collapse-content-box {
             padding: 0 0 16px !important;
         }
-        .vod-next-collapse-item + .vod-next-collapse-item {
+        .daoyingtv-collapse-item + .daoyingtv-collapse-item {
             border-top: 1px solid var(--color-border);
         }
     `,
@@ -271,31 +271,31 @@ export const useStyles = createStyles(({ css }) => ({
         background: var(--color-bg-container);
     `,
     drawer: css`
-        .vod-next-drawer-content {
+        .daoyingtv-drawer-content {
             border-radius: 18px 18px 0 0;
         }
-        .vod-next-drawer-body {
+        .daoyingtv-drawer-body {
             padding: 0 20px max(24px, env(safe-area-inset-bottom));
         }
-        .vod-next-drawer-header-title {
+        .daoyingtv-drawer-header-title {
             min-width: 0;
         }
-        .vod-next-drawer-title {
+        .daoyingtv-drawer-title {
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
         }
-        .vod-next-drawer-close {
+        .daoyingtv-drawer-close {
             min-width: 44px;
             min-height: 44px;
         }
-        .vod-next-select {
+        .daoyingtv-select {
             min-height: 40px;
         }
-        .vod-next-collapse-header {
+        .daoyingtv-collapse-header {
             min-height: 48px;
         }
-        .vod-next-collapse-content .vod-next-btn {
+        .daoyingtv-collapse-content .daoyingtv-btn {
             min-height: 40px;
         }
     `,

@@ -1,4 +1,5 @@
 import { MenuFoldOutlined, MenuUnfoldOutlined } from '@ant-design/icons';
+import disclaimer from '@daoyingtv/shared/disclaimer.zh-CN.json';
 import { Button, Layout } from 'antd';
 import dayjs from 'dayjs';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -9,6 +10,7 @@ import { useStyles } from './basicLayoutStyles';
 import AppNavigation from '@/components/AppNavigation';
 import Disclaimer from '@/components/Disclaimer';
 import SiteHeader from '@/components/SiteHeader';
+import { APP_NAME } from '@/constant/brand';
 import { SIDEBAR_EXPANDED_KEY } from '@/constant/localPersistence';
 import { safeStorage } from '@/utils/safeStorage';
 
@@ -101,7 +103,7 @@ const BasicLayout = () => {
             >
                 <div className={styles.drawerContent}>
                     <div className={styles.drawerHeader}>
-                        <strong>浏览 VodHub</strong>
+                        <strong>浏览 {APP_NAME}</strong>
                         <Button onClick={() => setMobileOpen(false)} aria-label="关闭导航">
                             关闭
                         </Button>
@@ -110,8 +112,10 @@ const BasicLayout = () => {
                 </div>
             </dialog>
             <footer className={styles.footer}>
-                <button className={styles.footerButton} type="button" aria-label="查看用户协议与免责声明" title="查看用户协议与免责声明" onClick={() => setAgreementOpen(true)}>
-                    <span>©{dayjs().year()} VodNext</span>
+                <button className={styles.footerButton} type="button" aria-label={`查看${disclaimer.title}`} title={`查看${disclaimer.title}`} onClick={() => setAgreementOpen(true)}>
+                    <span>
+                        ©{dayjs().year()} {APP_NAME}
+                    </span>
                     <span>仅供学习交流使用</span>
                 </button>
             </footer>

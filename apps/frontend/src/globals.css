@@ -118,11 +118,11 @@ html {
     touch-action: manipulation;
 }
 
-:where(.vod-next-btn, [role='button']) {
+:where(.daoyingtv-btn, [role='button']) {
     transition: transform var(--motion-fast) var(--motion-ease);
 }
 
-:where(.vod-next-btn, [role='button']):active:not(:disabled) {
+:where(.daoyingtv-btn, [role='button']):active:not(:disabled) {
     transform: scale(0.98);
 }
 
@@ -147,16 +147,16 @@ html {
         padding-bottom: 0;
     }
 
-    .search-dialog .vod-next-modal-body {
+    .search-dialog .daoyingtv-modal-body {
         padding-bottom: env(safe-area-inset-bottom);
     }
-    .search-dialog .vod-next-modal-container {
+    .search-dialog .daoyingtv-modal-container {
         min-height: 100dvh;
         border-radius: 0;
         animation: mobile-search-enter 180ms var(--motion-ease) both;
     }
 
-    :where(.vod-next-btn, [role='button']) {
+    :where(.daoyingtv-btn, [role='button']) {
         min-height: 44px;
     }
 }
@@ -179,7 +179,7 @@ html {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .vod-next-wave {
+    .daoyingtv-wave {
         display: none !important;
     }
 

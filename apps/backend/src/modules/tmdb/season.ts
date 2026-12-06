@@ -1,4 +1,4 @@
-import { ERROR_CODE, SUCCESS_CODE, SYSTEM_ERROR_CODE } from '@vodhub/shared';
+import { ERROR_CODE, SUCCESS_CODE, SYSTEM_ERROR_CODE } from '@daoyingtv/shared';
 import { Hono } from 'hono';
 
 import { getTmdbClient, LANGUAGE } from './client';

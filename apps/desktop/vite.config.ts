@@ -9,11 +9,11 @@ import { prepareMacDevElectron } from './scripts/mac-dev.ts';
 const desktopRoot = import.meta.dirname;
 const webRoot = path.resolve(desktopRoot, '../frontend');
 const host = '127.0.0.1';
-const port = Number(process.env.VODHUB_DESKTOP_DEV_PORT ?? 3010);
+const port = Number(process.env.DAOYINGTV_DESKTOP_DEV_PORT ?? 3010);
 
 export default defineConfig(async (env) => {
     const frontend = await loadConfigFromFile(env, path.join(webRoot, 'vite.config.ts'), webRoot);
-    if (!frontend) throw new Error('VodHub Web Vite configuration was not found');
+    if (!frontend) throw new Error('DaoYingTV Web Vite configuration was not found');
     let macElectron: ReturnType<typeof prepareMacDevElectron> | undefined;
 
     return {

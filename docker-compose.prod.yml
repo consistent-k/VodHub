@@ -4,7 +4,7 @@ services:
       context: .
       target: runner
       dockerfile: apps/frontend/Dockerfile
-    image: consistentlee/vod_next:latest
+    image: consistentlee/daoyingtv-web:latest
     ports:
       - '127.0.0.1:3000:80'
     environment:
@@ -18,7 +18,7 @@ services:
       context: .
       target: runner
       dockerfile: apps/backend/Dockerfile
-    image: consistentlee/vod_hub:latest
+    image: consistentlee/daoyingtv-api:latest
     ports:
       - '127.0.0.1:8888:8888'
     environment:

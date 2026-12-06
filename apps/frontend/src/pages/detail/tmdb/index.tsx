@@ -1,5 +1,5 @@
-import { SUCCESS_CODE } from '@vodhub/shared';
-import type { SourceMatchResult, TmdbCastMember, TmdbDetail, TmdbDetailData, TmdbMediaItem } from '@vodhub/shared';
+import { SUCCESS_CODE } from '@daoyingtv/shared';
+import type { SourceMatchResult, TmdbCastMember, TmdbDetail, TmdbDetailData, TmdbMediaItem } from '@daoyingtv/shared';
 import { Button, Empty, Select, Tabs } from 'antd';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';

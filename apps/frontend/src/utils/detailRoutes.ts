@@ -1,4 +1,4 @@
-import type { TmdbMediaType } from '@vodhub/shared';
+import type { TmdbMediaType } from '@daoyingtv/shared';
 
 interface TmdbResumeDetails {
     site: string;

@@ -1,6 +1,6 @@
 import { ArrowLeftOutlined } from '@ant-design/icons';
-import { SUCCESS_CODE } from '@vodhub/shared';
-import type { TmdbGenre, TmdbSearchData } from '@vodhub/shared';
+import { SUCCESS_CODE } from '@daoyingtv/shared';
+import type { TmdbGenre, TmdbSearchData } from '@daoyingtv/shared';
 import { Alert, Button, Empty, Select } from 'antd';
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router';

@@ -10,5 +10,5 @@ export default defineConfig({
     splitting: false,
     dts: false,
     sourcemap: true,
-    noExternal: [/@vodhub\/.+/]
+    noExternal: [/@daoyingtv\/.+/]
 });

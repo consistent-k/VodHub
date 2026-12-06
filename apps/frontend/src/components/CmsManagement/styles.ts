@@ -11,11 +11,11 @@ export const useStyles = createStyles(({ css }) => ({
         align-items: center;
         gap: 8px;
         margin-bottom: 12px;
-        .vod-next-btn {
+        .daoyingtv-btn {
             min-height: 40px;
         }
         @media (max-width: 799px) {
-            .vod-next-btn {
+            .daoyingtv-btn {
                 min-height: 44px;
             }
         }
@@ -30,13 +30,13 @@ export const useStyles = createStyles(({ css }) => ({
         display: flex;
         align-items: center;
         gap: 4px;
-        .vod-next-btn {
+        .daoyingtv-btn {
             padding-inline: 8px;
             min-width: 36px;
             min-height: 36px;
         }
         @media (max-width: 799px) {
-            .vod-next-btn {
+            .daoyingtv-btn {
                 min-width: 44px;
                 min-height: 44px;
             }
@@ -64,7 +64,7 @@ export const useStyles = createStyles(({ css }) => ({
             overflow-wrap: anywhere;
             font-size: 14px;
         }
-        .vod-next-switch {
+        .daoyingtv-switch {
             flex-shrink: 0;
         }
     `,
@@ -78,7 +78,7 @@ export const useStyles = createStyles(({ css }) => ({
         align-items: center;
         gap: 4px;
         margin-top: 10px;
-        .vod-next-tag {
+        .daoyingtv-tag {
             margin: 0;
         }
     `,
@@ -98,7 +98,7 @@ export const useStyles = createStyles(({ css }) => ({
         padding-top: 2px;
     `,
     sourceDetails: css`
-        .vod-next-descriptions-item-content {
+        .daoyingtv-descriptions-item-content {
             overflow-wrap: anywhere;
             word-break: break-word;
         }

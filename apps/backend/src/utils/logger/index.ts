@@ -4,7 +4,7 @@ import winston from 'winston';
 
 import { config } from '@/config';
 
-const logDirectory = process.env.VODHUB_LOG_DIR || 'logs';
+const logDirectory = process.env.DAOYINGTV_LOG_DIR || 'logs';
 
 const logger = winston.createLogger({
     level: config.logger.level,

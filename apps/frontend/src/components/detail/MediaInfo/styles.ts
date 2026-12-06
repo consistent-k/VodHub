@@ -44,7 +44,7 @@ export const useStyles = createStyles(({ css }) => ({
             margin: 0;
             min-width: 0;
         }
-        .vod-next-typography {
+        .daoyingtv-typography {
             margin: 0;
             color: inherit;
             font-size: inherit;

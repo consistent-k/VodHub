@@ -25,7 +25,7 @@ export const useStyles = createStyles(({ css }) => ({
         flex-wrap: wrap;
         @media (max-width: 799px) {
             > input,
-            > .vod-next-select,
+            > .daoyingtv-select,
             > button {
                 min-height: 44px;
             }

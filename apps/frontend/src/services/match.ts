@@ -1,4 +1,5 @@
-import type { MatchRequest, MatchSummary, SourceInput, SourceMatchResult, TmdbMediaItem } from '@vodhub/shared';
+import { API_BASE_PATH } from '@daoyingtv/shared';
+import type { MatchRequest, MatchSummary, SourceInput, SourceMatchResult, TmdbMediaItem } from '@daoyingtv/shared';
 
 import useVideoSourcesStore from '@/store/useVideoSourcesStore';
 import { toSourceRef } from '@/utils/sourceRef';
@@ -42,7 +43,7 @@ export function matchStream(
     const controller = new AbortController();
     const body = buildMatchRequest(item, seasonNumber);
 
-    fetch('/api/vodhub/match/stream', {
+    fetch(`${API_BASE_PATH}/match/stream`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),

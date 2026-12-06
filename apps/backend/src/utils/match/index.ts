@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-import type { MatchRequest, SourceMatchResult, MatchSummary } from '@vodhub/shared';
+import type { MatchRequest, SourceMatchResult, MatchSummary } from '@daoyingtv/shared';
 
 import { matchSource } from './matcher';
 import { searchSource } from './searcher';
@@ -10,7 +10,7 @@ import logger from '@/utils/logger';
 
 const CACHE_TTL = 24 * 60 * 60 * 1000;
 
-const getCacheKey = (req: MatchRequest): string => `vod-hub:match:v2:${createHash('sha256').update(JSON.stringify(req)).digest('hex')}`;
+const getCacheKey = (req: MatchRequest): string => `daoyingtv:match:v2:${createHash('sha256').update(JSON.stringify(req)).digest('hex')}`;
 
 async function checkCache(req: MatchRequest): Promise<SourceMatchResult[] | null> {
     try {

@@ -1,5 +1,5 @@
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
-import { ERROR_CODE } from '@vodhub/shared';
+import { ERROR_CODE } from '@daoyingtv/shared';
 import { streamText } from 'ai';
 import { Hono } from 'hono';
 import { streamSSE } from 'hono/streaming';

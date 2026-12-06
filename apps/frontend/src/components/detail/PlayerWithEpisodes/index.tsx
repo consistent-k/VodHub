@@ -1,5 +1,5 @@
 import { SwapOutlined } from '@ant-design/icons';
-import { SUCCESS_CODE } from '@vodhub/shared';
+import { SUCCESS_CODE } from '@daoyingtv/shared';
 import { useSize } from 'ahooks';
 import { Button, Collapse, Drawer, Select } from 'antd';
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';

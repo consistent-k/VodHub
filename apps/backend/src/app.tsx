@@ -1,4 +1,4 @@
-import { CMS_PROXY_ROUTE } from '@vodhub/shared';
+import { API_BASE_PATH, CMS_PROXY_ROUTE } from '@daoyingtv/shared';
 import { Hono } from 'hono';
 import { compress } from 'hono/compress';
 import { cors } from 'hono/cors';
@@ -12,7 +12,7 @@ import matchApp from '@/modules/match/app';
 import tmdbApp from '@/modules/tmdb/app';
 import logger from '@/utils/logger';
 
-const app = new Hono().basePath('/api/vodhub');
+const app = new Hono().basePath(API_BASE_PATH);
 const cmsApp = new Hono();
 
 app.use(async (ctx, next) => {

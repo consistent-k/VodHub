@@ -1,6 +1,6 @@
-import { SUCCESS_CODE } from '@vodhub/shared';
+import { SUCCESS_CODE } from '@daoyingtv/shared';
 
-import { searchApi } from '@/services/vodhub';
+import { searchApi } from '@/services/daoyingtv';
 import type { SearchResult, SearchSourceState } from '@/types/search';
 
 /** 按源限制并发并逐步返回结果，取消会中止正在执行和排队的请求。 */

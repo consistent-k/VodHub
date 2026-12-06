@@ -1,8 +1,8 @@
-import { SUCCESS_CODE } from '@vodhub/shared';
-import type { VideoSource } from '@vodhub/shared/types/video-source';
+import { SUCCESS_CODE } from '@daoyingtv/shared';
+import type { VideoSource } from '@daoyingtv/shared/types/video-source';
 import { create } from 'zustand';
 
-import { probeCmsSourceApi } from '@/services/vodhub';
+import { probeCmsSourceApi } from '@/services/daoyingtv';
 
 interface HealthResult {
     url: string;

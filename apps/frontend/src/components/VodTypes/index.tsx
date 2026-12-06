@@ -1,4 +1,4 @@
-import { SUCCESS_CODE } from '@vodhub/shared';
+import { SUCCESS_CODE } from '@daoyingtv/shared';
 import { useCallback, useEffect, useState, useRef, useMemo } from 'react';
 import { useNavigate, useLocation, useSearchParams } from 'react-router';
 import store from 'store2';
@@ -42,7 +42,7 @@ const VodTypes: React.FC<VodTypesProps> = ({ site }) => {
             const res = await homeApi(site);
             const { code, data } = res;
             if (code === SUCCESS_CODE) {
-                store.set('vod_next_home_data', data);
+                store.set('daoyingtv-cms-category-cache', data);
                 const newItems = data.map((item) => ({
                     key: String(item.type_id),
                     label: item.type_name
@@ -56,7 +56,7 @@ const VodTypes: React.FC<VodTypesProps> = ({ site }) => {
     }, []);
 
     useEffect(() => {
-        store.set('vod_next_home_data', []);
+        store.set('daoyingtv-cms-category-cache', []);
 
         if (site) void getHome(site);
     }, [site, getHome]);

@@ -11,7 +11,7 @@ import {
     ArrowDownOutlined,
     MoreOutlined
 } from '@ant-design/icons';
-import type { CreateVideoSourceInput, ImportMode, ImportVideoSourceItem, VideoSource } from '@vodhub/shared/types/video-source';
+import type { CreateVideoSourceInput, ImportMode, ImportVideoSourceItem, VideoSource } from '@daoyingtv/shared/types/video-source';
 import { App, Button, Dropdown, Empty, Table, Tag, Space, Modal, Form, Input, Switch, Typography, Descriptions, Radio, Upload } from 'antd';
 import type { Breakpoint, TableProps } from 'antd';
 import { useEffect, useRef, useState } from 'react';
@@ -80,7 +80,7 @@ const CmsManagement = () => {
 
     const { videoSources, isLoading, error, addVideoSource, updateVideoSource, deleteVideoSource, toggleVideoSource, importVideoSources, clearVideoSources, clearError, reorderSources } =
         useVideoSourcesStore();
-    const { site_name, current_site, updateSetting } = useSettingStore();
+    const { current_site, updateSetting } = useSettingStore();
     const firstSourceIndex = (page - 1) * SOURCE_PAGE_SIZE;
     const pageSources = videoSources.slice(firstSourceIndex, firstSourceIndex + SOURCE_PAGE_SIZE);
     const changePage = (nextPage: number) => {
@@ -183,7 +183,6 @@ const CmsManagement = () => {
 
             if (isSourceRefForId(current_site, id)) {
                 updateSetting({
-                    site_name: site_name || '',
                     current_site: ''
                 });
             }
@@ -208,7 +207,6 @@ const CmsManagement = () => {
 
                 if (!input.enabled && isSourceRefForId(current_site, editingCms.id)) {
                     updateSetting({
-                        site_name: site_name || '',
                         current_site: ''
                     });
                 }
@@ -241,7 +239,6 @@ const CmsManagement = () => {
             const updated = useVideoSourcesStore.getState().videoSources.find((s) => s.id === id);
             if (updated && !updated.enabled && isSourceRefForId(current_site, id)) {
                 updateSetting({
-                    site_name: site_name || '',
                     current_site: ''
                 });
             }
@@ -276,7 +273,6 @@ const CmsManagement = () => {
         useSubscriptionStore.getState().clear();
         clearVideoSources();
         updateSetting({
-            site_name: site_name || '',
             current_site: ''
         });
         message.success('已清空所有视频源');
@@ -289,7 +285,6 @@ const CmsManagement = () => {
         }
 
         updateSetting({
-            site_name: site_name || '',
             current_site: toSourceRef(source.id)
         });
         message.success(`已将 ${source.name} 设为默认`);

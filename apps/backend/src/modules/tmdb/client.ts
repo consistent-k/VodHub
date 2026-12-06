@@ -1,4 +1,4 @@
-import type { TmdbCastMember, TmdbMediaItem } from '@vodhub/shared';
+import type { TmdbCastMember, TmdbMediaItem } from '@daoyingtv/shared';
 import { TMDB } from 'tmdb-ts';
 import { EnvHttpProxyAgent, fetch as undiciFetch } from 'undici';
 

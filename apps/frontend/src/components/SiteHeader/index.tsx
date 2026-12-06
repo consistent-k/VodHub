@@ -6,6 +6,7 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { useStyles } from './styles';
 
 import VodSites from '@/components/VodSites';
+import { APP_NAME } from '@/constant/brand';
 import { useIsTmdbView } from '@/hooks/useTmdb';
 import useAppConfigStore from '@/store/useAppConfigStore';
 import useSettingStore from '@/store/useSettingStore';
@@ -18,16 +19,16 @@ interface SiteHeaderProps {
 }
 export default function SiteHeader({ onToggleNavigation, mobileNavigationOpen }: SiteHeaderProps) {
     const { styles } = useStyles();
-    const desktopTitleBar = window.location.protocol === 'vodhub:' ? (navigator.userAgent.includes('Macintosh') ? 'mac' : 'overlay') : undefined;
+    const desktopTitleBar = window.location.protocol === 'daoyingtv:' ? (navigator.userAgent.includes('Macintosh') ? 'mac' : 'overlay') : undefined;
     const navigate = useNavigate();
     const { pathname, search } = useLocation();
-    const { site_name, current_site } = useSettingStore();
+    const currentSite = useSettingStore((state) => state.current_site);
     const tmdb = useAppConfigStore((state) => state.tmdb_enabled);
     const videoSources = useVideoSourcesStore((state) => state.videoSources);
     const sites = useMemo(() => videoSources.filter((source) => source.enabled).map((source) => ({ label: source.name, value: toSourceRef(source.id) })), [videoSources]);
     const isTmdbView = useIsTmdbView();
     const searchPage = pathname === '/search';
-    const cmsSourceId = sourceIdFromRef(new URLSearchParams(search).get(pathname === '/cms/category' ? 'site' : 'id') || current_site);
+    const cmsSourceId = sourceIdFromRef(new URLSearchParams(search).get(pathname === '/cms/category' ? 'site' : 'id') || currentSite);
     useEffect(() => {
         if (searchPage) return;
         const openSearch = (event: KeyboardEvent) => {
@@ -57,7 +58,7 @@ export default function SiteHeader({ onToggleNavigation, mobileNavigationOpen }:
                     <span className={styles.logoIcon}>
                         <VideoCameraOutlined />
                     </span>
-                    <span className={styles.title}>{site_name || 'VodNext'}</span>
+                    <span className={styles.title}>{APP_NAME}</span>
                 </Link>
             </Flex>
             <Flex gap={12} align="center" className={styles.actions}>

@@ -7,12 +7,12 @@ export const useStyles = createStyles(({ css }) => ({
         margin-block-start: 24px;
         @media (max-width: 799px) {
             margin-block-start: 16px;
-            .vod-next-pagination-simple {
+            .daoyingtv-pagination-simple {
                 display: flex;
                 align-items: center;
-                .vod-next-pagination-prev,
-                .vod-next-pagination-next,
-                .vod-next-pagination-item-link {
+                .daoyingtv-pagination-prev,
+                .daoyingtv-pagination-next,
+                .daoyingtv-pagination-item-link {
                     min-width: 44px;
                     min-height: 44px;
                 }

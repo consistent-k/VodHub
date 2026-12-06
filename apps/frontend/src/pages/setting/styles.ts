@@ -3,7 +3,7 @@ import { createStyles } from 'antd-style';
 export const useStyles = createStyles(({ css }) => ({
     navigation: css`
         display: grid;
-        grid-template-columns: minmax(0, 1.55fr) repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(4, minmax(0, 1fr));
         max-width: 480px;
         gap: 4px;
     `,
@@ -20,7 +20,7 @@ export const useStyles = createStyles(({ css }) => ({
             && {
                 height: 44px;
                 padding-inline: 4px;
-                .vod-next-btn-icon {
+                .daoyingtv-btn-icon {
                     display: none;
                 }
             }
@@ -62,37 +62,6 @@ export const useStyles = createStyles(({ css }) => ({
         > span {
             font-size: 12px;
             color: var(--color-text-tertiary);
-        }
-    `,
-    nameForm: css`
-        display: flex;
-        align-items: flex-start;
-        gap: 12px;
-        flex-wrap: wrap;
-        .vod-next-form-item {
-            flex: 1 1 220px;
-            max-width: 360px;
-            margin-bottom: 0;
-        }
-        input {
-            min-height: 40px;
-        }
-        @media (max-width: 799px) {
-            input {
-                min-height: 44px;
-            }
-        }
-    `,
-    formActions: css`
-        display: flex;
-        gap: 8px;
-        button {
-            min-height: 40px;
-        }
-        @media (max-width: 799px) {
-            button {
-                min-height: 44px;
-            }
         }
     `,
     subscription: css`

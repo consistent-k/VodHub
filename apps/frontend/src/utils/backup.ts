@@ -1,8 +1,8 @@
-import type { VideoSource } from '@vodhub/shared/types/video-source';
+import type { VideoSource } from '@daoyingtv/shared/types/video-source';
 
 import { isSourceRefForId, sourceIdFromRef, toSourceRef } from './sourceRef';
 
-import { LOCAL_PERSISTENCE, SEARCH_HISTORY_LIMIT, SIDEBAR_EXPANDED_KEY, VIEWING_HISTORY_LIMIT } from '@/constant/localPersistence';
+import { LOCAL_BACKUP_FORMAT, LOCAL_PERSISTENCE, SEARCH_HISTORY_LIMIT, SIDEBAR_EXPANDED_KEY, VIEWING_HISTORY_LIMIT } from '@/constant/localPersistence';
 import { PLAYBACK_RATES } from '@/constant/playback';
 import { resolveThemeId } from '@/themes';
 import type { BackupData, BackupImportMode, LocalBackup } from '@/types/backup';
@@ -117,8 +117,8 @@ export function parseBackup(content: string): LocalBackup {
         throw new Error('文件不是有效的 JSON 备份');
     }
     const root = record(value, '文件');
-    if (root.app !== 'VodNext') throw new Error('请选择 VodNext 完整数据备份；视频源列表请在视频源管理中导入');
-    if (root.version !== 1) throw new Error('不支持此备份版本，请使用兼容版本的应用');
+    if (root.app !== LOCAL_BACKUP_FORMAT.app) throw new Error('请选择完整数据备份；视频源列表请在视频源管理中导入');
+    if (root.version !== LOCAL_BACKUP_FORMAT.version) throw new Error('不支持此备份版本，请使用兼容版本的应用');
     const input = record(root.data, '数据');
     const subscriptions = unique(
         list(input.subscriptions, '订阅', 1000).map((value): SourceSubscription => {
@@ -165,8 +165,7 @@ export function parseBackup(content: string): LocalBackup {
     const theme = resolveThemeId(input.theme);
     if (!PLAYBACK_RATES.some((option) => option === rate)) fail('播放倍速');
     return {
-        app: 'VodNext',
-        version: 1,
+        ...LOCAL_BACKUP_FORMAT,
         createdAt: date(root.createdAt, '备份时间'),
         data: {
             sources,
@@ -178,7 +177,7 @@ export function parseBackup(content: string): LocalBackup {
                 (item) => item,
                 '搜索历史'
             ),
-            settings: { site_name: text(settings.site_name, '网站名称', 512), current_site: text(settings.current_site, '默认视频源', 512) },
+            settings: { current_site: text(settings.current_site, '默认视频源', 512) },
             playback: { mini: boolean(playback.mini, '迷你播放器'), gestures: boolean(playback.gestures, '触摸手势'), autoNext: boolean(playback.autoNext, '自动连播'), rate },
             theme,
             sidebarExpanded: boolean(input.sidebarExpanded, '侧栏偏好')

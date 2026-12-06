@@ -4,21 +4,21 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-val debugOrigin = providers.gradleProperty("vodhub.debugHttpOrigin").orElse("").get()
+val debugOrigin = providers.gradleProperty("daoyingtv.debugHttpOrigin").orElse("").get()
 require(debugOrigin.isEmpty() || Regex("""http://[0-9A-Za-z.-]+:[0-9]{1,5}""").matches(debugOrigin)) {
-    "vodhub.debugHttpOrigin must be a single HTTP origin with an explicit port"
+    "daoyingtv.debugHttpOrigin must be a single HTTP origin with an explicit port"
 }
 
 android {
-    namespace = "io.github.consistentk.vodhub.tv"
+    namespace = "com.daoyingtv.tv"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "io.github.consistentk.vodhub.tv"
+        applicationId = "com.daoyingtv.tv"
         minSdk = 23
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 10000
+        versionName = "1.0.0"
         buildConfigField("String", "DEBUG_HTTP_ORIGIN", "\"\"")
     }
 
@@ -28,6 +28,8 @@ android {
             buildConfigField("String", "DEBUG_HTTP_ORIGIN", "\"" + debugOrigin + "\"")
         }
     }
+
+    sourceSets.getByName("main").assets.srcDir(rootProject.file("../../packages/shared/assets/legal"))
 
     buildFeatures {
         compose = true

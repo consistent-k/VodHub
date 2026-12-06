@@ -1,6 +1,6 @@
 import { AppstoreOutlined, DatabaseOutlined, PlayCircleOutlined, SettingOutlined } from '@ant-design/icons';
-import { App, Button, Collapse, Form, Input } from 'antd';
-import React, { useState } from 'react';
+import { Button, Collapse } from 'antd';
+import type { FC } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { useStyles } from './styles';
@@ -11,28 +11,23 @@ import SubscriptionManager from '@/components/SubscriptionManager';
 import { ThemeSelector } from '@/components/ThemeSelector';
 import UtilityPage from '@/components/UtilityPage';
 import { useUtilityPageStyles } from '@/components/UtilityPage/styles';
-import useSettingStore from '@/store/useSettingStore';
 import useSubscriptionStore from '@/store/useSubscriptionStore';
 import useVideoSourcesStore from '@/store/useVideoSourcesStore';
 
 const sections = [
-    { value: 'general', label: '基础与外观', icon: <SettingOutlined aria-hidden="true" /> },
+    { value: 'general', label: '外观', icon: <SettingOutlined aria-hidden="true" /> },
     { value: 'sources', label: '视频源', icon: <AppstoreOutlined aria-hidden="true" /> },
     { value: 'playback', label: '播放', icon: <PlayCircleOutlined aria-hidden="true" /> },
     { value: 'data', label: '数据', icon: <DatabaseOutlined aria-hidden="true" /> }
 ];
 
-const SettingPage: React.FC = () => {
+const SettingPage: FC = () => {
     const [params, setParams] = useSearchParams();
     const current = sections.find((item) => item.value === params.get('section')) || sections[0];
-    const { site_name, updateSetting } = useSettingStore();
     const sources = useVideoSourcesStore((state) => state.videoSources);
     const subscriptions = useSubscriptionStore((state) => state.items);
-    const [dirty, setDirty] = useState(false);
-    const [form] = Form.useForm<{ site_name: string }>();
     const { styles, cx } = useStyles();
     const { styles: utility } = useUtilityPageStyles();
-    const { message } = App.useApp();
 
     return (
         <UtilityPage title="设置">
@@ -59,46 +54,6 @@ const SettingPage: React.FC = () => {
             </nav>
             <div className={styles.content}>
                 <div style={{ display: current.value === 'general' ? undefined : 'none' }}>
-                    <section className={styles.section} aria-label="网站名称设置">
-                        <div className={styles.sectionHeading}>
-                            <h2>网站名称</h2>
-                            {dirty && <span role="status">有未保存的修改</span>}
-                        </div>
-                        <Form
-                            form={form}
-                            layout="vertical"
-                            initialValues={{ site_name: site_name || 'VodNext' }}
-                            onValuesChange={(_, values) => setDirty(values.site_name !== (site_name || 'VodNext'))}
-                            onFinish={(values) => {
-                                const name = values.site_name.trim();
-                                updateSetting({ site_name: name });
-                                form.setFieldsValue({ site_name: name });
-                                setDirty(false);
-                                message.success('网站名称已保存');
-                            }}
-                            autoComplete="off"
-                        >
-                            <div className={styles.nameForm}>
-                                <Form.Item name="site_name" rules={[{ required: true, whitespace: true, message: '请输入网站名称' }]}>
-                                    <Input aria-label="网站名称" placeholder="请输入网站名称" />
-                                </Form.Item>
-                                <div className={styles.formActions}>
-                                    <Button
-                                        disabled={!dirty}
-                                        onClick={() => {
-                                            form.setFields([{ name: 'site_name', value: site_name || 'VodNext', errors: [] }]);
-                                            setDirty(false);
-                                        }}
-                                    >
-                                        撤销修改
-                                    </Button>
-                                    <Button type="primary" htmlType="submit" disabled={!dirty}>
-                                        保存名称
-                                    </Button>
-                                </div>
-                            </div>
-                        </Form>
-                    </section>
                     <section className={styles.section} aria-label="主题设置">
                         <div className={styles.sectionHeading}>
                             <h2>界面主题</h2>

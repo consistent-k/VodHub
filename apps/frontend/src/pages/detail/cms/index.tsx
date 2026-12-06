@@ -1,4 +1,4 @@
-import { SUCCESS_CODE } from '@vodhub/shared';
+import { SUCCESS_CODE } from '@daoyingtv/shared';
 import { Button, Empty } from 'antd';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';

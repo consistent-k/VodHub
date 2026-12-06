@@ -1,6 +1,5 @@
 <resources>
-    <string name="app_name">VodHub 影视</string>
-    <style name="Theme.VodHubTV" parent="android:style/Theme.Material.NoActionBar">
+    <style name="Theme.DaoYingTV" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">#10141D</item>
         <item name="android:windowFullscreen">true</item>
         <item name="android:colorAccent">#82DAFF</item>

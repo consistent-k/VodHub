@@ -1,4 +1,4 @@
-import type { PublicAppConfig } from '@vodhub/shared';
+import type { PublicAppConfig } from '@daoyingtv/shared';
 import { Hono } from 'hono';
 
 import { config } from '@/config';

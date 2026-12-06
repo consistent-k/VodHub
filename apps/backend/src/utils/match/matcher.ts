@@ -1,4 +1,4 @@
-import type { CmsMatchResult } from '@vodhub/shared';
+import type { CmsMatchResult } from '@daoyingtv/shared';
 
 import type { SearcherResult } from './types';
 

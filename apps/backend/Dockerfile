@@ -12,7 +12,7 @@ RUN pnpm install --frozen-lockfile
 COPY tsconfig.base.json ./
 COPY packages/shared/ ./packages/shared/
 COPY apps/backend/ ./apps/backend/
-RUN pnpm --filter @vodhub/backend build
+RUN pnpm --filter @daoyingtv/backend build
 
 FROM base AS runner
 WORKDIR /app
@@ -20,7 +20,7 @@ WORKDIR /app
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml .npmrc ./
 COPY packages/shared/package.json ./packages/shared/
 COPY apps/backend/package.json ./apps/backend/
-RUN pnpm install --frozen-lockfile --prod --filter @vodhub/backend --ignore-scripts
+RUN pnpm install --frozen-lockfile --prod --filter @daoyingtv/backend --ignore-scripts
 
 COPY packages/shared/ ./packages/shared/
 COPY --from=builder /app/apps/backend/dist ./apps/backend/dist

@@ -20,7 +20,7 @@ export async function prepareMacDevElectron(root: string, productName: string) {
         .update(await readFile(icon))
         .digest('hex')
         .slice(0, 16);
-    const cache = path.join(root, 'node_modules', '.cache', 'vodhub-electron');
+    const cache = path.join(root, 'node_modules', '.cache', 'daoyingtv-electron');
     const destination = path.join(cache, key);
     const entry = path.join(destination, 'electron.cjs');
     try {
@@ -40,12 +40,12 @@ export async function prepareMacDevElectron(root: string, productName: string) {
         for (const [key, value] of [
             ['CFBundleName', productName],
             ['CFBundleDisplayName', productName],
-            ['CFBundleIdentifier', 'com.vodhub.desktop.dev']
+            ['CFBundleIdentifier', 'com.daoyingtv.desktop.dev']
         ]) {
             await run('/usr/bin/plutil', ['-replace', key, '-string', value, plist]);
         }
 
-        const iconset = path.join(temp, 'VodHub.iconset');
+        const iconset = path.join(temp, 'DaoYingTV.iconset');
         await mkdir(iconset);
         for (const size of [16, 32, 128, 256, 512]) {
             await run('/usr/bin/sips', ['-z', String(size), String(size), icon, '--out', path.join(iconset, `icon_${size}x${size}.png`)]);

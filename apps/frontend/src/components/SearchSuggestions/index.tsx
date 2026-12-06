@@ -1,4 +1,4 @@
-import { SUCCESS_CODE } from '@vodhub/shared';
+import { SUCCESS_CODE } from '@daoyingtv/shared';
 import { Button, Flex } from 'antd';
 import { useEffect, useState } from 'react';
 

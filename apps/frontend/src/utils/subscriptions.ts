@@ -1,4 +1,4 @@
-import type { ImportVideoSourceItem } from '@vodhub/shared/types/video-source';
+import type { ImportVideoSourceItem } from '@daoyingtv/shared/types/video-source';
 
 export function validateHttpUrl(value: string): string {
     const url = new URL(value.trim());

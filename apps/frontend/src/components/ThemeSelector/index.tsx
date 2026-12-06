@@ -12,7 +12,7 @@ export function ThemeSelector() {
         <fieldset className={styles.options} aria-label="界面主题">
             {themeList.map((theme) => (
                 <label key={theme.id} className={styles.option}>
-                    <input type="radio" name="vodhub-theme" checked={theme.id === themeId} onChange={() => setThemeId(theme.id)} aria-label={theme.name} />
+                    <input type="radio" name="daoyingtv-theme" checked={theme.id === themeId} onChange={() => setThemeId(theme.id)} aria-label={theme.name} />
                     <span className={styles.body}>
                         <span
                             aria-hidden="true"
