@@ -1,0 +1,29 @@
+{
+    "name": "@vodhub/desktop",
+    "productName": "VodHub 影视",
+    "version": "0.1.0",
+    "private": true,
+    "description": "VodHub 桌面客户端",
+    "author": "consistent-k",
+    "type": "module",
+    "main": "dist/main.js",
+    "scripts": {
+        "assemble": "pnpm --filter @vodhub/frontend build && pnpm --filter @vodhub/backend build:desktop && tsc",
+        "dev": "pnpm --filter @vodhub/backend build:desktop && vite",
+        "package": "pnpm assemble && electron-builder --publish never",
+        "package:mac": "pnpm assemble && electron-builder --mac --publish never",
+        "package:win": "pnpm assemble && electron-builder --win --x64 --publish never",
+        "package:win:zip": "pnpm assemble && electron-builder --win zip --x64 --publish never",
+        "typecheck": "tsc --noEmit",
+        "lint": "eslint src scripts vite.config.ts",
+        "lint:fix": "eslint src scripts vite.config.ts --fix"
+    },
+    "devDependencies": {
+        "@types/node": "^26.2.0",
+        "electron": "^45.3.1",
+        "electron-builder": "^26.18.0",
+        "typescript": "^7.0.2",
+        "vite": "^8.4.1",
+        "vite-plugin-electron": "^1.2.0"
+    }
+}

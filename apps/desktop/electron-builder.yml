@@ -1,0 +1,39 @@
+appId: com.vodhub.desktop
+icon: assets/icon.png
+artifactName: VodHub-${version}-${arch}.${ext}
+
+directories:
+    output: release
+
+files:
+    - dist/**
+    - assets/icon.png
+    - package.json
+
+extraResources:
+    - from: ../frontend/dist
+      to: frontend
+    - from: ../backend/dist/desktop
+      to: backend
+
+mac:
+    category: public.app-category.entertainment
+    identity: '-'
+    target:
+        - dmg
+        - zip
+
+win:
+    target:
+        - nsis
+        - portable
+
+nsis:
+    artifactName: VodHub-Setup-${version}-${arch}.${ext}
+    oneClick: false
+    installerLanguages:
+        - zh_CN
+    allowToChangeInstallationDirectory: true
+
+portable:
+    artifactName: VodHub-${version}-${arch}-portable.${ext}
