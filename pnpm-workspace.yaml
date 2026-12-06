@@ -19,3 +19,6 @@ minimumReleaseAgeExclude:
 overrides:
   # app-builder-lib 26.18 uses ElectronDownloadCacheMode, which @electron/get 3 does not export.
   'app-builder-lib@26.18.0>@electron/get': 5.1.0
+  # The Electron packaging chain still requests tar 7; GitHub's fixes require tar 8.
+  'app-builder-lib@26.18.0>tar': 8.1.3
+  'node-gyp@12.4.0>tar': 8.1.3
