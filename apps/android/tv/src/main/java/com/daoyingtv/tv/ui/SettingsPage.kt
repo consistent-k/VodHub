@@ -126,7 +126,7 @@ internal fun SettingsPage(model: TvModel, entry: FocusRequester) {
                 InfoPanel {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         PageHeading("暂无视频源", "添加、导入或订阅你有权访问的 CMS 视频源。", Modifier.weight(1f))
-                        WebAction("添加视频源", { editingSource = null; editing = true }, look = ButtonLook.Primary)
+                        WebAction("添加视频源", { editingSource = null; editing = true })
                     }
                 }
             }
@@ -138,7 +138,7 @@ internal fun SettingsPage(model: TvModel, entry: FocusRequester) {
                         val submit = { keyboard?.hide(); model.connect(server) }
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             WebField("https://tv.example.com", server, { server = it }, Modifier.weight(1f), KeyboardType.Uri, onSubmit = submit)
-                            WebAction(if (model.busy) "正在连接…" else "连接服务", submit, look = ButtonLook.Primary, enabled = !model.busy)
+                            WebAction(if (model.busy) "正在连接…" else "连接服务", submit, enabled = !model.busy)
                         }
                         model.error?.let { Text(it, color = p.error, fontSize = 13.sp) }
                     }
@@ -184,7 +184,7 @@ internal fun SettingsPage(model: TvModel, entry: FocusRequester) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     PageHeading("视频源", "添加你自己的 CMS 视频源。", Modifier.weight(1f))
                     WebAction("检测启用源", { model.checkSources() }, enabled = model.enabledSources.isNotEmpty() && model.connected)
-                    WebAction("添加视频源", { editingSource = null; editing = true }, look = ButtonLook.Primary)
+                    WebAction("添加视频源", { editingSource = null; editing = true })
                 }
             }
             itemsIndexed(model.sources, key = { _, source -> source.id }) { index, source ->
