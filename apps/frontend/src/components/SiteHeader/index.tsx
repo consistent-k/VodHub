@@ -18,6 +18,7 @@ interface SiteHeaderProps {
 }
 export default function SiteHeader({ onToggleNavigation, mobileNavigationOpen }: SiteHeaderProps) {
     const { styles } = useStyles();
+    const desktopTitleBar = window.location.protocol === 'vodhub:' ? (navigator.userAgent.includes('Macintosh') ? 'mac' : 'overlay') : undefined;
     const navigate = useNavigate();
     const { pathname, search } = useLocation();
     const { site_name, current_site } = useSettingStore();
@@ -41,7 +42,7 @@ export default function SiteHeader({ onToggleNavigation, mobileNavigationOpen }:
     const openSearchCenter = () => navigate('/search', { state: { focusSearch: true } });
 
     return (
-        <Layout.Header className={styles.header}>
+        <Layout.Header className={styles.header} data-desktop-titlebar={desktopTitleBar}>
             <Flex gap={12} align="center" className={styles.brand}>
                 <Button
                     className={styles.menuMobile}

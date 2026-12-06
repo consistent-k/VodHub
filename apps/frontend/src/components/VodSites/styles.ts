@@ -2,6 +2,6 @@ import { createStyles } from 'antd-style';
 
 export const useStyles = createStyles(({ css }) => ({
     sites: css`
-        width: 110px;
+        width: var(--vodhub-source-picker-width, 110px);
     `
 }));

@@ -4,6 +4,8 @@ import winston from 'winston';
 
 import { config } from '@/config';
 
+const logDirectory = process.env.VODHUB_LOG_DIR || 'logs';
+
 const logger = winston.createLogger({
     level: config.logger.level,
     format: winston.format.combine(
@@ -19,10 +21,10 @@ const logger = winston.createLogger({
     transports: config.logger.createFile
         ? [
               new winston.transports.File({
-                  filename: path.resolve('logs/error.log'),
+                  filename: path.resolve(logDirectory, 'error.log'),
                   level: 'error'
               }),
-              new winston.transports.File({ filename: path.resolve('logs/combined.log') })
+              new winston.transports.File({ filename: path.resolve(logDirectory, 'combined.log') })
           ]
         : []
 });
