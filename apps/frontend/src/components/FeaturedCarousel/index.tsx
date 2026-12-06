@@ -1,6 +1,7 @@
 import { ArrowLeftOutlined, ArrowRightOutlined } from '@ant-design/icons';
 import type { TmdbMediaItem } from '@vodhub/shared';
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { Link } from 'react-router';
 
 import { useStyles } from './styles';
 
@@ -89,9 +90,9 @@ export default function FeaturedCarousel({ items, getItemHref }: FeaturedCarouse
                         {item.overview && <p className={styles.overview}>{item.overview}</p>}
                     </div>
                 </div>
-                <a className={styles.action} href={getItemHref(item)} target="_blank" rel="noopener noreferrer" aria-label={`查看${item.title}详情（新标签页）`}>
+                <Link className={styles.action} to={getItemHref(item)} aria-label={`查看${item.title}详情`}>
                     查看详情 <ArrowRightOutlined />
-                </a>
+                </Link>
             </div>
             {slideCount > 1 && (
                 <div className={styles.controls}>

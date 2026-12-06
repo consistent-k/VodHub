@@ -2,7 +2,6 @@ import { SUCCESS_CODE } from '@vodhub/shared';
 import type { TmdbMediaItem } from '@vodhub/shared';
 import { Button } from 'antd';
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router';
 
 import MediaList from '@/components/MediaList';
 import { tmdbDetailApi } from '@/services';
@@ -22,7 +21,6 @@ export default function PersonalRecommendations() {
     const [items, setItems] = useState<TmdbMediaItem[]>([]);
     const [failed, setFailed] = useState(false);
     const [retry, setRetry] = useState(0);
-    const navigate = useNavigate();
     useEffect(() => {
         setItems([]);
         setFailed(false);
@@ -61,11 +59,12 @@ export default function PersonalRecommendations() {
     return (
         <MediaList
             title="根据你的收藏和观看推荐"
-            items={items.map((item) => ({ id: `${item.mediaType}-${item.id}`, title: item.title, posterUrl: getPosterUrl(item.posterPath) }))}
-            onItemClick={(item) => {
-                const media = items.find((entry) => `${entry.mediaType}-${entry.id}` === item.id);
-                if (media) navigate(tmdbDetailPath(media.id, media.mediaType));
-            }}
+            items={items.map((item) => ({
+                id: `${item.mediaType}-${item.id}`,
+                title: item.title,
+                posterUrl: getPosterUrl(item.posterPath),
+                to: tmdbDetailPath(item.id, item.mediaType)
+            }))}
         />
     );
 }

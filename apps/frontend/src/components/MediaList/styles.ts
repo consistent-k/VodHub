@@ -32,9 +32,7 @@ export const useStyles = createStyles(({ css, token }) => ({
         gap: 10px;
     `,
     listMore: css`
-        border: 0;
-        background: transparent;
-        padding: 0;
+        text-decoration: none;
         font-size: 14px;
         font-weight: 500;
         color: ${token.colorTextTertiary};
@@ -47,6 +45,8 @@ export const useStyles = createStyles(({ css, token }) => ({
         }
     `,
     card: css`
+        color: inherit;
+        text-decoration: none;
         display: flex;
         flex-direction: column;
         cursor: pointer;
