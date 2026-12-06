@@ -8,7 +8,7 @@ import store from 'store2';
 import { useStyles } from './styles';
 
 import Loading from '@/components/Loading';
-import MediaList, { MediaListItem } from '@/components/MediaList';
+import MediaList from '@/components/MediaList';
 import PagePagination from '@/components/PagePagination';
 import { categoryApi, homeApi } from '@/services';
 import { CategoryVodData, Filter, FilterItem, HomeData } from '@/types';
@@ -197,15 +197,13 @@ const CategoryPage = () => {
                 )}
                 <div aria-busy={loading} style={{ opacity: loading ? 0.5 : 1, transition: 'opacity var(--motion-fast) var(--motion-ease)', pointerEvents: loading ? 'none' : undefined }}>
                     <MediaList
-                        items={categoryList.map((vod): MediaListItem => ({
+                        items={categoryList.map((vod) => ({
                             id: vod.vod_id,
                             title: vod.vod_name,
                             posterUrl: vod.vod_pic,
-                            badge: vod.vod_remarks || undefined
+                            badge: vod.vod_remarks || undefined,
+                            to: cmsDetailPath(vod.vod_id, site)
                         }))}
-                        onItemClick={(media) => {
-                            window.open(cmsDetailPath(media.id, site), '_blank', 'noopener,noreferrer');
-                        }}
                     />
                 </div>
                 {!failed && pagination && pagination.page_count > 1 && (

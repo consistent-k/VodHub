@@ -205,12 +205,9 @@ export default function DiscoverPage() {
                                 id: `${item.mediaType}-${item.id}`,
                                 title: item.title,
                                 posterUrl: getPosterUrl(item.posterPath),
+                                to: tmdbDetailPath(item.id, item.mediaType),
                                 extra: `${item.releaseDate?.slice(0, 4) || '待定'} · ${item.voteAverage?.toFixed(1) || '暂无评分'}`
                             }))}
-                            onItemClick={(item) => {
-                                const media = data.results.find((result) => `${result.mediaType}-${result.id}` === item.id);
-                                if (media) window.open(tmdbDetailPath(media.id, media.mediaType), '_blank', 'noopener,noreferrer');
-                            }}
                         />
                         <PagePagination
                             label="分类找片分页"

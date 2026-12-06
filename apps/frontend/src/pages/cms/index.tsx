@@ -8,7 +8,7 @@ import { useStyles } from './styles';
 
 import ContinueWatching from '@/components/ContinueWatching';
 import Loading from '@/components/Loading';
-import MediaList, { MediaListItem } from '@/components/MediaList';
+import MediaList from '@/components/MediaList';
 import { homeVodApi } from '@/services';
 import useSettingStore from '@/store/useSettingStore';
 import { HomeVodData } from '@/types';
@@ -89,27 +89,20 @@ const CmsHomePage: React.FC = () => {
                 <Loading placement="page" description="加载视频源中" />
             ) : homeVodTypes?.length > 0 ? (
                 homeVodTypes.map((item, index) => {
+                    const videos = homeVodData.filter((vod) => vod.type_name === item);
+                    const category = new URLSearchParams({ id: String(videos[0].type_id), name: item, site: currentSite });
                     return (
                         <div key={`${item}-${index.toString()}`} className={styles.section}>
                             <MediaList
                                 title={item}
-                                onMore={() => {
-                                    const typeData = homeVodData.find((mItem) => mItem.type_name === item);
-                                    if (typeData) {
-                                        navigate(`/cms/category?id=${typeData.type_id}&name=${item}&site=${current_site}`);
-                                    }
-                                }}
-                                items={homeVodData
-                                    .filter((mItem) => mItem.type_name === item)
-                                    .map((vod): MediaListItem => ({
-                                        id: vod.vod_id,
-                                        title: vod.vod_name,
-                                        posterUrl: vod.vod_pic,
-                                        badge: vod.vod_remarks || undefined
-                                    }))}
-                                onItemClick={(media) => {
-                                    window.open(cmsDetailPath(media.id, current_site), '_blank', 'noopener,noreferrer');
-                                }}
+                                moreTo={`/cms/category?${category}`}
+                                items={videos.map((vod) => ({
+                                    id: vod.vod_id,
+                                    title: vod.vod_name,
+                                    posterUrl: vod.vod_pic,
+                                    badge: vod.vod_remarks || undefined,
+                                    to: cmsDetailPath(vod.vod_id, currentSite)
+                                }))}
                             />
                         </div>
                     );

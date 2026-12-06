@@ -71,7 +71,7 @@ export default function TmdbHomePage() {
                                 <ul className={styles.shelf}>
                                     {items.map((item) => (
                                         <li key={mediaKey(item)}>
-                                            <a className={styles.card} href={detailHref(item)} target="_blank" rel="noopener noreferrer" aria-label={`查看${item.title}（新标签页）`}>
+                                            <Link className={styles.card} to={detailHref(item)} aria-label={`查看${item.title}`}>
                                                 <div className={styles.poster}>
                                                     <PictureOutlined aria-hidden="true" />
                                                     {item.posterPath && (
@@ -88,7 +88,7 @@ export default function TmdbHomePage() {
                                                 </div>
                                                 <strong title={item.title}>{item.title}</strong>
                                                 {item.releaseDate && <span>{item.releaseDate.slice(0, 4)}</span>}
-                                            </a>
+                                            </Link>
                                         </li>
                                     ))}
                                 </ul>
