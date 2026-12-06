@@ -28,8 +28,14 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import com.daoyingtv.tv.BuildConfig
 import com.daoyingtv.tv.R
+import com.daoyingtv.tv.data.PROJECT_REPOSITORY
+import com.daoyingtv.tv.data.TvReleaseUpdates
+import com.daoyingtv.tv.data.TvUpdate
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.android.awaitFrame
 import org.json.JSONObject
+
+private enum class AboutDialog { Repository, Update }
 
 @Composable
 internal fun AboutSettings() {
@@ -39,14 +45,20 @@ internal fun AboutSettings() {
     }
     val paragraphs = disclaimer.getJSONArray("paragraphs")
     val repositoryButton = remember { FocusRequester() }
-    var showRepository by remember { mutableStateOf(false) }
-    var restoreRepositoryFocus by remember { mutableStateOf(false) }
-    LaunchedEffect(showRepository, restoreRepositoryFocus) {
-        if (!showRepository && restoreRepositoryFocus) {
+    val updateButton = remember { FocusRequester() }
+    var dialog by remember { mutableStateOf<AboutDialog?>(null) }
+    var returnFocus by remember { mutableStateOf<FocusRequester?>(null) }
+    LaunchedEffect(dialog, returnFocus) {
+        val target = returnFocus
+        if (dialog == null && target != null) {
             awaitFrame()
-            repositoryButton.requestFocus()
-            restoreRepositoryFocus = false
+            target.requestFocus()
+            returnFocus = null
         }
+    }
+    fun closeDialog(button: FocusRequester) {
+        returnFocus = button
+        dialog = null
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         InfoPanel {
@@ -56,7 +68,8 @@ internal fun AboutSettings() {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 PageHeading(stringResource(R.string.app_name), "版本 " + BuildConfig.VERSION_NAME, Modifier.weight(1f))
-                WebAction("", { showRepository = true }, Modifier.focusRequester(repositoryButton), icon = Glyph.GitHub)
+                WebAction("检查更新", { dialog = AboutDialog.Update }, Modifier.focusRequester(updateButton))
+                WebAction("", { dialog = AboutDialog.Repository }, Modifier.focusRequester(repositoryButton), icon = Glyph.GitHub)
             }
         }
         InfoPanel {
@@ -68,13 +81,51 @@ internal fun AboutSettings() {
             }
         }
     }
-    if (showRepository) {
-        val closeButton = remember { FocusRequester() }
-        val close = { restoreRepositoryFocus = true; showRepository = false }
-        TvDialog("GitHub 开源仓库", close) {
-            Text("https://github.com/consistent-k/DaoYingTV", color = web.text, fontSize = 16.sp, lineHeight = 23.sp)
-            WebAction("关闭", close, Modifier.focusRequester(closeButton))
-            LaunchedEffect(closeButton) { awaitFrame(); closeButton.requestFocus() }
+    when (dialog) {
+        AboutDialog.Repository -> AboutInfoDialog("GitHub 开源仓库", { closeDialog(repositoryButton) }) {
+            Text(PROJECT_REPOSITORY, color = web.text, fontSize = 16.sp, lineHeight = 23.sp)
+        }
+        AboutDialog.Update -> CheckUpdateDialog { closeDialog(updateButton) }
+        null -> Unit
+    }
+}
+
+@Composable
+private fun AboutInfoDialog(title: String, close: () -> Unit, content: @Composable () -> Unit) {
+    val closeButton = remember { FocusRequester() }
+    TvDialog(title, close) {
+        content()
+        WebAction("关闭", close, Modifier.focusRequester(closeButton))
+        LaunchedEffect(closeButton) { awaitFrame(); closeButton.requestFocus() }
+    }
+}
+
+@Composable
+private fun CheckUpdateDialog(close: () -> Unit) {
+    var result by remember { mutableStateOf<TvUpdate?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        try {
+            result = TvReleaseUpdates.check(BuildConfig.VERSION_NAME)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            failed = true
+        }
+    }
+    AboutInfoDialog("检查更新", close) {
+        val update = result
+        val message = when {
+            failed -> "无法检查更新。请确认电视能访问 GitHub 后重试。"
+            update == null -> "正在检查正式版本…"
+            update == TvUpdate.NoRelease -> "暂无可用的 Android TV 正式版。"
+            update == TvUpdate.UpToDate -> "当前已是最新版本（${BuildConfig.VERSION_NAME}）。"
+            update is TvUpdate.Available -> "发现新版本 ${update.version}（当前 ${BuildConfig.VERSION_NAME}）。请前往发布页下载 TV APK，手动安装。"
+            else -> error("Unknown TV update state")
+        }
+        Text(message, color = web.text, fontSize = 16.sp, lineHeight = 23.sp)
+        if (update is TvUpdate.Available) {
+            Text(update.releaseUrl, color = web.secondary, fontSize = 15.sp, lineHeight = 22.sp)
         }
     }
 }

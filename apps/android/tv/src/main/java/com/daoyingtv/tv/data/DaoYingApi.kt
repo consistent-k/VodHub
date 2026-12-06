@@ -136,7 +136,12 @@ internal fun boundedBytes(response: Response, maximum: Long): ByteArray {
     return source.readByteArray()
 }
 
-private suspend fun <T> runRequest(client: OkHttpClient, request: Request, read: (Response) -> T): T =
+internal suspend fun <T> runRequest(
+    client: OkHttpClient,
+    request: Request,
+    acceptNotFound: Boolean = false,
+    read: (Response) -> T
+): T =
     suspendCancellableCoroutine { continuation ->
         val call = client.newCall(request)
         continuation.invokeOnCancellation { call.cancel() }
@@ -148,7 +153,9 @@ private suspend fun <T> runRequest(client: OkHttpClient, request: Request, read:
             override fun onResponse(call: Call, response: Response) {
                 try {
                     response.use {
-                        if (!it.isSuccessful) throw DaoYingException("服务请求失败（HTTP " + it.code + "）")
+                        if (!it.isSuccessful && !(acceptNotFound && it.code == 404)) {
+                            throw DaoYingException("服务请求失败（HTTP " + it.code + "）")
+                        }
                         val result = read(it)
                         if (continuation.isActive) continuation.resume(result)
                     }
