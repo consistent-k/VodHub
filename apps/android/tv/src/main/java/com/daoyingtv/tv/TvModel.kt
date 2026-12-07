@@ -31,11 +31,13 @@ import com.daoyingtv.tv.data.DaoYingApi
 import com.daoyingtv.tv.data.DaoYingException
 import com.daoyingtv.tv.data.WatchStatus
 import com.daoyingtv.tv.data.groupTvSearch
+import com.daoyingtv.tv.data.recordTvSearch
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -128,6 +130,8 @@ class TvModel(application: Application) : AndroidViewModel(application) {
         private set
     var search by mutableStateOf(CatalogState())
         private set
+    var searchHistory by mutableStateOf(library.searchHistory)
+        private set
     var favorites by mutableStateOf(emptyList<FavoriteRecord>())
         private set
     var history by mutableStateOf(emptyList<HistoryEntry>())
@@ -142,6 +146,7 @@ class TvModel(application: Application) : AndroidViewModel(application) {
         private set
     var matchError by mutableStateOf<String?>(null)
         private set
+    private var matchJob: Job? = null
     var season by mutableStateOf<Int?>(null)
         private set
     var seasonInfo by mutableStateOf<SeasonInfo?>(null)
@@ -207,7 +212,6 @@ class TvModel(application: Application) : AndroidViewModel(application) {
             return
         }
         load {
-            TvNetwork.requireAllowed(url)
             val config = DaoYingApi(Profile(url)).verify()
             server = url
             tmdb = config.tmdb
@@ -467,6 +471,21 @@ class TvModel(application: Application) : AndroidViewModel(application) {
         if (search.query.isNotBlank()) search(search.query)
     }
 
+    fun submitSearch(query: String) {
+        updateSearchHistory(recordTvSearch(searchHistory, query))
+        search(query)
+    }
+
+    fun deleteSearchRecord(query: String) = updateSearchHistory(searchHistory.filterNot { it == query })
+
+    fun clearSearchHistory() = updateSearchHistory(emptyList())
+
+    private fun updateSearchHistory(records: List<String>) {
+        if (records == searchHistory) return
+        searchHistory = records
+        library.searchHistory = records
+    }
+
     fun search(query: String, page: Int = 1) {
         val value = query.trim()
         if (value.isBlank()) {
@@ -536,6 +555,8 @@ class TvModel(application: Application) : AndroidViewModel(application) {
         val item = card ?: return
         details = null
         tmdbDetails = null
+        matchJob?.cancel()
+        matchBusy = false
         matches = emptyList()
         matchError = null
         season = null
@@ -551,7 +572,7 @@ class TvModel(application: Application) : AndroidViewModel(application) {
                 val result = client.tmdbDetail(item)
                 tmdbDetails = result
                 season = if (result.card.kind == "tv") result.seasons.firstOrNull { it.number > 0 }?.number ?: 1 else null
-                loadMatches(result.card)
+                startMatching(result.card)
             }
         } else {
             val source = enabledSources.firstOrNull { it.id == item.sourceId }
@@ -614,23 +635,31 @@ class TvModel(application: Application) : AndroidViewModel(application) {
         requestedEpisode = null
         place = place.copy(requestedEpisode = null)
         val item = tmdbDetails?.card ?: return
-        load { loadMatches(item) }
+        startMatching(item)
         fetchSeason()
     }
 
-    private suspend fun loadMatches(item: Card) {
+    private fun startMatching(item: Card) {
+        matchJob?.cancel()
         matches = emptyList()
         matchError = null
-        if (enabledSources.isEmpty()) return
+        matchBusy = false
+        val client = api() ?: return
+        val targets = enabledSources
+        if (targets.isEmpty()) return
+        val requestedSeason = season
         matchBusy = true
-        try {
-            matches = api()?.match(item, enabledSources, season).orEmpty()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            matchError = "播放源匹配失败，可到搜索中心找播放源"
-        } finally {
-            matchBusy = false
+        matchJob = viewModelScope.launch {
+            try {
+                client.matchStream(item, targets, requestedSeason).collect { matches = it }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                matchError = if (matches.isEmpty()) "播放源匹配失败，可到搜索中心找播放源"
+                    else "部分源未完成匹配，已找到的源可以使用"
+            } finally {
+                if (isActive) matchBusy = false
+            }
         }
     }
 
@@ -644,14 +673,17 @@ class TvModel(application: Application) : AndroidViewModel(application) {
 
     private val summaryCache = linkedMapOf<Triple<String, String, String>, String>()
 
-    suspend fun summarize(detail: Detail): String {
+    suspend fun summarize(detail: Detail, onText: (String) -> Unit) {
         val endpoint = server ?: throw DaoYingException("请先连接服务")
         val key = Triple(endpoint.toString(), card?.key.orEmpty(), detail.synopsis)
-        summaryCache[key]?.let { return it }
-        val result = DaoYingApi(Profile(endpoint)).summarize(detail)
+        summaryCache[key]?.let { onText(it); return }
+        var result = ""
+        DaoYingApi(Profile(endpoint)).summarize(detail).collect {
+            result = it
+            onText(it)
+        }
         if (summaryCache.size >= 12) summaryCache.remove(summaryCache.keys.first())
         summaryCache[key] = result
-        return result
     }
 
     fun canStepEpisode(delta: Int): Boolean {
@@ -767,6 +799,7 @@ class TvModel(application: Application) : AndroidViewModel(application) {
     private fun cancelTask() {
         task?.cancel()
         seasonJob?.cancel()
+        matchJob?.cancel()
         seasonInfoBusy = false
         busy = false
         matchBusy = false

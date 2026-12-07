@@ -34,10 +34,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -45,6 +47,12 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -65,6 +73,7 @@ import com.daoyingtv.tv.data.Shelf
 import com.daoyingtv.tv.probe
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 internal val PagePadding = PaddingValues(18.dp)
@@ -89,6 +98,17 @@ internal fun DiscoveryHome(model: TvModel, entry: FocusRequester) {
     val watch = model.history.filter { it.positionMs > 0 }
     val rows = (if (model.recommendations.isEmpty()) emptyList() else listOf(Shelf("根据你的收藏和观看推荐", model.recommendations))) + discovery.shelves
     val list = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val returnToCarousel = if (discovery.featured.isEmpty()) Modifier else Modifier.onPreviewKeyEvent {
+        if (it.type != KeyEventType.KeyDown || it.key != Key.DirectionUp) return@onPreviewKeyEvent false
+        // A lazy item may not be composed yet. Reveal the carousel before requesting its focus.
+        scope.launch {
+            list.scrollToItem(0)
+            awaitFrame()
+            runCatching { entry.requestFocus() }
+        }
+        true
+    }
     val listTarget = remember(model.focusKey, rows, watch.isEmpty()) {
         val target = model.focusKey.orEmpty()
         when {
@@ -102,13 +122,25 @@ internal fun DiscoveryHome(model: TvModel, entry: FocusRequester) {
     }
     LazyColumn(state = list, contentPadding = PagePadding, verticalArrangement = Gap, modifier = Modifier.fillMaxSize()) {
         if (discovery.featured.isNotEmpty()) {
-            item("hero") { DiscoveryHero(discovery.featured, model.autoplay, entry, model.focusKey, model::openCatalogHero) }
+            item("hero") {
+                DiscoveryHero(discovery.featured, model.autoplay, entry, model.focusKey, model::openCatalogHero) {
+                    // Default focus scrolling only reveals the button, not the entire banner.
+                    if (list.firstVisibleItemIndex != 0 || list.firstVisibleItemScrollOffset != 0) {
+                        list.requestScrollToItem(0)
+                    }
+                }
+            }
         }
         if (watch.isNotEmpty()) {
-            item("continue") { HistoryShelf("继续观看", "continue", watch, model.focusKey, model) }
+            item("continue") {
+                Box(returnToCarousel) { HistoryShelf("继续观看", "continue", watch, model.focusKey, model) }
+            }
         }
         item("discover") {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                if (watch.isEmpty()) returnToCarousel else Modifier,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     PageHeading("发现更多作品", modifier = Modifier.weight(1f))
                     WebAction("分类找片", { model.navigate(Screen.Discover) },
@@ -129,12 +161,20 @@ internal fun DiscoveryHome(model: TvModel, entry: FocusRequester) {
 private fun TvModel.openCatalogHero(item: Card) = open(item, originKey = tileKey("hero", item))
 
 @Composable
-private fun DiscoveryHero(cards: List<Card>, autoplay: Boolean, entry: FocusRequester, target: String?, open: (Card) -> Unit) {
+private fun DiscoveryHero(
+    cards: List<Card>, autoplay: Boolean, entry: FocusRequester, target: String?,
+    open: (Card) -> Unit, onFocusEntered: () -> Unit
+) {
     val nav = NavTarget.current
     val restored = cards.indexOfFirst { tileKey("hero", it) == target }.coerceAtLeast(0)
     var index by remember(cards, restored) { mutableIntStateOf(restored) }
     var manual by remember(cards) { mutableStateOf(false) }
-    var focused by remember { mutableStateOf(false) }
+    var focusedAction by remember { mutableStateOf<String?>(null) }
+    val focused = focusedAction != null
+    fun trackFocus(action: String) = Modifier.onFocusChanged {
+        if (it.isFocused) focusedAction = action
+        else if (focusedAction == action) focusedAction = null
+    }
     val safeIndex = index.coerceIn(cards.indices)
     val card = cards[safeIndex]
     LaunchedEffect(autoplay, cards, manual, focused) {
@@ -146,8 +186,8 @@ private fun DiscoveryHero(cards: List<Card>, autoplay: Boolean, entry: FocusRequ
         }
     }
     LaunchedEffect(target) { if (target?.startsWith("hero|") == true) { awaitFrame(); runCatching { entry.requestFocus() } } }
-    Box(Modifier.fillMaxWidth().height(265.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xff101318))
-        .onFocusChanged { focused = it.hasFocus }) {
+    LaunchedEffect(focused) { if (focused) onFocusEntered() }
+    Box(Modifier.fillMaxWidth().height(265.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xff101318))) {
         Crossfade(targetState = card, animationSpec = tween(400), modifier = Modifier.fillMaxSize(), label = "featuredBackdrop") {
             Artwork(it.backdrop ?: it.poster, Modifier.fillMaxSize(), large = true, alignment = Alignment.CenterEnd)
         }
@@ -160,14 +200,14 @@ private fun DiscoveryHero(cards: List<Card>, autoplay: Boolean, entry: FocusRequ
             Text(mediaFacts(card), color = Color(0xffdddddd), fontSize = 13.sp)
             if (card.overview.isNotBlank()) Text(card.overview, color = Color(0xffdddddd), fontSize = 14.sp,
                 lineHeight = 19.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            WebAction("查看详情", { open(card) }, Modifier.focusRequester(entry).focusProperties { if (nav != null) left = nav },
+            WebAction("查看详情", { open(card) }, trackFocus("detail").focusRequester(entry).focusProperties { if (nav != null) left = nav },
                 look = ButtonLook.Hero, icon = Glyph.Right, iconTrailing = true)
         }
         if (cards.size > 1) Row(Modifier.align(Alignment.BottomEnd).padding(20.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Text(String.format(Locale.ROOT, "%02d / %02d", safeIndex + 1, cards.size), color = Color(0xffdddddd), fontSize = 12.sp)
-            WebAction("", { manual = true; index = (safeIndex - 1 + cards.size) % cards.size }, look = ButtonLook.HeroOutline, icon = Glyph.Left)
-            WebAction("", { manual = true; index = (safeIndex + 1) % cards.size }, look = ButtonLook.HeroOutline, icon = Glyph.Right)
+            WebAction("", { manual = true; index = (safeIndex - 1 + cards.size) % cards.size }, trackFocus("previous"), look = ButtonLook.HeroOutline, icon = Glyph.Left)
+            WebAction("", { manual = true; index = (safeIndex + 1) % cards.size }, trackFocus("next"), look = ButtonLook.HeroOutline, icon = Glyph.Right)
         }
     }
 }
@@ -188,7 +228,6 @@ internal fun CatalogPage(model: TvModel, entry: FocusRequester) {
     val state = when (screen) { Screen.Search -> model.search; Screen.Discover -> model.discovery; else -> model.cms }
     val section = screen.name
     val list = rememberLazyListState()
-    val toolbar = remember { FocusRequester() }
     val nav = NavTarget.current
     var chooseSource by remember { mutableStateOf<Pair<Card, String>?>(null) }
     if (!model.connected) {
@@ -198,7 +237,7 @@ internal fun CatalogPage(model: TvModel, entry: FocusRequester) {
         return
     }
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
-        if (screen == Screen.Cms) CmsToolbar(model, entry, toolbar)
+        if (screen == Screen.Cms) CmsToolbar(model, entry)
         LazyColumn(
             state = list, modifier = Modifier.weight(1f).fillMaxWidth(),
             contentPadding = PaddingValues(top = 18.dp, bottom = 18.dp), verticalArrangement = Gap
@@ -214,7 +253,7 @@ internal fun CatalogPage(model: TvModel, entry: FocusRequester) {
                             WebAction("剧集", { model.selectDiscovery("tv") },
                                 look = if (model.discoveryType == "tv") ButtonLook.Selected else ButtonLook.Outline)
                         }
-                        CategoryStrip(state, toolbar) { model.selectDiscovery(model.discoveryType, it) }
+                        CategoryStrip(state) { model.selectDiscovery(model.discoveryType, it) }
                         TvDiscoveryFilters(model, state.category)
                     }
                 }
@@ -237,7 +276,7 @@ internal fun CatalogPage(model: TvModel, entry: FocusRequester) {
                     state.cards.isEmpty() -> StatusPanel(if (isSearch && state.query.isBlank()) "输入片名开始搜索" else "没有找到作品")
                 }
             }
-            posters(state.cards, section, model.focusKey, nav, if (isSearch) entry else toolbar) { card, key ->
+            posters(state.cards, section, model.focusKey, nav) { card, key ->
                 if (isSearch && (state.groups[card.key]?.size ?: 0) > 1) chooseSource = card to key
                 else model.open(card, originKey = key)
             }
@@ -253,13 +292,13 @@ internal fun CatalogPage(model: TvModel, entry: FocusRequester) {
                     WebAction(label, { chooseSource = null; model.open(item, originKey = key) }, Modifier.fillMaxWidth())
                 }
             }
-            WebAction("取消", { chooseSource = null })
+            TvDialogActions { WebAction("取消", { chooseSource = null }) }
         }
     }
 }
 
 @Composable
-private fun CmsToolbar(model: TvModel, entry: FocusRequester, toolbar: FocusRequester) {
+private fun CmsToolbar(model: TvModel, entry: FocusRequester) {
     val p = web
     var showSources by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().background(p.panel).padding(top = 15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -275,17 +314,17 @@ private fun CmsToolbar(model: TvModel, entry: FocusRequester, toolbar: FocusRequ
                     look = if (source.id == model.activeSource?.id) ButtonLook.Selected else ButtonLook.Outline)
             }
         }
-        if (model.activeSource != null) CategoryStrip(model.cms, toolbar, model::browse)
+        if (model.activeSource != null) CategoryStrip(model.cms, model::browse)
         Spacer(Modifier.fillMaxWidth().height(1.dp).background(p.border))
     }
 }
 
 @Composable
-private fun CategoryStrip(state: CatalogState, entry: FocusRequester, pick: (String?) -> Unit) {
+private fun CategoryStrip(state: CatalogState, pick: (String?) -> Unit) {
     val nav = NavTarget.current
     LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
         item("all") {
-            WebAction("全部", { pick(null) }, Modifier.focusRequester(entry).focusProperties { if (nav != null) left = nav },
+            WebAction("全部", { pick(null) }, Modifier.focusProperties { if (nav != null) left = nav },
                 look = if (state.category == null) ButtonLook.Selected else ButtonLook.Plain, minHeight = 34.dp)
         }
         itemsIndexed(state.categories, key = { _, category -> category.id }) { _, category ->
@@ -300,7 +339,11 @@ private fun SearchToolbar(model: TvModel, state: CatalogState, entry: FocusReque
     var value by remember(state.query) { mutableStateOf(state.query) }
     val keyboard = LocalSoftwareKeyboardController.current
     var showScope by remember { mutableStateOf(false) }
-    val submit = { keyboard?.hide(); model.search(value) }
+    var showHistory by remember { mutableStateOf(false) }
+    val historyButton = remember { FocusRequester() }
+    var restoreHistoryFocus by remember { mutableStateOf(false) }
+    val closeHistory = { showHistory = false; restoreHistoryFocus = true }
+    val submit = { keyboard?.hide(); model.submitSearch(value) }
     val p = web
     val field = remember { FocusRequester() }
     val nav = NavTarget.current
@@ -322,12 +365,26 @@ private fun SearchToolbar(model: TvModel, state: CatalogState, entry: FocusReque
                 WebAction(name + "  ▾", { showScope = !showScope })
             }
             WebAction("搜索", submit, Modifier.focusRequester(field).focusProperties { left = entry }, ButtonLook.Primary, enabled = !model.busy)
+            WebAction("搜索记录", { keyboard?.hide(); showHistory = true }, Modifier.focusRequester(historyButton), icon = Glyph.History)
         }
         if (showScope && model.searchMode == SearchMode.Cms) LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             item { WebAction("全部启用源", { model.scopeSearch(null); showScope = false }) }
             itemsIndexed(model.enabledSources, key = { _, source -> source.id }) { _, source ->
                 WebAction(source.name, { model.scopeSearch(source.id); showScope = false })
             }
+        }
+    }
+    if (showHistory) {
+        SearchHistoryDialog(
+            model.searchHistory, closeHistory, model::deleteSearchRecord, model::clearSearchHistory,
+            onSearch = { query -> value = query; closeHistory(); model.submitSearch(query) }
+        )
+    }
+    LaunchedEffect(restoreHistoryFocus) {
+        if (restoreHistoryFocus) {
+            awaitFrame()
+            runCatching { historyButton.requestFocus() }
+            restoreHistoryFocus = false
         }
     }
 }
@@ -340,25 +397,61 @@ internal fun WebField(
     val p = web
     val shape = RoundedCornerShape(8.dp)
     var focused by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf(false) }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+    val editor = remember { FocusRequester() }
+    val frame: @Composable (@Composable () -> Unit) -> Unit = { content ->
+        Row(Modifier.fillMaxWidth().heightIn(min = 38.dp).background(p.panel, shape)
+            .border(if (focused) 2.dp else 1.dp, if (focused) p.focus else p.border, shape).padding(horizontal = 11.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+            icon?.let { WebIcon(it, p.secondary, 16.dp) }
+            Box(Modifier.weight(1f)) { content() }
+        }
+    }
+    if (!editing) {
+        // DPAD focus is for browsing; only OK or a tap hands input over to the TV keyboard.
+        Box(modifier.onFocusChanged { focused = it.isFocused }
+            .clickable(role = Role.Button, interactionSource = null, indication = null) { editing = true }) {
+            frame {
+                Text(value.ifEmpty { hint }, color = if (value.isEmpty()) p.secondary else p.text,
+                    fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        return
+    }
+
+    var editorHadFocus by remember { mutableStateOf(false) }
+    val submit = onSubmit
     BasicTextField(
-        value, change, modifier.onFocusChanged { focused = it.isFocused },
+        value, change, modifier.focusRequester(editor).onFocusChanged {
+            if (editorHadFocus && !it.isFocused) editing = false
+            editorHadFocus = it.isFocused
+            focused = it.isFocused
+        }.onPreviewKeyEvent {
+            if (it.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+            when (it.key) {
+                Key.DirectionUp -> focusManager.moveFocus(FocusDirection.Up)
+                Key.DirectionDown -> focusManager.moveFocus(FocusDirection.Down)
+                else -> false
+            }
+        },
         singleLine = true, cursorBrush = SolidColor(p.focus),
         textStyle = TextStyle(color = p.text, fontSize = 16.sp),
         keyboardOptions = KeyboardOptions(keyboardType = type,
-            imeAction = if (onSubmit == null) ImeAction.Next else if (type == KeyboardType.Uri) ImeAction.Done else ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { onSubmit?.invoke() }, onDone = { onSubmit?.invoke() }),
+            imeAction = if (submit == null) ImeAction.Next else if (type == KeyboardType.Uri) ImeAction.Done else ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { submit?.invoke() }, onDone = { submit?.invoke() }),
         decorationBox = { inner ->
-            Row(Modifier.fillMaxWidth().heightIn(min = 38.dp).background(p.panel, shape)
-                .border(if (focused) 2.dp else 1.dp, if (focused) p.focus else p.border, shape).padding(horizontal = 11.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                icon?.let { WebIcon(it, p.secondary, 16.dp) }
-                Box(Modifier.weight(1f)) {
-                    if (value.isEmpty()) Text(hint, color = p.secondary, fontSize = 15.sp)
-                    inner()
-                }
+            frame {
+                if (value.isEmpty()) Text(hint, color = p.secondary, fontSize = 15.sp)
+                inner()
             }
         }
     )
+    LaunchedEffect(editor) {
+        awaitFrame()
+        if (runCatching { editor.requestFocus() }.getOrDefault(false)) keyboard?.show()
+    }
 }
 
 @Composable
@@ -402,11 +495,15 @@ internal fun PosterShelf(
 }
 
 internal fun LazyListScope.posters(
-    cards: List<Card>, scope: String, target: String?, nav: FocusRequester?, up: FocusRequester?,
-    entry: FocusRequester? = null, progress: (Card) -> Float? = { null }, selection: Set<String>? = null, open: (Card, String) -> Unit
+    cards: List<Card>, scope: String, target: String?, nav: FocusRequester?,
+    progress: (Card) -> Float? = { null }, selection: Set<String>? = null,
+    firstRowModifier: Modifier = Modifier, open: (Card, String) -> Unit
 ) {
     itemsIndexed(cards.chunked(Columns), key = { _, row -> scope + row.first().key }) { row, items ->
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(
+            (if (row == 0) firstRowModifier else Modifier).fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             items.forEachIndexed { col, card ->
                 val key = tileKey(scope, card)
                 val restore = key == target
@@ -414,11 +511,9 @@ internal fun LazyListScope.posters(
                 val modifier = Modifier.weight(1f)
                     .then(if (restore) Modifier.focusRequester(targetFocus).onFocusChanged {
                         if (it.isFocused) probe("catalog focus restored")
-                    } else if (row == 0 && col == 0 && entry != null) Modifier.focusRequester(entry) else Modifier)
-                    .focusProperties {
-                        if (row == 0 && up != null) this.up = up
-                        if (col == 0 && nav != null) left = nav
-                    }
+                    } else Modifier)
+                    // Let Up search the visible layout; a toolbar or category can be disposed by a Lazy layout.
+                    .focusProperties { if (col == 0 && nav != null) left = nav }
                 PosterTile(card, modifier, progress(card), selection?.contains(card.key)) { open(card, key) }
                 LaunchedEffect(restore) { if (restore) { awaitFrame(); runCatching { targetFocus.requestFocus() } } }
             }

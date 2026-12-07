@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,11 +18,17 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -31,6 +38,7 @@ import com.daoyingtv.tv.TvModel
 import com.daoyingtv.tv.data.HistoryEntry
 import com.daoyingtv.tv.data.WatchStatus
 import kotlinx.coroutines.android.awaitFrame
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun LibraryPage(model: TvModel, entry: FocusRequester) {
@@ -53,7 +61,26 @@ internal fun LibraryPage(model: TvModel, entry: FocusRequester) {
     val selected = selection.intersect(cards.mapTo(hashSetOf()) { it.key })
     val p = web
 
-    BackHandler(manage && confirm == null && !changeStatus) { manage = false; selection = emptySet(); runCatching { entry.requestFocus() } }
+    val scope = rememberCoroutineScope()
+    fun focusTools() {
+        scope.launch {
+            list.scrollToItem(0)
+            awaitFrame()
+            runCatching { entry.requestFocus() }
+        }
+    }
+    val firstRowModifier = if (history) Modifier.onPreviewKeyEvent {
+        if (it.key != Key.DirectionUp || it.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+        // Use the neutral action rather than moving from a poster directly to Clear History.
+        focusTools()
+        true
+    } else Modifier
+
+    BackHandler(manage && confirm == null && !changeStatus) {
+        manage = false
+        selection = emptySet()
+        focusTools()
+    }
     LazyColumn(state = list, modifier = Modifier.fillMaxSize(), contentPadding = PagePadding, verticalArrangement = Arrangement.spacedBy(13.dp)) {
         item("heading") {
             PageHeading(if (history) "观看记录" else "收藏夹", if (history) "管理这台电视的观看记录和续播位置。" else "已收藏 " + model.favorites.size + " 部作品，按观看状态整理片单。")
@@ -95,9 +122,10 @@ internal fun LibraryPage(model: TvModel, entry: FocusRequester) {
         }
         if (cards.isEmpty()) {
             item { StatusPanel(if (history) "还没有观看记录" else if (filter != null) "这个分类还没有影片" else "还没有收藏作品") }
-        } else posters(cards, section, model.focusKey.takeUnless { manage }, nav, entry,
+        } else posters(cards, section, model.focusKey.takeUnless { manage }, nav,
             progress = { if (history) records[it.key]?.fraction() else null },
-            selection = if (manage && !history) selected else null) { card, key ->
+            selection = if (manage && !history) selected else null,
+            firstRowModifier = firstRowModifier) { card, key ->
                 when {
                     manage && history -> confirm = ("删除「" + card.title + "」的观看记录？") to { model.removeWatchRecord(card) }
                     manage -> selection = if (card.key in selected) selected - card.key else selected + card.key
@@ -114,7 +142,7 @@ internal fun LibraryPage(model: TvModel, entry: FocusRequester) {
         ) {
             act()
             confirm = null
-            runCatching { entry.requestFocus() }
+            focusTools()
         }
     }
     if (changeStatus) {
@@ -133,12 +161,20 @@ internal fun ConfirmTvAction(question: String, description: String, label: Strin
     val initial = remember { FocusRequester() }
     TvDialog(question, cancel) {
         Text(description, color = web.secondary, fontSize = 14.sp)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        TvDialogActions {
             WebAction("取消", cancel, Modifier.focusRequester(initial))
             WebAction(label, confirm, look = ButtonLook.Danger)
         }
         LaunchedEffect(initial) { awaitFrame(); runCatching { initial.requestFocus() } }
     }
+}
+
+@Composable
+internal fun TvDialogActions(content: @Composable () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
+    ) { content() }
 }
 
 @Composable

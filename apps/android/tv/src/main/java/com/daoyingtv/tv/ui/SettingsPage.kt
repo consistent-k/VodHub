@@ -134,7 +134,7 @@ internal fun SettingsPage(model: TvModel, entry: FocusRequester) {
                 InfoPanel {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(stringResource(R.string.service_title, stringResource(R.string.app_name)), color = p.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                        Text("请填写这台电视可访问的服务地址。", color = p.secondary, fontSize = 13.sp)
+                        Text("请填写这台电视可访问的 HTTP 或 HTTPS 地址，公网建议使用 HTTPS。", color = p.secondary, fontSize = 13.sp)
                         val submit = { keyboard?.hide(); model.connect(server) }
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             WebField("https://tv.example.com", server, { server = it }, Modifier.weight(1f), KeyboardType.Uri, onSubmit = submit)
@@ -257,13 +257,13 @@ internal fun SettingsPage(model: TvModel, entry: FocusRequester) {
         TvDialog(if (subscribing) "添加远程订阅" else "从链接一次性导入", ::close) {
             if (subscribing) WebField("订阅名称（可选）", name, { name = it }, Modifier.fillMaxWidth())
             WebField("HTTPS JSON 清单地址", address, { address = it }, Modifier.fillMaxWidth(), KeyboardType.Uri)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TvDialogActions {
+                WebAction("取消", ::close)
                 WebAction(if (subscribing) "添加并同步" else "合并导入", {
                     keyboard?.hide()
                     if (subscribing) model.subscribe(name, address) else model.importSourceUrl(address)
                     close()
-                }, look = ButtonLook.Primary, enabled = address.isNotBlank())
-                WebAction("取消", ::close)
+                }, enabled = address.isNotBlank())
             }
         }
     }
@@ -283,22 +283,20 @@ internal fun SettingsPage(model: TvModel, entry: FocusRequester) {
             WebField("来源名称", name, { name = it }, Modifier.fillMaxWidth())
             WebField("CMS 视频源地址", address, { address = it }, Modifier.fillMaxWidth(), KeyboardType.Uri)
             if (invalid) Text("请填写有效的 CMS 视频源地址", color = p.error)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TvDialogActions {
+                WebAction("取消", { editing = false })
                 WebAction("保存", {
                     if (model.saveSource(original?.id, name, address)) { keyboard?.hide(); editing = false }
                     else invalid = true
-                }, look = ButtonLook.Primary)
-                WebAction("取消", { editing = false })
+                })
             }
         }
     }
     remove?.let { source ->
-        SettingsDialog("移除视频源", { remove = null }) {
-            Text("移除「" + source.name + "」后，它不会再出现在搜索中。", color = p.secondary, fontSize = 14.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                WebAction("取消", { remove = null })
-                WebAction("移除", { model.removeSource(source.id); remove = null }, look = ButtonLook.Danger)
-            }
+        ConfirmTvAction("移除视频源", "移除「" + source.name + "」后，它不会再出现在搜索中。",
+            "移除", { remove = null }) {
+            model.removeSource(source.id)
+            remove = null
         }
     }
 }

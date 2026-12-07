@@ -2,6 +2,7 @@ package com.daoyingtv.tv.playback
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,7 +26,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
@@ -36,6 +41,10 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -68,6 +77,22 @@ import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.delay
 import java.util.Locale
 
+private const val SeekStepMs = 10_000L
+private const val SeekRepeatIntervalMs = 200L
+
+internal fun seekHoldMultiplier(heldMs: Long): Int = when {
+    heldMs >= 2_500L -> 4
+    heldMs >= 1_200L -> 2
+    else -> 1
+}
+
+private data class TimelineScrub(
+    val key: Key,
+    val target: Long,
+    val updatedAt: Long,
+    val holdMultiplier: Int? = null
+)
+
 @OptIn(UnstableApi::class)
 @Composable
 internal fun TvPlayback(
@@ -86,7 +111,7 @@ internal fun TvPlayback(
     }
     val player = remember(session) {
         ExoPlayer.Builder(context)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(context).setDataSourceFactory(OkHttpDataSource.Factory(TvNetwork.mediaClient)))
+            .setMediaSourceFactory(DefaultMediaSourceFactory(context).setDataSourceFactory(OkHttpDataSource.Factory(TvNetwork.playbackClient(context.resources))))
             .setAudioAttributes(AudioAttributes.DEFAULT, true)
             .setHandleAudioBecomingNoisy(true)
             .build()
@@ -96,12 +121,17 @@ internal fun TvPlayback(
     var state by remember(player) { mutableStateOf(Player.STATE_IDLE) }
     var canSeek by remember(player) { mutableStateOf(false) }
     var position by remember(player) { mutableLongStateOf(session.positionMs) }
+    var bufferedPosition by remember(player) { mutableLongStateOf(0L) }
     var duration by remember(player) { mutableLongStateOf(0L) }
     var error by remember(player) { mutableStateOf<String?>(null) }
     var overlay by remember(player) { mutableStateOf(true) }
     var showRate by remember(player) { mutableStateOf(false) }
     var controlActivity by remember(player) { mutableLongStateOf(0L) }
     var wakeKey by remember(player) { mutableStateOf<Key?>(null) }
+    val timelineFocus = remember { FocusRequester() }
+    var timelineFocused by remember(player) { mutableStateOf(false) }
+    val timelineEnabled = canSeek && duration > 0L && error == null
+    val timelineEntry = if (timelineEnabled) Modifier.focusProperties { up = timelineFocus } else Modifier
     val playFocus = remember { FocusRequester() }
     val hiddenFocus = remember { FocusRequester() }
     val rateFocus = remember { FocusRequester() }
@@ -125,14 +155,16 @@ internal fun TvPlayback(
         player.playbackState == Player.STATE_ENDED
     )
 
-    fun seek(delta: Long) {
+    fun seekTo(target: Long) {
         if (!player.isCurrentMediaItemSeekable) return
         val end = player.duration.takeIf { it > 0 } ?: Long.MAX_VALUE
-        val next = (player.currentPosition + delta).coerceIn(0, end)
-        player.seekTo(next)
+        val next = target.coerceIn(0, end)
+        if (next != player.currentPosition) player.seekTo(next)
         position = next
         showControls()
     }
+
+    fun seek(delta: Long) = seekTo(player.currentPosition + delta)
 
     fun toggle() {
         showControls()
@@ -214,6 +246,7 @@ internal fun TvPlayback(
         var ticksSinceSave = 0
         while (true) {
             position = player.currentPosition
+            bufferedPosition = player.bufferedPosition
             duration = player.duration.takeIf { it > 0 } ?: 0L
             canSeek = player.isCurrentMediaItemSeekable
             if (player.isPlaying && ++ticksSinceSave >= 10) {
@@ -230,14 +263,15 @@ internal fun TvPlayback(
     LaunchedEffect(player, state) {
         if (state == Player.STATE_ENDED && model.autoNext && model.canStepEpisode(1)) model.stepEpisode(1)
     }
-    LaunchedEffect(player, playing, overlay, showRate, controlActivity) {
-        if (playing && overlay && !showRate) {
+    LaunchedEffect(player, playing, overlay, showRate, timelineFocused, controlActivity) {
+        if (playing && overlay && !showRate && !timelineFocused) {
             delay(3600)
             overlay = false
         }
     }
 
-    BackHandler(enabled = overlay && !showRate) { overlay = false }
+    // If playback failed, hiding the error overlay would leave a blank player.
+    BackHandler(enabled = overlay && !showRate && error == null) { overlay = false }
 
     Box(
         Modifier.fillMaxSize().background(Color.Black).onPreviewKeyEvent {
@@ -250,8 +284,8 @@ internal fun TvPlayback(
                 Key.MediaPlayPause -> { toggle(); true }
                 Key.MediaPlay -> { if (!player.isPlaying) toggle(); true }
                 Key.MediaPause -> { showControls(); player.pause(); true }
-                Key.MediaFastForward -> { seek(10_000); true }
-                Key.MediaRewind -> { seek(-10_000); true }
+                Key.MediaFastForward -> { seek(SeekStepMs); true }
+                Key.MediaRewind -> { seek(-SeekStepMs); true }
                 Key.DirectionCenter, Key.Enter, Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight -> {
                     val wasHidden = !overlay
                     // Consume the entire wake press so its key-up cannot activate the newly focused button.
@@ -291,17 +325,27 @@ internal fun TvPlayback(
                     if (model.busy) Text("正在切集…", color = Color.White, fontSize = 13.sp)
                     else model.error?.let { Text(it, color = Color(0xffffa29e), fontSize = 13.sp) }
                 }
-                val fraction = if (duration > 0L) (position.toDouble() / duration).toFloat().coerceIn(0f, 1f) else 0f
-                Box(Modifier.fillMaxWidth().height(4.dp).background(Color.White.copy(alpha = .32f))) {
-                    Spacer(Modifier.fillMaxWidth(fraction).height(4.dp).background(web.heroAction))
-                }
+                PlaybackTimeline(
+                    position = position,
+                    bufferedPosition = bufferedPosition,
+                    duration = duration,
+                    enabled = timelineEnabled,
+                    focused = timelineFocused,
+                    onFocusChange = { timelineFocused = it },
+                    currentPosition = { player.currentPosition },
+                    onSeekTo = ::seekTo,
+                    modifier = Modifier.focusRequester(timelineFocus).focusProperties {
+                        up = rateFocus
+                        down = playFocus
+                    }
+                )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                    WebAction("后退 10 秒", { seek(-10_000) }, look = ButtonLook.HeroOutline, icon = Glyph.Left, enabled = canSeek)
+                    WebAction("后退 10 秒", { seek(-SeekStepMs) }, timelineEntry, ButtonLook.HeroOutline, Glyph.Left, enabled = canSeek)
                     WebAction(
                         when { error != null -> "重试"; playing -> "暂停"; else -> "播放" }, ::toggle,
-                        Modifier.focusRequester(playFocus), ButtonLook.Hero, if (playing) Glyph.Pause else Glyph.Play
+                        timelineEntry.focusRequester(playFocus), ButtonLook.Hero, if (playing) Glyph.Pause else Glyph.Play
                     )
-                    WebAction("前进 10 秒", { seek(10_000) }, look = ButtonLook.HeroOutline, icon = Glyph.Right, enabled = canSeek)
+                    WebAction("前进 10 秒", { seek(SeekStepMs) }, timelineEntry, ButtonLook.HeroOutline, Glyph.Right, enabled = canSeek)
                     Text(
                         error ?: when (state) {
                             Player.STATE_BUFFERING -> "缓冲中…"
@@ -334,6 +378,7 @@ internal fun TvPlayback(
         }
     }
     LaunchedEffect(player, overlay, showRate) {
+        if (!overlay) timelineFocused = false
         if (!showRate) {
             awaitFrame()
             val focus = when {
@@ -343,6 +388,99 @@ internal fun TvPlayback(
             }
             runCatching { focus.requestFocus() }
             restoringRateFocus = false
+        }
+    }
+}
+
+@Composable
+private fun PlaybackTimeline(
+    position: Long,
+    bufferedPosition: Long,
+    duration: Long,
+    enabled: Boolean,
+    focused: Boolean,
+    onFocusChange: (Boolean) -> Unit,
+    currentPosition: () -> Long,
+    onSeekTo: (Long) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    fun fraction(value: Long): Float =
+        if (duration > 0L) (value.toDouble() / duration).toFloat().coerceIn(0f, 1f) else 0f
+
+    var scrub by remember(enabled) { mutableStateOf<TimelineScrub?>(null) }
+    val played = fraction(position)
+    val buffered = fraction(bufferedPosition).coerceAtLeast(played)
+    val cursor = fraction(scrub?.target ?: position)
+    val accent = web.heroAction
+    val seekFocus = enabled && focused
+
+    Column(
+        Modifier.fillMaxWidth().then(modifier)
+            .semantics {
+                contentDescription = "播放进度"
+                progressBarRangeInfo = if (duration > 0L) ProgressBarRangeInfo(cursor, 0f..1f) else ProgressBarRangeInfo.Indeterminate
+            }
+            .onFocusChanged {
+                if (!it.isFocused) scrub = null
+                onFocusChange(it.isFocused)
+            }
+            .onPreviewKeyEvent { event ->
+                if (!seekFocus) return@onPreviewKeyEvent false
+                val delta = when (event.key) {
+                    Key.DirectionLeft -> -SeekStepMs
+                    Key.DirectionRight -> SeekStepMs
+                    else -> return@onPreviewKeyEvent false
+                }
+                val native = event.nativeKeyEvent
+                val active = scrub
+                when (event.type) {
+                    KeyEventType.KeyDown -> {
+                        if (native.repeatCount == 0) {
+                            scrub = TimelineScrub(event.key, (currentPosition() + delta).coerceIn(0, duration), native.eventTime)
+                        } else if (active?.key == event.key && native.eventTime - active.updatedAt >= SeekRepeatIntervalMs) {
+                            val multiplier = seekHoldMultiplier(native.eventTime - native.downTime)
+                            // Start at half the tap step, then double the distance at the same cadence.
+                            val target = (active.target + delta / 2 * multiplier).coerceIn(0, duration)
+                            scrub = active.copy(target = target, updatedAt = native.eventTime, holdMultiplier = multiplier)
+                        }
+                    }
+                    KeyEventType.KeyUp -> if (active?.key == event.key) {
+                        scrub = null
+                        // Commit only on release: repeated real seeks would repeatedly buffer network media.
+                        if (!native.isCanceled) onSeekTo(active.target)
+                    }
+                }
+                true
+            }
+            .focusable(enabled)
+    ) {
+        Box(Modifier.fillMaxWidth().height(19.dp), contentAlignment = Alignment.CenterEnd) {
+            if (seekFocus) Text(
+                scrub?.let {
+                    val action = if (it.key == Key.DirectionLeft) "快退至 " else "快进至 "
+                    val speed = it.holdMultiplier?.takeIf { rate -> rate > 1 }?.let { rate -> "  ·  加速 ${rate}×" }.orEmpty()
+                    action + time(it.target) + speed
+                } ?: "← / → 单按跳过 10 秒，长按逐档加速",
+                color = Color.White,
+                fontSize = 13.sp
+            )
+        }
+        Canvas(Modifier.fillMaxWidth().height(20.dp)) {
+            val radius = (if (seekFocus) 7.dp else 4.dp).toPx()
+            val trackHeight = (if (seekFocus) 7.dp else 4.dp).toPx()
+            val width = (size.width - 2 * radius).coerceAtLeast(0f)
+            val y = (size.height - trackHeight) / 2
+            val corners = CornerRadius(trackHeight / 2)
+            drawRoundRect(Color.White.copy(alpha = .24f), Offset(radius, y), Size(width, trackHeight), corners)
+            if (buffered > played) {
+                drawRoundRect(Color.White.copy(alpha = .45f), Offset(radius, y), Size(width * buffered, trackHeight), corners)
+            }
+            if (played > 0f) drawRoundRect(accent, Offset(radius, y), Size(width * played, trackHeight), corners)
+            if (enabled) {
+                val center = Offset(radius + width * cursor, size.height / 2)
+                drawCircle(Color.White, radius, center)
+                if (seekFocus) drawCircle(accent, radius - 2.dp.toPx(), center)
+            }
         }
     }
 }

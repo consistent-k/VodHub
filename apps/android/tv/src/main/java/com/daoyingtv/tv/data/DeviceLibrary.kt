@@ -73,6 +73,19 @@ class DeviceLibrary(context: Context) {
         settings.edit().putString("subscriptions", JSONArray(data).toString()).apply()
     }
 
+    var searchHistory: List<String>
+        get() = runCatching {
+            val data = JSONArray(lists.getString("search_history", "[]"))
+            (0 until data.length()).mapNotNull { data.opt(it) as? String }
+                .filter(String::isNotBlank).distinct().take(TvSearchHistoryLimit)
+        }.getOrDefault(emptyList())
+        set(value) {
+            val edit = lists.edit()
+            if (value.isEmpty()) edit.remove("search_history")
+            else edit.putString("search_history", JSONArray(value).toString())
+            edit.apply()
+        }
+
     fun favorites(server: String) = objects(lists.getString("favorites:" + server, null)).mapIndexedNotNull { index, it ->
         val card = decodeCard(it.optJSONObject("card") ?: it) ?: return@mapIndexedNotNull null
         FavoriteRecord(card, WatchStatus.fromStorage(it.optString("status")), it.optLong("addedAt", -index.toLong()),

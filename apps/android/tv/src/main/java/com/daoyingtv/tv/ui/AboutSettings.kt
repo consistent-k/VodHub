@@ -52,7 +52,7 @@ internal fun AboutSettings() {
         val target = returnFocus
         if (dialog == null && target != null) {
             awaitFrame()
-            target.requestFocus()
+            runCatching { target.requestFocus() }
             returnFocus = null
         }
     }
@@ -95,8 +95,8 @@ private fun AboutInfoDialog(title: String, close: () -> Unit, content: @Composab
     val closeButton = remember { FocusRequester() }
     TvDialog(title, close) {
         content()
-        WebAction("关闭", close, Modifier.focusRequester(closeButton))
-        LaunchedEffect(closeButton) { awaitFrame(); closeButton.requestFocus() }
+        TvDialogActions { WebAction("关闭", close, Modifier.focusRequester(closeButton)) }
+        LaunchedEffect(closeButton) { awaitFrame(); runCatching { closeButton.requestFocus() } }
     }
 }
 
