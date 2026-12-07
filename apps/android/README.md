@@ -18,8 +18,8 @@ adb install -r tv/build/outputs/apk/debug/tv-debug.apk
 
 发布包 ID 是 `com.daoyingtv.tv`，调试包是 `com.daoyingtv.tv.debug`。两者独立安装，不覆盖旧品牌应用，也不迁移旧数据。
 
-打开「倒映TV」，填写设备可访问的服务地址和你自己的 CMS 源。不要填 Mac 的 127.0.0.1。发布包连接独立部署的 HTTPS 倒映TV 服务。TMDB 在后端启用，电视端不需要填写 TMDB Token；服务配置见 [项目 README](../../README.md#-配置)。
+打开「倒映TV」，填写设备可访问的服务地址和你自己的 CMS 源。不要填 Mac 的 127.0.0.1。服务地址支持 HTTP 和 HTTPS，无需预先配置域名；公网部署建议使用 HTTPS。TMDB 在后端启用，电视端不需要填写 TMDB Token；服务配置见 [项目 README](../../README.md#-配置)。
 
-开发时确需 HTTP 时，通过 Gradle 属性 daoyingtv.debugHttpOrigin 指定单一、带显式端口的测试 origin，例如 -Pdaoyingtv.debugHttpOrigin=http://192.168.1.8:41410。这个 origin 必须是受控的调试服务；不要在那里放真实密钥。只有 debug APK 使用该配置，发布包仍不允许明文。视频及图片的连接和重定向也遵守相同约束。
+直接访问视频、图片和订阅等第三方地址仍要求 HTTPS。开发时若要测试这些资源的 HTTP 地址，可用 Gradle 属性 `daoyingtv.debugHttpOrigin` 指定单一、带显式端口的调试 origin，例如 `-Pdaoyingtv.debugHttpOrigin=http://192.168.1.8:41410`。该额外例外只对调试包生效，不需要用它配置倒映TV 服务地址。
 
 诊断时可用 adb logcat -s DaoYingTV 观察首帧、播放状态、seek 和释放；日志不会记录片源 URL。实体遥控器、HLS/MP4、宿主可达性和厂商启动器应分别验证。

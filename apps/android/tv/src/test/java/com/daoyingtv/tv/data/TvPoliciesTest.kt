@@ -6,6 +6,21 @@ import org.junit.Test
 
 class TvPoliciesTest {
     @Test
+    fun plaintextIsAllowedForTheChosenServiceOriginOnly() {
+        val service = "http://personal.example:8080/prefix/".toHttpUrl()
+        val debug = "http://192.0.2.10:9999/".toHttpUrl()
+        val api = "http://personal.example:8080/prefix/api/daoyingtv/config".toHttpUrl()
+        assertTrue(isTvRequestAllowed(api, service, null))
+        assertFalse(isTvRequestAllowed(api, null, null))
+        assertFalse(isTvRequestAllowed("http://personal.example:8081/".toHttpUrl(), service, null))
+        assertFalse(isTvRequestAllowed("http://other.example:8080/".toHttpUrl(), service, null))
+        assertFalse(isTvRequestAllowed("http://user:pass@personal.example:8080/".toHttpUrl(), service, null))
+        assertFalse(isTvRequestAllowed(api, "https://personal.example:8080/".toHttpUrl(), null))
+        assertTrue(isTvRequestAllowed("https://other.example/".toHttpUrl(), service, null))
+        assertTrue(isTvRequestAllowed(debug, service, debug))
+    }
+
+    @Test
     fun progressNamespacesSeparateServersSourcesTitlesAndEpisodes() {
         val baseline = ProgressKeys("https://a.example/", "source", "10", "https://cms.example/", "HD", "第1集")
         val second = ProgressKeys("https://a.example/", "source", "10", "https://cms.example/", "HD", "第2集")

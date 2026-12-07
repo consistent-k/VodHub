@@ -3,6 +3,7 @@ package com.daoyingtv.tv.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +39,11 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -48,6 +55,7 @@ import com.daoyingtv.tv.data.Detail
 import com.daoyingtv.tv.data.Shelf
 import com.daoyingtv.tv.data.TmdbDetail
 import kotlinx.coroutines.android.awaitFrame
+import kotlinx.coroutines.launch
 
 private enum class DetailTab(val label: String) { Overview("作品资料"), Cast("演员阵容"), Episodes("分集资料"), Related("相关推荐") }
 
@@ -56,7 +64,7 @@ internal fun DetailPage(model: TvModel, entry: FocusRequester) {
     val item = model.card ?: return
     val loaded = model.details != null || model.tmdbDetails != null
     LaunchedEffect(item.key, loaded) {
-        if (loaded && model.focusKey == null && model.selection == null) {
+        if (loaded && item.kind != "cms" && model.focusKey == null) {
             awaitFrame()
             runCatching { entry.requestFocus() }
         }
@@ -111,14 +119,18 @@ private fun TmdbPage(model: TvModel, detail: TmdbDetail, entry: FocusRequester) 
                         }
                     }
                     when {
-                        model.matchBusy -> Text("正在匹配播放源…", color = p.secondary, fontSize = 14.sp)
-                        model.matches.isNotEmpty() -> LazyRow(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                            itemsIndexed(model.matches, key = { _, card -> card.key }) { _, card ->
-                                SourceCard(card, tileKey("source", card) == model.focusKey) {
-                                    model.open(card, originKey = tileKey("source", card))
+                        model.matches.isNotEmpty() -> {
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                                itemsIndexed(model.matches, key = { _, card -> card.key }) { _, card ->
+                                    SourceCard(card, tileKey("source", card) == model.focusKey) {
+                                        model.open(card, originKey = tileKey("source", card))
+                                    }
                                 }
                             }
+                            val status = if (model.matchBusy) "仍在匹配其他源…" else model.matchError
+                            status?.let { Text(it, color = p.secondary, fontSize = 13.sp) }
                         }
+                        model.matchBusy -> Text("正在匹配播放源…", color = p.secondary, fontSize = 14.sp)
                         model.enabledSources.isEmpty() -> {
                             Text("还没配置视频源。添加后可在这里选择播放线路。", color = p.secondary, fontSize = 14.sp)
                             WebAction("管理视频源", model::settings)
@@ -242,7 +254,8 @@ private fun CmsDetailPage(model: TvModel, item: Card, detail: Detail, entry: Foc
     val p = web
     val line = detail.lines.getOrNull(model.lineIndex)
     val list = rememberLazyListState()
-    val currentEpisode = remember { FocusRequester() }
+    val scrollScope = rememberCoroutineScope()
+    val canPlay = line?.episodes?.isNotEmpty() == true
     val nav = NavTarget.current
     val pageSize = 20
     val total = line?.episodes?.size ?: 0
@@ -250,10 +263,15 @@ private fun CmsDetailPage(model: TvModel, item: Card, detail: Detail, entry: Foc
     var episodePage by remember(item.key, model.lineIndex) {
         mutableIntStateOf((model.selection?.episodeIndex ?: 0).div(pageSize).coerceIn(0, lastPage))
     }
-    LazyColumn(state = list, modifier = Modifier.fillMaxSize(), contentPadding = PagePadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(
+        state = list, modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 26.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
         item("breadcrumbs") {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                WebAction("返回", { model.back() }, icon = Glyph.Left, look = ButtonLook.Plain)
+                WebAction("返回", { model.back() },
+                    if (canPlay) Modifier else Modifier.focusRequester(entry), icon = Glyph.Left, look = ButtonLook.Plain)
                 Text(item.sourceName, color = p.secondary, fontSize = 13.sp, modifier = Modifier.weight(1f))
                 FavoriteAction(model)
             }
@@ -269,11 +287,10 @@ private fun CmsDetailPage(model: TvModel, item: Card, detail: Detail, entry: Foc
                     Text(detail.title, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 2)
                     Text(listOf(detail.year, detail.genre).filter { it.isNotBlank() }.joinToString(" · "), fontSize = 13.sp, color = Color(0xffdadada))
                     val episode = model.selection?.episodeIndex ?: 0
-                    val canPlay = line?.episodes?.isNotEmpty() == true
                     val saved = line?.episodes?.getOrNull(episode)?.let { model.resumePosition(line, it) } ?: 0L
                     WebAction(
                         if (saved > 0) "继续观看" else "开始播放", { model.play(episode) },
-                        Modifier.focusRequester(entry).focusProperties { if (nav != null) left = nav },
+                        (if (canPlay) Modifier.focusRequester(entry) else Modifier).focusProperties { if (nav != null) left = nav },
                         ButtonLook.Hero, Glyph.Play, enabled = canPlay && !model.busy
                     )
                 }
@@ -304,10 +321,9 @@ private fun CmsDetailPage(model: TvModel, item: Card, detail: Detail, entry: Foc
                                 episodes.forEachIndexed { col, episode ->
                                     val index = offset + row * 5 + col
                                     val selected = model.selection?.let { it.lineIndex == model.lineIndex && it.episodeIndex == index } == true
-                                    val focus = if (selected) Modifier.focusRequester(currentEpisode) else Modifier
                                     val resume = model.resumePosition(line, episode)
                                     WebAction(episode.name + if (resume > 0) " · 续播" else "", { model.play(index) },
-                                        Modifier.weight(1f).then(focus),
+                                        Modifier.weight(1f),
                                         look = if (selected) ButtonLook.Selected else ButtonLook.Outline, enabled = !model.busy)
                                 }
                                 repeat(5 - episodes.size) { Spacer(Modifier.weight(1f)) }
@@ -326,7 +342,7 @@ private fun CmsDetailPage(model: TvModel, item: Card, detail: Detail, entry: Foc
         item("info") {
             Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    UnderlineTab("作品资料", true) {}
+                    Text("作品资料", color = p.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                     if (detail.synopsis.isNotBlank()) SummaryAction(model, detail)
                 }
                 WorkInfo(item.copy(title = detail.title, poster = detail.poster ?: item.poster, year = detail.year, overview = detail.synopsis),
@@ -334,18 +350,23 @@ private fun CmsDetailPage(model: TvModel, item: Card, detail: Detail, entry: Foc
                         detail.director.takeIf(String::isNotBlank)?.let { "导演：" + it },
                         detail.actors.takeIf(String::isNotBlank)?.let { "主演：" + it }
                     ).filterNotNull().joinToString("  "),
-                    listOf(detail.genre).filter(String::isNotBlank), 0)
+                    listOf(detail.genre).filter(String::isNotBlank), 0,
+                    modifier = Modifier.onKeyEvent {
+                        if (it.type != KeyEventType.KeyDown || it.key != Key.DirectionDown || !list.canScrollForward) {
+                            return@onKeyEvent false
+                        }
+                        // The synopsis can be longer than the viewport and has no next focus target.
+                        scrollScope.launch { list.scrollBy(list.layoutInfo.viewportSize.height * .45f) }
+                        true
+                    }.focusable() // Enables D-pad reading without drawing a selection outline.
+                )
             }
         }
     }
-    LaunchedEffect(model.selection, model.busy) {
-        val index = model.selection?.episodeIndex
-        if (index != null && !model.busy) {
-            episodePage = (index / pageSize).coerceIn(0, lastPage)
-            list.scrollToItem(2)
-            awaitFrame()
-            runCatching { currentEpisode.requestFocus() }
-        }
+    // Keep the remembered episode selected without moving the page away from the player.
+    LaunchedEffect(item.key) {
+        awaitFrame()
+        runCatching { entry.requestFocus() }
     }
 }
 
@@ -367,9 +388,12 @@ internal fun UnderlineTab(label: String, active: Boolean, modifier: Modifier = M
 }
 
 @Composable
-private fun WorkInfo(item: Card, tagline: String, genres: List<String>, runtime: Int) {
+private fun WorkInfo(
+    item: Card, tagline: String, genres: List<String>, runtime: Int,
+    modifier: Modifier = Modifier
+) {
     val p = web
-    InfoPanel {
+    InfoPanel(modifier) {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Top) {
             Artwork(item.poster, Modifier.width(77.dp).height(112.dp).clip(RoundedCornerShape(7.dp)))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {

@@ -65,6 +65,6 @@ internal fun TvDiscoveryFilters(model: TvModel, genre: String?) {
                 }, Modifier.fillMaxWidth(), if (value == current) ButtonLook.Selected else ButtonLook.Plain)
             }
         }
-        WebAction("取消", { opened = null })
+        TvDialogActions { WebAction("取消", { opened = null }) }
     }
 }

@@ -2,4 +2,5 @@
     <string name="app_name">倒映TV</string>
     <string name="service_title">%1$s 服务</string>
     <string name="app_footer">©%1$d %2$s · 仅供学习交流使用</string>
+    <string name="exit_confirm">再按一次返回键退出</string>
 </resources>

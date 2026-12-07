@@ -1,5 +1,6 @@
 package com.daoyingtv.tv.ui
 
+import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -18,14 +19,20 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -37,6 +44,9 @@ import com.daoyingtv.tv.R
 import com.daoyingtv.tv.Screen
 import com.daoyingtv.tv.TvModel
 import com.daoyingtv.tv.playback.TvPlayback
+import kotlinx.coroutines.delay
+
+private const val EXIT_CONFIRM_MS = 2_000L
 
 @Composable
 fun DaoYingTv(model: TvModel, exit: () -> Unit) {
@@ -45,12 +55,42 @@ fun DaoYingTv(model: TvModel, exit: () -> Unit) {
         val colors = if (model.dark) darkColorScheme(primary = p.action, background = p.workspace, surface = p.panel, onSurface = p.text)
         else lightColorScheme(primary = p.action, background = p.workspace, surface = p.panel, onSurface = p.text)
         MaterialTheme(colorScheme = colors) {
-            BackHandler { if (!model.back()) exit() }
+            val screen = model.screen
+            var exitDeadline by remember(screen) { mutableLongStateOf(0L) }
+            LaunchedEffect(exitDeadline) {
+                if (exitDeadline != 0L) {
+                    delay((exitDeadline - SystemClock.elapsedRealtime()).coerceAtLeast(0L))
+                    exitDeadline = 0L
+                }
+            }
+            BackHandler {
+                if (model.back()) {
+                    exitDeadline = 0L
+                } else {
+                    val now = SystemClock.elapsedRealtime()
+                    if (now < exitDeadline) exit()
+                    else exitDeadline = now + EXIT_CONFIRM_MS
+                }
+            }
             val playback = model.playback
-            if (model.screen == Screen.Playback && playback != null) {
+            if (screen == Screen.Playback && playback != null) {
                 TvPlayback(playback, model, onReturn = { model.back() }, onProgress = model::storeProgress)
             } else {
-                Shell(model)
+                Box(Modifier.fillMaxSize()) {
+                    Shell(model)
+                    if (exitDeadline != 0L) {
+                        Text(
+                            stringResource(R.string.exit_confirm),
+                            Modifier.align(Alignment.BottomCenter).padding(bottom = 36.dp)
+                                .background(p.elevated, RoundedCornerShape(10.dp))
+                                .border(1.dp, p.border, RoundedCornerShape(10.dp))
+                                .semantics { liveRegion = LiveRegionMode.Polite }
+                                .padding(horizontal = 18.dp, vertical = 10.dp),
+                            color = p.text,
+                            fontSize = 15.sp
+                        )
+                    }
+                }
             }
         }
     }
@@ -106,8 +146,8 @@ private fun Shell(model: TvModel) {
                         WebAction(
                             item.title,
                             { model.navigate(item.screen) },
-                            Modifier.fillMaxWidth().then(if (active) Modifier.focusRequester(nav) else Modifier)
-                                .focusProperties { right = content },
+                            // Use spatial focus to enter the visible pane. Its first lazy item may be off-screen.
+                            Modifier.fillMaxWidth().then(if (active) Modifier.focusRequester(nav) else Modifier),
                             look = if (active) ButtonLook.Selected else ButtonLook.Plain,
                             icon = item.icon, minHeight = 42.dp,
                             padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 9.dp, vertical = 6.dp)

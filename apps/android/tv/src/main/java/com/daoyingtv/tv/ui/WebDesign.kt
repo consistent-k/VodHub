@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -236,6 +237,7 @@ internal fun Artwork(
     address: String?, modifier: Modifier = Modifier, large: Boolean = false, alignment: Alignment = Alignment.Center,
     contentScale: ContentScale = ContentScale.Crop
 ) {
+    val resources = LocalContext.current.resources
     val cacheKey = address?.let { (if (large) "large:" else "poster:") + it }
     val bitmap by produceState<ImageBitmap?>(null, cacheKey) {
         value = null
@@ -243,7 +245,7 @@ internal fun Artwork(
         value = artworkCache.get(cacheKey)
         if (value == null) {
             try {
-                TvNetwork.loadPoster(address, if (large) 1024 else 384)?.asImageBitmap()?.let {
+                TvNetwork.loadPoster(resources, address, if (large) 1024 else 384)?.asImageBitmap()?.let {
                     artworkCache.put(cacheKey, it)
                     value = it
                 }
