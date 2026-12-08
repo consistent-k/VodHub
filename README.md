@@ -67,14 +67,14 @@ pnpm package:desktop:win:zip  # 也可在 Mac 上构建 Windows x64 解压版
 
 ## 📺 Android TV
 
-电视端是独立客户端，默认深色，支持实体遥控器。安装后填写电视可访问的倒映TV 后端地址，并在电视上配置视频源；若后端启用了 TMDB，电视也能浏览 TMDB 片库。TV 的收藏和观看记录保存在本机，不与 Web 或桌面端自动同步。构建、安装和调试见 [Android TV 指南](./apps/android/README.md)。
+电视端是独立客户端，默认深色，支持实体遥控器。安装后填写电视可访问的倒映TV 后端地址，并在电视上配置视频源；若后端启用了 TMDB，电视也能浏览 TMDB 片库。TV 的收藏和观看记录保存在本机，不与 Web 或桌面端自动同步。构建、安装和调试见 [Android TV 指南](./apps/tv/README.md)。
 
 ## 🤖 用 Agent 安装到 Android TV
 
 把下面这段发给有本机终端权限的 Agent，把设备占位符换成你自己的 ADB 地址或序列号：
 
 ```text
-请克隆 https://github.com/consistent-k/DaoYingTV 到本地，按 apps/android/README.md 检查环境。
+请克隆 https://github.com/consistent-k/DaoYingTV 到本地，按 apps/tv/README.md 检查环境。
 按文档从源码构建 Android TV 调试 APK。
 用 adb 连接我已开启调试并授权的 Android TV：<电视 IP:端口或 ADB 序列号>。只操作这个设备。
 对已安装的同包名、同签名版本做覆盖安装，不清除数据。如果签名不一致、需要卸载或 TV 上弹出授权，请先告诉我。

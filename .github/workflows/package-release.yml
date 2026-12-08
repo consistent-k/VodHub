@@ -152,18 +152,18 @@ jobs:
       - name: 准备 Android SDK
         run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0' > /dev/null
       - name: 单测与 Lint
-        working-directory: apps/android
+        working-directory: apps/tv
         run: ./gradlew --no-daemon :tv:testDebugUnitTest :tv:lintDebug
       - name: 构建调试 APK（仅试打包）
         if: ${{ !inputs.create_draft }}
         run: |
           set -euo pipefail
-          (cd apps/android && ./gradlew --no-daemon :tv:assembleDebug)
+          (cd apps/tv && ./gradlew --no-daemon :tv:assembleDebug)
           mkdir -p release-assets
-          cp apps/android/tv/build/outputs/apk/debug/tv-debug.apk "release-assets/DaoYingTV-$VERSION-TV-debug.apk"
+          cp apps/tv/tv/build/outputs/apk/debug/tv-debug.apk "release-assets/DaoYingTV-$VERSION-TV-debug.apk"
       - name: 构建正式 APK
         if: inputs.create_draft
-        working-directory: apps/android
+        working-directory: apps/tv
         run: ./gradlew --no-daemon :tv:assembleRelease
       - name: 正式签名并校验
         if: inputs.create_draft
@@ -188,7 +188,7 @@ jobs:
           apk="release-assets/DaoYingTV-$VERSION-TV.apk"
           "$tools/apksigner" sign --ks "$keystore" --ks-key-alias "$KEY_ALIAS" \
             --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD \
-            --out "$apk" apps/android/tv/build/outputs/apk/release/tv-release-unsigned.apk
+            --out "$apk" apps/tv/tv/build/outputs/apk/release/tv-release-unsigned.apk
           actual=$("$tools/apksigner" verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
           [[ "$actual" == "$expected" ]] || { echo 'APK 签名证书与发布指纹不一致'; exit 1; }
           "$tools/aapt" dump badging "$apk" | grep -F "package: name='com.daoyingtv.tv'"

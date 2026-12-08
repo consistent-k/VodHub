@@ -9,7 +9,7 @@ pnpm monorepo (Node `>=24`; use the pnpm version pinned in the root `package.jso
 - `apps/backend` — Hono REST API (ESM, tsup): config status, CMS proxy, TMDB, cross-source matching and AI summaries.
 - `apps/frontend` — Vite + React 19 + React Router + Ant Design 6 + Zustand.
 - `apps/desktop` — Electron shell for the Web UI, bundled Hono API and desktop installers.
-- `apps/android/tv` — native Kotlin / Compose for TV client with Media3; it connects to a separately running API.
+- `apps/tv/tv` — native Kotlin / Compose for TV client with Media3; it connects to a separately running API.
 - `packages/shared` — shared API routes, response codes and TypeScript contracts (`@daoyingtv/shared`).
 
 ## Commands and verification
@@ -28,7 +28,7 @@ pnpm format:check
 pnpm build
 ```
 
-Verify changed API behavior locally and run `pnpm build`; for UI changes, smoke-test the affected routes on desktop and mobile, in both themes. Do not call paid AI providers in checks by default; mock the stream when testing cancellation or retry. For docs screenshots, use the running app without exposing saved source URLs, viewing history, or credentials. The workspace build does not produce desktop installers or Android APKs; follow the [desktop instructions](./README.md#-桌面版) and [Android TV guide](./apps/android/README.md) when either target is affected.
+Verify changed API behavior locally and run `pnpm build`; for UI changes, smoke-test the affected routes on desktop and mobile, in both themes. Do not call paid AI providers in checks by default; mock the stream when testing cancellation or retry. For docs screenshots, use the running app without exposing saved source URLs, viewing history, or credentials. The workspace build does not produce desktop installers or Android APKs; follow the [desktop instructions](./README.md#-桌面版) and [Android TV guide](./apps/tv/README.md) when either target is affected.
 
 ## Backend gotchas
 
