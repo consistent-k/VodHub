@@ -5,7 +5,7 @@ const releaseVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const tag = process.argv[2] ?? '';
 const version = JSON.parse(repoFile('package.json')).version;
 const desktopVersion = JSON.parse(repoFile('apps/desktop/package.json')).version;
-const gradle = repoFile('apps/tv/tv/build.gradle.kts');
+const gradle = repoFile('apps/tv/app/build.gradle.kts');
 const tvVersion = gradle.match(/^\s*versionName\s*=\s*"([^"]+)"/m)?.[1];
 const tvCode = Number(gradle.match(/^\s*versionCode\s*=\s*(\d+)/m)?.[1]);
 

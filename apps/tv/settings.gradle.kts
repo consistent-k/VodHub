@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "DaoYingTVAndroid"
-include(":tv")
+include(":app")
