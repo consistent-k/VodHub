@@ -9,7 +9,7 @@ pnpm monorepo (Node `>=24`; use the pnpm version pinned in the root `package.jso
 - `apps/backend` — Hono REST API (ESM, tsup): config status, CMS proxy, TMDB, cross-source matching and AI summaries.
 - `apps/frontend` — Vite + React 19 + React Router + Ant Design 6 + Zustand.
 - `apps/desktop` — Electron shell for the Web UI, bundled Hono API and desktop installers.
-- `apps/tv/tv` — native Kotlin / Compose for TV client with Media3; it connects to a separately running API.
+- `apps/tv/app` — native Kotlin / Compose for TV client with Media3; it connects to a separately running API.
 - `packages/shared` — shared API routes, response codes and TypeScript contracts (`@daoyingtv/shared`).
 
 ## Commands and verification

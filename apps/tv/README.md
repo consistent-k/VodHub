@@ -12,8 +12,8 @@
 
 ```bash
 cd apps/tv
-./gradlew :tv:testDebugUnitTest :tv:lintDebug :tv:assembleDebug
-adb install -r tv/build/outputs/apk/debug/tv-debug.apk
+./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 发布包 ID 是 `com.daoyingtv.tv`，调试包是 `com.daoyingtv.tv.debug`。两者独立安装，不覆盖旧品牌应用，也不迁移旧数据。
