@@ -8,10 +8,10 @@
 
 ## 本地构建
 
-需要 JDK 17、Android SDK Platform 36、Build Tools 和 ADB。最低支持 API 23，不代表所有同版本设备都已验证。设置 `ANDROID_HOME`，或在 `apps/android/local.properties` 配置 `sdk.dir`。
+需要 JDK 17、Android SDK Platform 36、Build Tools 和 ADB。最低支持 API 23，不代表所有同版本设备都已验证。设置 `ANDROID_HOME`，或在 `apps/tv/local.properties` 配置 `sdk.dir`。
 
 ```bash
-cd apps/android
+cd apps/tv
 ./gradlew :tv:testDebugUnitTest :tv:lintDebug :tv:assembleDebug
 adb install -r tv/build/outputs/apk/debug/tv-debug.apk
 ```

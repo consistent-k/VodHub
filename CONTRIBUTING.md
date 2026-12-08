@@ -11,7 +11,7 @@ pnpm dev
 
 前端默认在 `http://127.0.0.1:3000`，后端默认在 `http://127.0.0.1:8888`。如果不改依赖，不需要更新锁文件。
 
-只改桌面端时，用 `pnpm dev:desktop` 启动带内置 API 的 Electron，不需要另外运行 Web 服务。Android TV 不属于 pnpm 构建，环境与安装步骤见 [Android TV 指南](./apps/android/README.md)。
+只改桌面端时，用 `pnpm dev:desktop` 启动带内置 API 的 Electron，不需要另外运行 Web 服务。Android TV 不属于 pnpm 构建，环境与安装步骤见 [Android TV 指南](./apps/tv/README.md)。
 
 ## 🎬 测试视频源
 
@@ -42,7 +42,7 @@ pnpm build
 - **前端**：检查受影响页面的桌面与手机布局、浅色和深色。如果改了搜索或列表，至少验证空状态、成功结果和相关的失败或重试状态。
 - **后端**：运行 `pnpm --filter @daoyingtv/backend build`，并用本地请求验证具体接口。`pnpm typecheck` 覆盖前端、后端和桌面端，但不替代生产构建。
 - **桌面端**：用 `pnpm dev:desktop` 验证站内导航和内置 API；修改打包、图标或应用标识时，验证目标平台的实际产物。
-- **Android TV**：按 [Android TV 指南](./apps/android/README.md) 运行 Gradle 检查；涉及焦点、返回键和播放时，优先用实体遥控器验证。
+- **Android TV**：按 [Android TV 指南](./apps/tv/README.md) 运行 Gradle 检查；涉及焦点、返回键和播放时，优先用实体遥控器验证。
 - **AI 总结**：默认使用模拟响应验证生成、停止和重试，不需要个人模型密钥或付费调用。
 - **文档**：检查链接和图片路径；如果界面变化影响已有截图，请更新相应图片，不要拍入个人收藏、浏览记录或私有配置。
 
