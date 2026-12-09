@@ -1,7 +1,6 @@
 import { createBrowserRouter, Navigate, Outlet } from 'react-router';
 
 import InitProvider from '@/components/InitProvider';
-import ThemeProvider from '@/components/ThemeProvider';
 import BasicLayout from '@/layouts/BasicLayout';
 import CmsPageLayout from '@/layouts/CmsPageLayout';
 import PageLayout from '@/layouts/PageLayout';
@@ -19,11 +18,9 @@ import SettingPage from '@/pages/setting';
 const router = createBrowserRouter([
     {
         element: (
-            <ThemeProvider>
-                <InitProvider>
-                    <Outlet />
-                </InitProvider>
-            </ThemeProvider>
+            <InitProvider>
+                <Outlet />
+            </InitProvider>
         ),
         children: [
             {

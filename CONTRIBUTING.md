@@ -76,6 +76,20 @@ curl -G 'http://127.0.0.1:8888/api/daoyingtv/tmdb/search' \
   --data-urlencode 'page=1'
 ```
 
+启用本地站点验证时，先登录并保存会话 Cookie；把下方密码占位符换成你的开发环境密码。然后给上面的 TMDB 或 CMS 请求加上 `-b "$cookie_jar"`，用完删除临时文件。未启用验证时直接执行原示例即可。
+
+```bash
+cookie_jar=$(mktemp)
+curl --fail-with-body -c "$cookie_jar" 'http://127.0.0.1:8888/api/daoyingtv/auth/login' \
+  -H 'Content-Type: application/json' \
+  -H 'X-DaoYingTV-Browser: 1' \
+  --data '{"client":"web","password":"替换成你的本地站点密码"}'
+curl -G -b "$cookie_jar" 'http://127.0.0.1:8888/api/daoyingtv/tmdb/search' \
+  --data-urlencode 'query=复仇者联盟' \
+  --data-urlencode 'page=1'
+rm -f "$cookie_jar"
+```
+
 CMS 操作支持 `home`、`homeVod`、`category`、`detail`、`play`、`search`。TMDB 模块还提供首页、发现、详情和分季资料；`GET /api/daoyingtv/config` 只返回配置状态，不返回 Token。AI 总结使用 `POST /api/daoyingtv/ai/summarize`，以 SSE 流返回。
 
 远程视频源订阅使用允许浏览器跨域访问（CORS）的 JSON 地址，内容为包含 `name`、`url` 的数组。完整备份可能包含源地址、订阅地址和个人观看记录，分享前请检查。

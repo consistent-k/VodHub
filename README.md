@@ -52,7 +52,7 @@ docker compose -f docker-compose.prod.yml up -d --no-build
 
 | 环境变量 | 用途 |
 | --- | --- |
-| `DAOYINGTV_SITE_PASSWORD` | 由部署者设置的站点密码，至少 12 个字符。Web 和 TV 使用同一密码验证。 |
+| `DAOYINGTV_SITE_PASSWORD` | 由部署者设置的站点密码，长度为 12–256 个 UTF-16 代码单元（有些字符，如部分表情，会占两个代码单元）。Web 和 TV 使用同一密码。 |
 | `DAOYINGTV_AUTH_SECRET` | 独立的令牌签名密钥，至少 32 个字符；可用 `openssl rand -hex 32` 生成，不要与站点密码相同。 |
 | `TMDB_ENABLED` | 设为 `true` 启用 TMDB。还需要提供下面的 Token。 |
 | `TMDB_API_TOKEN` | TMDB API 访问令牌。 |
@@ -65,7 +65,7 @@ docker compose -f docker-compose.prod.yml up -d --no-build
 使用 [Cloudflare Worker 示例](./cloudflare/tmdb-proxy.js)时，把 `TMDB_BASE_URL` 设置成 `https://你的Worker域名/3`。Token 仍由后端传入；该 Worker 只代理 API，海报和背景图仍由浏览器访问 `image.tmdb.org`。
 
 - **站点验证**：Vercel 必须配置站点密码和签名密钥，本机 Web 开发可选配置。没有配置完整时，受保护接口不会放行。登录尝试有单实例限制；公开生产服务建议再设置平台侧分布式限流。密码变更后如需让所有会话立即失效，同时更换签名密钥。
-- **Docker**：后端日志保存到 `./logs`，API 默认仅监听 `127.0.0.1:8888`。绑定到公网前，请在外部反向代理配置访问保护。如果要从本地源码构建，在仓库根目录运行 `docker compose up -d --build`（基础配置不启动 Redis）。
+- **Docker**：两种 Compose 部署都将后端日志保存到 Compose 文件同级的 `./logs`，控制台日志仍可用 `docker logs` 查看。API 默认仅监听 `127.0.0.1:8888`。绑定到公网前，请在外部反向代理配置访问保护。如果要从本地源码构建，在仓库根目录运行 `docker compose up -d --build`（基础配置不启动 Redis）。
 - **Vercel**：如需跨实例共享缓存，配置外部 Redis；未配置时使用实例内存。日志输出到控制台；若关闭 Vercel 系统环境变量，显式设置 `DAOYINGTV_LOG_TO_FILE=false`。
 - **验证**：刷新一个详情页，确认 `/api/daoyingtv/config` 返回 JSON，再实测搜索和匹配。启用 AI 时再测流式输出。封面和播放流仍由客户端直连。
 

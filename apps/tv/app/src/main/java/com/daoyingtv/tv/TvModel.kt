@@ -221,6 +221,7 @@ class TvModel(application: Application) : AndroidViewModel(application) {
             error = "请填写有效的服务地址"
             return
         }
+        if (url != server) cancelSourceScan()
         load {
             val saved = if (password == null) sessions.read(url.toString()) else null
             val token = try {
@@ -238,6 +239,10 @@ class TvModel(application: Application) : AndroidViewModel(application) {
                 if (saved != null) sessions.clear()
                 if (!url.isHttps) throw DaoYingException("请使用 Vercel 提供的 HTTPS 地址登录。")
                 throw e
+            }
+            if (url != server) {
+                cancelSourceScan()
+                sourceHealth = emptyMap()
             }
             if (token != null) sessions.save(url.toString(), token) else sessions.clear()
             serviceToken = token
@@ -305,12 +310,19 @@ class TvModel(application: Application) : AndroidViewModel(application) {
         persistProfile()
     }
 
+    private fun cancelSourceScan() {
+        scanJob?.cancel()
+        scanJob = null
+        sourceHealth = sourceHealth.filterValues { it != "检测中" }
+    }
+
     fun checkSources(one: TvSource? = null) {
         val endpoint = server ?: return
+        val token = serviceToken
         val targets = one?.let { listOf(it) } ?: enabledSources
         if (targets.isEmpty()) return
-        scanJob?.cancel()
-        sourceHealth = sourceHealth.filterValues { it != "检测中" } + targets.associate { it.id to "检测中" }
+        cancelSourceScan()
+        sourceHealth = sourceHealth + targets.associate { it.id to "检测中" }
         scanJob = viewModelScope.launch {
             coroutineScope {
                 val limit = Semaphore(3)
@@ -319,7 +331,7 @@ class TvModel(application: Application) : AndroidViewModel(application) {
                         limit.withPermit {
                             val start = android.os.SystemClock.elapsedRealtime()
                             val status = try {
-                                DaoYingApi(serviceProfile(endpoint, source)).categories()
+                                DaoYingApi(serviceProfile(endpoint, source, token)).categories()
                                 "可达 · " + (android.os.SystemClock.elapsedRealtime() - start) + " ms"
                             } catch (e: CancellationException) { throw e }
                             catch (_: Exception) { "不可达" }
@@ -835,8 +847,7 @@ class TvModel(application: Application) : AndroidViewModel(application) {
         error = null
     }
 
-    private fun serviceProfile(endpoint: HttpUrl, source: TvSource? = null): Profile {
-        val attemptedToken = serviceToken
+    private fun serviceProfile(endpoint: HttpUrl, source: TvSource? = null, attemptedToken: String? = serviceToken): Profile {
         return Profile(endpoint, source, attemptedToken) {
             viewModelScope.launch {
                 if (server == endpoint && serviceToken == attemptedToken) {

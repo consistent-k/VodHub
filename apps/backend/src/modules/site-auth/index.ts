@@ -1,5 +1,8 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
+import { isIP } from 'node:net';
 
+import { getConnInfo } from '@hono/node-server/conninfo';
+import type { Context } from 'hono';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { getCookie, setCookie } from 'hono/cookie';
@@ -36,17 +39,24 @@ function validBrowserAction(req: Request) {
     return (!site || site === 'same-origin' || site === 'none') && req.headers.get('x-daoyingtv-browser') === '1';
 }
 
-let minute = 0;
-let attempts = 0;
+const minuteMs = 60_000;
+const clientFailureLimit = 5;
+const globalFailureLimit = 20;
+let minute = -1;
+let globalFailures = 0;
+const failuresByClient = new Map<string, number>();
 
-function permitLogin() {
-    const now = Math.floor(Date.now() / 60_000);
-    if (now !== minute) {
-        minute = now;
-        attempts = 0;
+function loginClient(ctx: Context) {
+    if (siteAccessConfig.vercel) {
+        // Vercel supplies this header at ingress. Never use forwarded headers on the direct Node server.
+        const ip = ctx.req.header('x-vercel-forwarded-for')?.trim();
+        return ip && isIP(ip) ? ip : 'unknown';
     }
-    attempts++;
-    return attempts <= 20;
+    try {
+        return getConnInfo(ctx).remote.address ?? 'unknown';
+    } catch {
+        return 'unknown';
+    }
 }
 
 export const siteAuth = new Hono();
@@ -75,11 +85,22 @@ siteAuth.post('/login', bodyLimit({ maxSize: 4096 }), async (ctx) => {
     }
     if (!body || (body.client !== 'web' && body.client !== 'tv')) return ctx.json({ message: '请求格式无效。' }, 400);
     if (body.client === 'web' && !validBrowserAction(ctx.req.raw)) return ctx.json({ message: '请求来源不被允许。' }, 403);
-    if (!permitLogin()) {
-        ctx.header('Retry-After', '60');
+    const now = Date.now();
+    const currentMinute = Math.floor(now / minuteMs);
+    if (currentMinute !== minute) {
+        minute = currentMinute;
+        globalFailures = 0;
+        failuresByClient.clear();
+    }
+    const client = loginClient(ctx);
+    const failures = failuresByClient.get(client) ?? 0;
+    if (failures >= clientFailureLimit || globalFailures >= globalFailureLimit) {
+        ctx.header('Retry-After', String(Math.ceil((minuteMs - (now % minuteMs)) / 1000)));
         return ctx.json({ message: '尝试次数过多，稍后再试。' }, 429);
     }
     if (typeof body.password !== 'string' || body.password.length > 256 || !constantTimeEqual(password, body.password)) {
+        failuresByClient.set(client, failures + 1);
+        globalFailures++;
         return ctx.json({ message: '访问密码不正确。' }, 401);
     }
     const exp = Math.floor(Date.now() / 1000) + lifetime;
