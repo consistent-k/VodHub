@@ -2,6 +2,7 @@ import { API_BASE_PATH } from '@daoyingtv/shared';
 import type { MatchRequest, MatchSummary, SourceInput, SourceMatchResult, TmdbMediaItem } from '@daoyingtv/shared';
 
 import useVideoSourcesStore from '@/store/useVideoSourcesStore';
+import { apiFetch } from '@/utils/request/siteAccess';
 import { toSourceRef } from '@/utils/sourceRef';
 const getSourcesFromStore = (): SourceInput[] => {
     const store = useVideoSourcesStore.getState();
@@ -43,7 +44,7 @@ export function matchStream(
     const controller = new AbortController();
     const body = buildMatchRequest(item, seasonNumber);
 
-    fetch(`${API_BASE_PATH}/match/stream`, {
+    apiFetch(`${API_BASE_PATH}/match/stream`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),

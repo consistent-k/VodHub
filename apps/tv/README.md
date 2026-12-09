@@ -4,7 +4,7 @@
 
 配置多个 CMS 源后可按来源浏览和搜索。如果服务已启用 TMDB，可浏览分类片库、查看作品资料并匹配播放源。TV 默认深色，手动选择的主题会保留。收藏、观看记录和续播保存在电视本机，不与 Web 自动同步。无内置视频源、不在电视运行后端；Android 手机和 iOS 不属于这个 Gradle 工程。
 
-1.0.0 支持记录单条删除/清空、收藏状态与批量管理、倍速/连播、分类条件、Web 来源 JSON 导入导出和订阅手动刷新。AI 总结只由用户手动生成。在「设置 → 关于」可查看应用版本及「使用说明与免责声明」；选中 GitHub 图标即可打开仓库地址弹窗。选择「检查更新」时才会查询 GitHub 正式版；若有新版，会显示发布页供手动下载，不会自动安装。
+支持记录单条删除/清空、收藏状态与批量管理、倍速/连播、分类条件、Web 来源 JSON 导入导出和订阅手动刷新。AI 总结只由用户手动生成。在「设置 → 关于」可查看应用版本及「使用说明与免责声明」；选中 GitHub 图标即可打开仓库地址弹窗。选择「检查更新」可查看 GitHub Releases 上可下载的更新，不会自动安装。
 
 ## 本地构建
 
@@ -16,9 +16,11 @@ cd apps/tv
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-发布包 ID 是 `com.daoyingtv.tv`，调试包是 `com.daoyingtv.tv.debug`。两者独立安装，不覆盖旧品牌应用，也不迁移旧数据。
+发布包 ID 是 `com.daoyingtv.tv`，调试包是 `com.daoyingtv.tv.debug`。两者包名不同，可以同时安装。
 
-打开「倒映TV」，填写设备可访问的服务地址和你自己的 CMS 源。不要填 Mac 的 127.0.0.1。服务地址支持 HTTP 和 HTTPS，无需预先配置域名；公网部署建议使用 HTTPS。TMDB 在后端启用，电视端不需要填写 TMDB Token；服务配置见 [项目 README](../../README.md#-配置)。
+打开「倒映TV」，填写设备可访问的服务地址和你自己的 CMS 源。不要填 Mac 的 127.0.0.1。服务地址支持 HTTP 和 HTTPS，无需预先配置域名；公网部署建议使用 HTTPS。TMDB 在后端启用，电视端不需要填写 TMDB Token；服务配置见 [README 的后端配置](../../README.md#后端配置)。
+
+连接 Vercel 部署时，请填写 Vercel 提供的 HTTPS 地址和站点密码。电视只保存加密的登录令牌，不保存密码。令牌过期时回到「连接服务」重新验证。
 
 直接访问视频、图片和订阅等第三方地址仍要求 HTTPS。开发时若要测试这些资源的 HTTP 地址，可用 Gradle 属性 `daoyingtv.debugHttpOrigin` 指定单一、带显式端口的调试 origin，例如 `-Pdaoyingtv.debugHttpOrigin=http://192.168.1.8:41410`。该额外例外只对调试包生效，不需要用它配置倒映TV 服务地址。
 

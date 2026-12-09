@@ -414,7 +414,7 @@ internal fun WebField(
         Box(modifier.onFocusChanged { focused = it.isFocused }
             .clickable(role = Role.Button, interactionSource = null, indication = null) { editing = true }) {
             frame {
-                Text(value.ifEmpty { hint }, color = if (value.isEmpty()) p.secondary else p.text,
+                Text(if (value.isEmpty()) hint else if (type == KeyboardType.Password) "••••••••" else value, color = if (value.isEmpty()) p.secondary else p.text,
                     fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
@@ -437,6 +437,7 @@ internal fun WebField(
             }
         },
         singleLine = true, cursorBrush = SolidColor(p.focus),
+        visualTransformation = if (type == KeyboardType.Password) androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
         textStyle = TextStyle(color = p.text, fontSize = 16.sp),
         keyboardOptions = KeyboardOptions(keyboardType = type,
             imeAction = if (submit == null) ImeAction.Next else if (type == KeyboardType.Uri) ImeAction.Done else ImeAction.Search),

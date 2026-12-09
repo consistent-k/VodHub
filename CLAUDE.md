@@ -28,7 +28,7 @@ pnpm format:check
 pnpm build
 ```
 
-Verify changed API behavior locally and run `pnpm build`; for UI changes, smoke-test the affected routes on desktop and mobile, in both themes. Do not call paid AI providers in checks by default; mock the stream when testing cancellation or retry. For docs screenshots, use the running app without exposing saved source URLs, viewing history, or credentials. The workspace build does not produce desktop installers or Android APKs; follow the [desktop instructions](./README.md#-桌面版) and [Android TV guide](./apps/tv/README.md) when either target is affected.
+Verify changed API behavior locally and run `pnpm build`; for UI changes, smoke-test the affected routes on desktop and mobile, in both themes. Do not call paid AI providers in checks by default; mock the stream when testing cancellation or retry. For docs screenshots, use the running app without exposing saved source URLs, viewing history, or credentials. The workspace build does not produce desktop installers or Android APKs; follow the [desktop instructions](./CONTRIBUTING.md#desktop-development) and [Android TV guide](./apps/tv/README.md) when either target is affected.
 
 ## Backend gotchas
 

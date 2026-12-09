@@ -1,6 +1,7 @@
 import type { AxiosRequestConfig } from 'axios';
 import axios from 'axios';
-import { merge } from 'lodash-es';
+
+import { cmsOutbound } from './outbound';
 
 const client = axios.create();
 
@@ -13,9 +14,11 @@ export interface CMSResponse {
     total: string;
 }
 
+type CMSRequestOptions = Pick<AxiosRequestConfig, 'headers' | 'params' | 'signal'>;
+
 const request = {
-    async get<T>(url: string, config?: AxiosRequestConfig): Promise<CMSResponse & T> {
-        return (await client<CMSResponse & T>(url, merge({}, config, { method: 'get' }))).data;
+    async get<T>(url: string, config?: CMSRequestOptions): Promise<CMSResponse & T> {
+        return (await client.get<CMSResponse & T>(url, { ...config, ...cmsOutbound(url) })).data;
     }
 };
 

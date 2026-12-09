@@ -3,7 +3,15 @@ import type { AxiosRequestConfig } from 'axios';
 import axios from 'axios';
 import { merge } from 'lodash';
 
+import { checkSiteAccessResponse } from './siteAccess';
+
 const client = axios.create();
+client.interceptors.response.use(undefined, (error: unknown) => {
+    if (axios.isAxiosError(error) && error.response) {
+        checkSiteAccessResponse(error.response.status, error.response.headers['x-daoyingtv-auth-required']);
+    }
+    return Promise.reject(error);
+});
 
 export interface BaseRequestConfig extends AxiosRequestConfig {
     customPreFix?: string;

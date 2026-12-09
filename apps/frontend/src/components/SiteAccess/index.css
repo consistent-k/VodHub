@@ -1,0 +1,44 @@
+.site-access {
+    display: grid;
+    min-height: 100%;
+    padding: 24px;
+    overflow: auto;
+    place-items: center;
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+
+.site-access-panel {
+    width: min(100%, 400px);
+    padding: clamp(20px, 6vw, 36px);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-panel);
+    background: var(--color-bg-container);
+}
+
+.site-access-panel h1 {
+    margin: 0 0 16px;
+}
+
+.site-access-panel form {
+    display: grid;
+    gap: 12px;
+}
+
+.site-access-error {
+    color: #b42318;
+    margin: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+    .site-access {
+        --color-bg: #171717;
+        --color-bg-container: #262626;
+        --color-text: #fafafa;
+        --color-border: #414141;
+    }
+
+    .site-access-error {
+        color: #ffaaa3;
+    }
+}

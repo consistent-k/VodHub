@@ -27,7 +27,12 @@ import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-data class Profile(val server: HttpUrl, val source: TvSource? = null)
+class Profile(
+    val server: HttpUrl,
+    val source: TvSource? = null,
+    val serviceToken: String? = null,
+    val onAuthRequired: (() -> Unit)? = null
+)
 data class TvSource(
     val id: String, val name: String, val url: HttpUrl, val enabled: Boolean = true, val subscriptionId: String? = null
 )
@@ -73,10 +78,12 @@ data class Episode(val name: String, val address: String)
 data class Line(val name: String, val episodes: List<Episode>, val parsers: List<String>)
 data class Detail(val title: String, val synopsis: String, val lines: List<Line>, val poster: String?, val year: String, val genre: String, val actors: String, val director: String)
 
-class DaoYingException(message: String) : IOException(message)
+open class DaoYingException(message: String) : IOException(message)
+class ServiceAuthRequired : DaoYingException("请输入站点访问密码")
+class SitePasswordRejected : DaoYingException("访问密码不正确")
 
 // Only requests to the configured DaoYingTV API opt into its origin.
-private data class TvServiceOrigin(val url: HttpUrl)
+private data class TvServiceOrigin(val url: HttpUrl, val onAuthRequired: (() -> Unit)? = null)
 
 internal fun isTvRequestAllowed(url: HttpUrl, serviceOrigin: HttpUrl?, debugOrigin: HttpUrl?): Boolean {
     if (url.username.isNotEmpty() || url.password.isNotEmpty()) return false
@@ -191,6 +198,15 @@ internal suspend fun <T> runRequest(
                 try {
                     response.use {
                         if (!it.isSuccessful && !(acceptNotFound && it.code == 404)) {
+                            val service = request.tag(TvServiceOrigin::class.java)
+                            if (service != null && it.code == 401) {
+                                if (it.header("X-DaoYingTV-Auth-Required") == "1") {
+                                    service.onAuthRequired?.invoke()
+                                    throw ServiceAuthRequired()
+                                }
+                                if (request.url.pathSegments.takeLast(2) == listOf("auth", "login")) throw SitePasswordRejected()
+                            }
+                            if (service != null && it.code == 429) throw DaoYingException("尝试次数过多，请稍后再试")
                             throw DaoYingException("服务请求失败（HTTP " + it.code + "）")
                         }
                         val result = read(it)
@@ -204,6 +220,14 @@ internal suspend fun <T> runRequest(
     }
 
 class DaoYingApi(private val profile: Profile) {
+    suspend fun authenticate(password: String): String {
+        if (!profile.server.isHttps) throw DaoYingException("请使用 Vercel 提供的 HTTPS 地址登录。")
+        val request = JSONObject().put("client", "tv").put("password", password)
+        val token = get("auth/login", json = request).optString("token")
+        if (token.isBlank() || token.length > 2048) throw DaoYingException("服务未返回有效令牌")
+        return token
+    }
+
     suspend fun verify(): Availability {
         val tmdb = get("config").optJSONObject("tmdb")
         if (tmdb?.has("enabled") != true) throw DaoYingException("该地址没有返回有效的服务配置")
@@ -424,8 +448,14 @@ class DaoYingApi(private val profile: Profile) {
             }
         }
     }
+
     private fun serviceRequest(path: String, params: List<Pair<String, String>> = emptyList()) =
-        Request.Builder().url(endpoint(path, params)).tag(TvServiceOrigin::class.java, TvServiceOrigin(profile.server))
+        Request.Builder().url(endpoint(path, params)).tag(TvServiceOrigin::class.java, TvServiceOrigin(profile.server, profile.onAuthRequired))
+            .apply {
+                if (profile.server.isHttps && path != "auth/login" && path != "auth/status") {
+                    profile.serviceToken?.let { header("Authorization", "Bearer " + it) }
+                }
+            }
 
     private fun endpoint(path: String, params: List<Pair<String, String>> = emptyList()): HttpUrl {
         val builder = profile.server.newBuilder()

@@ -7,3 +7,6 @@
 node_modules/
 dist/
 pnpm-lock.yaml
+
+# Android Gradle output
+apps/tv/**/build/

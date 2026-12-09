@@ -1,15 +1,18 @@
+import { siteAccessConfig } from './site-auth';
+
 import { BANNED_KEYWORDS } from '@/constant/word';
+
 import 'dotenv/config';
 
 export const config = {
     logger: {
-        createFile: true,
+        createFile: !siteAccessConfig.vercel && process.env.DAOYINGTV_LOG_TO_FILE !== 'false',
         level: 'info',
         showTimestamp: true
     },
     connect: {
         port: 8888,
-        listenInaddrAny: true
+        listenInaddrAny: !siteAccessConfig.localPreview
     },
     cache: {
         ttl: process.env.CACHE_TTL ? parseInt(process.env.CACHE_TTL, 10) * 1000 : 1000 * 60,

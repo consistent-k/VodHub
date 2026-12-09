@@ -2,18 +2,58 @@
 
 ## 💻 开发前准备
 
-使用 Node.js 24 或更新版本，以及根目录 `package.json` 固定的 pnpm 版本。初次启动、TMDB 和 AI 的配置见 [README](./README.md)；日常代码约定见 [AGENTS.md](./AGENTS.md)。仓库已更名为 [consistent-k/DaoYingTV](https://github.com/consistent-k/DaoYingTV)。已有克隆仍指向旧仓库名时，把本地 `origin` 更新到实际使用的新仓库或 Fork 地址。
+使用 Node.js 24 或更新版本，以及根目录 `package.json` 固定的 pnpm 版本。TMDB、AI 和 Redis 的变量见 [README 的后端配置](./README.md#后端配置)；日常代码约定见 [AGENTS.md](./AGENTS.md)。
 
 ```bash
+git clone https://github.com/consistent-k/DaoYingTV.git
+cd DaoYingTV
 pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-前端默认在 `http://127.0.0.1:3000`，后端默认在 `http://127.0.0.1:8888`。如果不改依赖，不需要更新锁文件。
+启动后打开 [http://127.0.0.1:3000](http://127.0.0.1:3000)，后端默认在 `http://127.0.0.1:8888`。如果不改依赖，不需要更新锁文件。
 
-只改桌面端时，用 `pnpm dev:desktop` 启动带内置 API 的 Electron，不需要另外运行 Web 服务。Android TV 不属于 pnpm 构建，环境与安装步骤见 [Android TV 指南](./apps/tv/README.md)。
+本地可选开启站点验证：在 `apps/backend/.env` 同时设置 `DAOYINGTV_SITE_PASSWORD` 和 `DAOYINGTV_AUTH_SECRET`，重启后端即可。启用验证时开发后端只监听本机，Web 仍可通过 Vite 访问；两项都不填时仍直接进入页面。
 
-## 🎬 测试视频源
+- `pnpm dev:backend`：仅启动后端，默认端口 `8888`。
+- `pnpm dev:frontend`：仅启动前端，默认端口 `3000`。Vite 会把 `/api/daoyingtv` 代理到 `http://127.0.0.1:8888`；使用其他后端时，在启动前端前设置 `API_BASE_URL`，无需在页面里填写接口地址。
+
+Android TV 不属于 pnpm 构建，环境与安装步骤见 [Android TV 指南](./apps/tv/README.md)。
+
+## 📂 项目结构
+
+```text
+apps/
+  backend/    Hono：配置状态、CMS 代理、TMDB、跨源匹配、AI 总结
+  frontend/   Vite + React 19 + Ant Design 6：路由、界面、播放器、浏览器状态
+  desktop/    Electron 桌面壳、内置 API 协议和安装包配置
+  tv/         Kotlin / Compose for TV + Media3 原生电视客户端
+packages/
+  shared/     @daoyingtv/shared：共用 API 路径、响应码和类型
+```
+
+<a name="desktop-development"></a>
+
+## 🖥️ 桌面开发与打包
+
+桌面版用 Electron 加载同一份 Web 界面，Hono API 随应用打包。启动不需要 Docker、另装 Node.js 或另外开后端端口。
+
+```bash
+pnpm dev:desktop              # 启动 Electron + Vite，React 页面支持热更新
+pnpm package:desktop:mac      # 在 macOS 打包 DMG 和 ZIP
+pnpm package:desktop:win      # 在 Windows 上打包 x64 安装版和便携单文件
+pnpm package:desktop:win:zip  # 也可在 Mac 上构建 Windows x64 解压版
+```
+
+产物在 `apps/desktop/release/`。Windows ZIP 解压后运行其中的应用程序。本地打包不会上传 GitHub；macOS 产物是本机临时签名，未进行 Developer ID 签名与公证。
+
+桌面开发默认使用本机 3010 端口提供 Vite 热更新（可用 `DAOYINGTV_DESKTOP_DEV_PORT` 覆盖），内置 API 仍经 `daoyingtv://app` 访问，不需要启动 Web 开发服务。默认桌面数据目录为系统应用数据目录下的 DaoYingTV，可用 `DAOYINGTV_DESKTOP_DATA_DIR` 覆盖。前端改动即时刷新；后端改动后重新运行桌面开发命令。
+
+首次打开后，可在「设置 → 视频源」添加来源，或在「设置 → 数据」恢复同版本倒映TV 的 Web 备份。桌面数据独立保存，不会自动与浏览器同步。要开启 TMDB，可在应用的「倒映TV → 打开配置文件」编辑 `.env`，设置 `TMDB_ENABLED=true` 和 `TMDB_API_TOKEN`，完全退出应用后再打开。这里只配置用户自己的凭据，不会打入安装包。
+
+维护者发布流程见 [发布指南](./.github/RELEASING.md)。
+
+## 🎬 测试视频源与 API
 
 **添加兼容现有 CMS 接口的源，不需要改代码。** 在「设置 → 视频源」添加、导入或订阅你有权访问的源即可。新增单个源通常不需要提交 PR。TMDB 属于独立的元数据服务，需要在后端配置并启用，不提供播放地址。
 
@@ -28,6 +68,18 @@ curl -G 'http://127.0.0.1:8888/api/daoyingtv/cms/proxy' \
   --data-urlencode 'page=1'
 ```
 
+TMDB 搜索示例（需先启用后端 TMDB）：
+
+```bash
+curl -G 'http://127.0.0.1:8888/api/daoyingtv/tmdb/search' \
+  --data-urlencode 'query=复仇者联盟' \
+  --data-urlencode 'page=1'
+```
+
+CMS 操作支持 `home`、`homeVod`、`category`、`detail`、`play`、`search`。TMDB 模块还提供首页、发现、详情和分季资料；`GET /api/daoyingtv/config` 只返回配置状态，不返回 Token。AI 总结使用 `POST /api/daoyingtv/ai/summarize`，以 SSE 流返回。
+
+远程视频源订阅使用允许浏览器跨域访问（CORS）的 JSON 地址，内容为包含 `name`、`url` 的数组。完整备份可能包含源地址、订阅地址和个人观看记录，分享前请检查。
+
 提交问题或测试样本时，优先给出最小、可公开的复现数据；不要附带私有源地址、订阅链接、真实播放地址或密钥。
 
 ## 🧪 提交前检查
@@ -36,7 +88,7 @@ curl -G 'http://127.0.0.1:8888/api/daoyingtv/cms/proxy' \
 pnpm lint
 pnpm typecheck
 pnpm format:check
-pnpm build
+pnpm build          # 构建 Web 和后端，不生成桌面安装包或 APK
 ```
 
 - **前端**：检查受影响页面的桌面与手机布局、浅色和深色。如果改了搜索或列表，至少验证空状态、成功结果和相关的失败或重试状态。
