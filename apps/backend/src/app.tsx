@@ -9,6 +9,7 @@ import cache from '@/middleware/cache';
 import aiSummaryApp from '@/modules/ai-summary/app';
 import proxyRoutes from '@/modules/cms/proxy';
 import matchApp from '@/modules/match/app';
+import { requireSiteAuth, siteAuth, siteAuthRequired } from '@/modules/site-auth';
 import tmdbApp from '@/modules/tmdb/app';
 import logger from '@/utils/logger';
 
@@ -23,7 +24,10 @@ app.use(async (ctx, next) => {
     logger.info(`--> ${method} ${path} ${ctx.res.status} ${Date.now() - start}ms`);
 });
 
-cmsApp.use('/*', cors());
+app.route('/auth', siteAuth);
+app.use('*', requireSiteAuth);
+
+if (!siteAuthRequired) cmsApp.use('/*', cors());
 cmsApp.use(trimTrailingSlash());
 cmsApp.use(compress());
 

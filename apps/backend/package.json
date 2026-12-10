@@ -12,6 +12,7 @@
     "scripts": {
         "dev": "tsx watch --clear-screen=false src/index.ts",
         "build": "tsup",
+        "build:vercel": "tsup src/app.tsx --out-dir dist/vercel",
         "build:desktop": "tsup --config tsup.desktop.config.ts",
         "start": "cross-env NODE_ENV=production node dist/index.js",
         "start:dev": "tsx src/index.ts",
@@ -34,6 +35,7 @@
         "keyv": "^6.1.0",
         "lodash-es": "^4.17.23",
         "lru.min": "^1.1.5",
+        "request-filtering-agent": "3.3.1",
         "tmdb-ts": "^2.3.0",
         "undici": "^8.14.0",
         "winston": "^3.19.0"

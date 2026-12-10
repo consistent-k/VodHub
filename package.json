@@ -5,6 +5,7 @@
     "type": "module",
     "scripts": {
         "build": "pnpm -r build",
+        "build:vercel": "pnpm --filter @daoyingtv/backend build:vercel && pnpm --filter @daoyingtv/frontend build",
         "dev": "pnpm --filter @daoyingtv/backend dev & pnpm --filter @daoyingtv/frontend dev",
         "dev:backend": "pnpm --filter @daoyingtv/backend dev",
         "dev:desktop": "pnpm --filter @daoyingtv/desktop dev",

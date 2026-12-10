@@ -19,6 +19,9 @@ import com.daoyingtv.tv.data.HistoryEntry
 import com.daoyingtv.tv.data.Line
 import com.daoyingtv.tv.data.Profile
 import com.daoyingtv.tv.data.SeasonInfo
+import com.daoyingtv.tv.data.ServiceAuthRequired
+import com.daoyingtv.tv.data.ServiceSession
+import com.daoyingtv.tv.data.SitePasswordRejected
 import com.daoyingtv.tv.data.SourceImport
 import com.daoyingtv.tv.data.SourceSubscription
 import com.daoyingtv.tv.data.SourceTransfer
@@ -75,6 +78,11 @@ private data class Place(
 
 class TvModel(application: Application) : AndroidViewModel(application) {
     private val library = DeviceLibrary(application)
+    private val sessions = ServiceSession(application)
+    private var serviceToken: String? = null
+        private set
+    var needsServicePassword by mutableStateOf(false)
+        private set
     private val historyTrail = ArrayDeque<Place>()
     private var place by mutableStateOf(Place(Screen.Setup))
     private var server: HttpUrl? = null
@@ -204,15 +212,41 @@ class TvModel(application: Application) : AndroidViewModel(application) {
         library.rate = value
     }
 
-    fun connect(address: String) {
-        serverInput = address.trim()
+    fun connect(address: String, password: String? = null) {
+        val target = address.trim()
+        if (target != serverInput) needsServicePassword = false
+        serverInput = target
         val url = TvNetwork.parseAddress(serverInput)
         if (url == null || url.query != null) {
             error = "请填写有效的服务地址"
             return
         }
+        if (url != server) cancelSourceScan()
         load {
-            val config = DaoYingApi(Profile(url)).verify()
+            val saved = if (password == null) sessions.read(url.toString()) else null
+            val token = try {
+                if (password != null) DaoYingApi(Profile(url)).authenticate(password)
+                else saved.takeIf { url.isHttps }
+            } catch (e: SitePasswordRejected) {
+                needsServicePassword = true
+                throw e
+            }
+            val config = try {
+                DaoYingApi(Profile(url, serviceToken = token)).verify()
+            } catch (e: ServiceAuthRequired) {
+                needsServicePassword = true
+                if (url == server) { serviceToken = null; server = null }
+                if (saved != null) sessions.clear()
+                if (!url.isHttps) throw DaoYingException("请使用 Vercel 提供的 HTTPS 地址登录。")
+                throw e
+            }
+            if (url != server) {
+                cancelSourceScan()
+                sourceHealth = emptyMap()
+            }
+            if (token != null) sessions.save(url.toString(), token) else sessions.clear()
+            serviceToken = token
+            needsServicePassword = false
             server = url
             tmdb = config.tmdb
             if (!tmdb) searchMode = SearchMode.Cms
@@ -276,12 +310,19 @@ class TvModel(application: Application) : AndroidViewModel(application) {
         persistProfile()
     }
 
+    private fun cancelSourceScan() {
+        scanJob?.cancel()
+        scanJob = null
+        sourceHealth = sourceHealth.filterValues { it != "检测中" }
+    }
+
     fun checkSources(one: TvSource? = null) {
         val endpoint = server ?: return
+        val token = serviceToken
         val targets = one?.let { listOf(it) } ?: enabledSources
         if (targets.isEmpty()) return
-        scanJob?.cancel()
-        sourceHealth = sourceHealth.filterValues { it != "检测中" } + targets.associate { it.id to "检测中" }
+        cancelSourceScan()
+        sourceHealth = sourceHealth + targets.associate { it.id to "检测中" }
         scanJob = viewModelScope.launch {
             coroutineScope {
                 val limit = Semaphore(3)
@@ -290,7 +331,7 @@ class TvModel(application: Application) : AndroidViewModel(application) {
                         limit.withPermit {
                             val start = android.os.SystemClock.elapsedRealtime()
                             val status = try {
-                                DaoYingApi(Profile(endpoint, source)).categories()
+                                DaoYingApi(serviceProfile(endpoint, source, token)).categories()
                                 "可达 · " + (android.os.SystemClock.elapsedRealtime() - start) + " ms"
                             } catch (e: CancellationException) { throw e }
                             catch (_: Exception) { "不可达" }
@@ -678,7 +719,7 @@ class TvModel(application: Application) : AndroidViewModel(application) {
         val key = Triple(endpoint.toString(), card?.key.orEmpty(), detail.synopsis)
         summaryCache[key]?.let { onText(it); return }
         var result = ""
-        DaoYingApi(Profile(endpoint)).summarize(detail).collect {
+        DaoYingApi(serviceProfile(endpoint)).summarize(detail).collect {
             result = it
             onText(it)
         }
@@ -806,7 +847,23 @@ class TvModel(application: Application) : AndroidViewModel(application) {
         error = null
     }
 
-    private fun api(source: TvSource? = null) = server?.let { DaoYingApi(Profile(it, source)) }
+    private fun serviceProfile(endpoint: HttpUrl, source: TvSource? = null, attemptedToken: String? = serviceToken): Profile {
+        return Profile(endpoint, source, attemptedToken) {
+            viewModelScope.launch {
+                if (server == endpoint && serviceToken == attemptedToken) {
+                    server = null
+                    serviceToken = null
+                    sessions.clear()
+                    serverInput = endpoint.toString()
+                    needsServicePassword = true
+                    navigate(Screen.Setup)
+                    error = "会话已过期，请重新验证。"
+                }
+            }
+        }
+    }
+
+    private fun api(source: TvSource? = null) = server?.let { DaoYingApi(serviceProfile(it, source)) }
 
     private fun persistProfile() = library.saveProfile(server?.toString() ?: serverInput, sources, sourceId)
 

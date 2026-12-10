@@ -59,6 +59,7 @@ internal fun SettingsPage(model: TvModel, entry: FocusRequester) {
     val p = web
     var tab by remember { mutableStateOf(SettingsTab.Sources) }
     var server by remember(model.serverInput) { mutableStateOf(model.serverInput) }
+    var servicePassword by remember { mutableStateOf("") }
     val keyboard = LocalSoftwareKeyboardController.current
     var editing by remember { mutableStateOf(false) }
     var editingSource by remember { mutableStateOf<TvSource?>(null) }
@@ -135,10 +136,20 @@ internal fun SettingsPage(model: TvModel, entry: FocusRequester) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(stringResource(R.string.service_title, stringResource(R.string.app_name)), color = p.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                         Text("请填写这台电视可访问的 HTTP 或 HTTPS 地址，公网建议使用 HTTPS。", color = p.secondary, fontSize = 13.sp)
-                        val submit = { keyboard?.hide(); model.connect(server) }
+                        val expectsPassword = model.needsServicePassword && server.trim() == model.serverInput &&
+                            server.trim().startsWith("https://", ignoreCase = true)
+                        val submit = {
+                            keyboard?.hide()
+                            model.connect(server, servicePassword.takeIf { expectsPassword && it.isNotEmpty() })
+                            servicePassword = ""
+                        }
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            WebField("https://tv.example.com", server, { server = it }, Modifier.weight(1f), KeyboardType.Uri, onSubmit = submit)
-                            WebAction(if (model.busy) "正在连接…" else "连接服务", submit, enabled = !model.busy)
+                            WebField("https://tv.example.com", server, { server = it; servicePassword = "" }, Modifier.weight(1f), KeyboardType.Uri, onSubmit = submit)
+                            WebAction(if (model.busy) "正在连接…" else if (expectsPassword) "验证并连接" else "连接服务", submit,
+                                enabled = !model.busy && (!expectsPassword || servicePassword.isNotEmpty()))
+                        }
+                        if (expectsPassword) {
+                            WebField("站点访问密码", servicePassword, { servicePassword = it }, type = KeyboardType.Password, onSubmit = submit)
                         }
                         model.error?.let { Text(it, color = p.error, fontSize = 13.sp) }
                     }

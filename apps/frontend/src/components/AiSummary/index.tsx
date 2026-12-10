@@ -7,6 +7,7 @@ import readSummaryStream from './readSummaryStream';
 import { useStyles } from './styles';
 
 import useIsMobile from '@/hooks/useIsMobile';
+import { apiFetch } from '@/utils/request/siteAccess';
 
 interface AiSummaryProps {
     title: string;
@@ -45,7 +46,7 @@ export default function AiSummary(props: AiSummaryProps) {
         setStatus('loading');
 
         try {
-            const response = await fetch(`${API_BASE_PATH}/ai/summarize`, {
+            const response = await apiFetch(`${API_BASE_PATH}/ai/summarize`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(props),

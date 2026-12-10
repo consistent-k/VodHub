@@ -1,0 +1,17 @@
+{
+    "$schema": "https://openapi.vercel.sh/vercel.json",
+    "framework": "vite",
+    "buildCommand": "pnpm build:vercel",
+    "outputDirectory": "apps/frontend/dist",
+    "routes": [
+        {
+            "src": "/api/daoyingtv(?<suffix>/.*)?",
+            "dest": "/api/daoyingtv",
+            "transforms": [{ "type": "request.path", "op": "set", "args": "/api/daoyingtv$suffix" }]
+        },
+        { "handle": "filesystem" },
+        { "src": "/api(?:/.*)?", "status": 404 },
+        { "src": "/assets(?:/.*)?", "status": 404 },
+        { "src": "/(.*)", "methods": ["GET", "HEAD"], "dest": "/index.html" }
+    ]
+}

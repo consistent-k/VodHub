@@ -17,6 +17,7 @@ export interface ThemeCssVariables {
     '--color-text': string;
     '--color-text-secondary': string;
     '--color-text-tertiary': string;
+    '--color-error': string;
     '--color-border': string;
     '--color-border-secondary': string;
     '--color-bg-container-alpha': string;
@@ -76,6 +77,7 @@ export const themes: Record<ThemeId, ThemeDefinition> = {
             '--color-text': '#1d2025',
             '--color-text-secondary': '#525963',
             '--color-text-tertiary': '#616873',
+            '--color-error': '#b42318',
             '--color-border': '#dfe4e8',
             '--color-border-secondary': '#e8ebee',
             '--color-bg-container-alpha': 'rgba(255, 255, 255, 0.96)',
@@ -195,6 +197,7 @@ export const themes: Record<ThemeId, ThemeDefinition> = {
             '--color-text': '#ededed',
             '--color-text-secondary': '#b3b3b3',
             '--color-text-tertiary': '#999999',
+            '--color-error': '#ffaaa3',
             '--color-border': 'rgba(255, 255, 255, 0.16)',
             '--color-border-secondary': 'rgba(255, 255, 255, 0.08)',
             '--color-bg-container-alpha': 'rgba(23, 23, 23, 0.85)',

@@ -1,0 +1,33 @@
+.site-access {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 24px;
+    overflow: auto;
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+
+.site-access-panel {
+    flex: none;
+    width: min(100%, 400px);
+    margin: auto;
+    padding: clamp(20px, 6vw, 36px);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-panel);
+    background: var(--color-bg-container);
+}
+
+.site-access-panel h1 {
+    margin: 0 0 16px;
+}
+
+.site-access-panel form {
+    display: grid;
+    gap: 12px;
+}
+
+.site-access-error {
+    color: var(--color-error);
+    margin: 0;
+}
