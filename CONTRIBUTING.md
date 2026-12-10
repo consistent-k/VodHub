@@ -76,18 +76,28 @@ curl -G 'http://127.0.0.1:8888/api/daoyingtv/tmdb/search' \
   --data-urlencode 'page=1'
 ```
 
-启用本地站点验证时，先登录并保存会话 Cookie；把下方密码占位符换成你的开发环境密码。然后给上面的 TMDB 或 CMS 请求加上 `-b "$cookie_jar"`，用完删除临时文件。未启用验证时直接执行原示例即可。
+启用本地站点验证时，在终端运行下方示例，按提示输入开发环境密码（不会回显）。密码编码为 JSON 后通过标准输入交给 `curl`，不会出现在命令行参数中。登录后可用同一个临时 Cookie 文件请求 TMDB 或 CMS，脚本退出时会删除该文件。未启用验证时直接执行原示例即可。
 
 ```bash
+bash <<'BASH'
+set -e -o pipefail
 cookie_jar=$(mktemp)
-curl --fail-with-body -c "$cookie_jar" 'http://127.0.0.1:8888/api/daoyingtv/auth/login' \
-  -H 'Content-Type: application/json' \
-  -H 'X-DaoYingTV-Browser: 1' \
-  --data '{"client":"web","password":"替换成你的本地站点密码"}'
+trap 'rm -f "$cookie_jar"' EXIT
+
+IFS= read -r -s -p '本地站点密码: ' site_password </dev/tty
+printf '\n' >&2
+printf '%s' "$site_password" |
+  node -e 'process.stdout.write(JSON.stringify({ client: "web", password: require("node:fs").readFileSync(0, "utf8") }))' |
+  curl --fail-with-body -c "$cookie_jar" 'http://127.0.0.1:8888/api/daoyingtv/auth/login' \
+    -H 'Content-Type: application/json' \
+    -H 'X-DaoYingTV-Browser: 1' \
+    --data-binary @-
+unset site_password
+
 curl -G -b "$cookie_jar" 'http://127.0.0.1:8888/api/daoyingtv/tmdb/search' \
   --data-urlencode 'query=复仇者联盟' \
   --data-urlencode 'page=1'
-rm -f "$cookie_jar"
+BASH
 ```
 
 CMS 操作支持 `home`、`homeVod`、`category`、`detail`、`play`、`search`。TMDB 模块还提供首页、发现、详情和分季资料；`GET /api/daoyingtv/config` 只返回配置状态，不返回 Token。AI 总结使用 `POST /api/daoyingtv/ai/summarize`，以 SSE 流返回。
