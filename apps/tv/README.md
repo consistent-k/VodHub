@@ -20,7 +20,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 打开「倒映TV」，填写设备可访问的服务地址和你自己的 CMS 源。不要填 Mac 的 127.0.0.1。服务地址支持 HTTP 和 HTTPS，无需预先配置域名；公网部署建议使用 HTTPS。TMDB 在后端启用，电视端不需要填写 TMDB Token；服务配置见 [README 的后端配置](../../README.md#后端配置)。
 
-连接 Vercel 部署时，请填写 Vercel 提供的 HTTPS 地址和站点密码。电视只保存加密的登录令牌，不保存密码。令牌过期时回到「连接服务」重新验证。
+连接开启了站点鉴权的服务时，按提示输入站点密码，不区分部署方式。HTTP 也可以连接，但密码和令牌在传输时不会加密，建议仅在可信网络使用 HTTP，公网请用 HTTPS。电视只保存加密的登录令牌，不保存密码；令牌过期时回到「连接服务」重新验证。
 
 直接访问视频、图片和订阅等第三方地址仍要求 HTTPS。开发时若要测试这些资源的 HTTP 地址，可用 Gradle 属性 `daoyingtv.debugHttpOrigin` 指定单一、带显式端口的调试 origin，例如 `-Pdaoyingtv.debugHttpOrigin=http://192.168.1.8:41410`。该额外例外只对调试包生效，不需要用它配置倒映TV 服务地址。
 

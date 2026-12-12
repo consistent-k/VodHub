@@ -221,7 +221,6 @@ internal suspend fun <T> runRequest(
 
 class DaoYingApi(private val profile: Profile) {
     suspend fun authenticate(password: String): String {
-        if (!profile.server.isHttps) throw DaoYingException("请使用 Vercel 提供的 HTTPS 地址登录。")
         val request = JSONObject().put("client", "tv").put("password", password)
         val token = get("auth/login", json = request).optString("token")
         if (token.isBlank() || token.length > 2048) throw DaoYingException("服务未返回有效令牌")
@@ -452,7 +451,7 @@ class DaoYingApi(private val profile: Profile) {
     private fun serviceRequest(path: String, params: List<Pair<String, String>> = emptyList()) =
         Request.Builder().url(endpoint(path, params)).tag(TvServiceOrigin::class.java, TvServiceOrigin(profile.server, profile.onAuthRequired))
             .apply {
-                if (profile.server.isHttps && path != "auth/login" && path != "auth/status") {
+                if (path != "auth/login" && path != "auth/status") {
                     profile.serviceToken?.let { header("Authorization", "Bearer " + it) }
                 }
             }
