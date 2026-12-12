@@ -23,11 +23,11 @@
 
 ### Vercel
 
-<a href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fconsistent-k%2FDaoYingTV&amp;project-name=daoyingtv&amp;repository-name=DaoYingTV&amp;env=DAOYINGTV_SITE_PASSWORD,DAOYINGTV_AUTH_SECRET"><img src="https://vercel.com/button" alt="部署到 Vercel"></a>
+<a href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fconsistent-k%2FDaoYingTV&amp;project-name=daoyingtv&amp;repository-name=DaoYingTV"><img src="https://vercel.com/button" alt="部署到 Vercel"></a>
 
-登录 Vercel 并按提示创建项目。默认用仓库根目录，选 Vite、Node.js 24；根目录的 [`vercel.json`](./vercel.json) 会构建 Web 和 Hono API，同一个 Vercel 项目、同一个域名，不需要另配后端地址。TMDB 和 AI 密钥都不是首次部署的必填项。按提示设置站点访问密码和令牌签名密钥，具体要求见后端配置。
+登录 Vercel 并按提示创建项目。默认用仓库根目录，选 Vite、Node.js 24；根目录的 [`vercel.json`](./vercel.json) 会构建 Web 和 Hono API，同一个 Vercel 项目、同一个域名，不需要另配后端地址。部署时不必填写环境变量。按需配置站点密码、TMDB 或 AI，并重新部署使配置生效。
 
-> Vercel 部署始终要求站点密码，HTTPS 由 Vercel 提供。Docker Compose 的使用方式不变，不启用站点密码。
+> 不配置站点密码时，用户无需登录，CMS 搜索、播放源匹配和已配置的 TMDB、AI 总结照常使用。公开部署时访客也能使用你配置的 API 额度；如果只想自己用，建议开启站点密码。HTTPS 由 Vercel 提供。
 
 ### Docker Compose
 
@@ -64,7 +64,7 @@ docker compose -f docker-compose.prod.yml up -d --no-build
 
 使用 [Cloudflare Worker 示例](./cloudflare/tmdb-proxy.js)时，把 `TMDB_BASE_URL` 设置成 `https://你的Worker域名/3`。Token 仍由后端传入；该 Worker 只代理 API，海报和背景图仍由浏览器访问 `image.tmdb.org`。
 
-- **站点验证**：Vercel 必须配置站点密码和签名密钥，本机 Web 开发可选配置。没有配置完整时，受保护接口不会放行。登录尝试有单实例限制；公开生产服务建议再设置平台侧分布式限流。密码变更后如需让所有会话立即失效，同时更换签名密钥。
+- **站点验证**：Vercel 和本机 Web 开发均可选配站点密码与签名密钥。两项都不填则免登录；只填一项或配置不合规时，受保护接口不会放行。登录尝试有单实例限制；公开生产服务建议再设置平台侧分布式限流。密码变更后如需让所有会话立即失效，同时更换签名密钥。
 - **Docker**：两种 Compose 部署都将后端日志保存到 Compose 文件同级的 `./logs`，控制台日志仍可用 `docker logs` 查看。API 默认仅监听 `127.0.0.1:8888`。绑定到公网前，请在外部反向代理配置访问保护。如果要从本地源码构建，在仓库根目录运行 `docker compose up -d --build`（基础配置不启动 Redis）。
 - **Vercel**：如需跨实例共享缓存，配置外部 Redis；未配置时使用实例内存。日志输出到控制台；若关闭 Vercel 系统环境变量，显式设置 `DAOYINGTV_LOG_TO_FILE=false`。
 - **验证**：刷新一个详情页，确认 `/api/daoyingtv/config` 返回 JSON，再实测搜索和匹配。启用 AI 时再测流式输出。封面和播放流仍由客户端直连。

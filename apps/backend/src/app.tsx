@@ -5,6 +5,7 @@ import { cors } from 'hono/cors';
 import { trimTrailingSlash } from 'hono/trailing-slash';
 
 import configRoutes from '@/api/config';
+import { siteAccessConfig } from '@/config/site-auth';
 import cache from '@/middleware/cache';
 import aiSummaryApp from '@/modules/ai-summary/app';
 import proxyRoutes from '@/modules/cms/proxy';
@@ -27,7 +28,7 @@ app.use(async (ctx, next) => {
 app.route('/auth', siteAuth);
 app.use('*', requireSiteAuth);
 
-if (!siteAuthRequired) cmsApp.use('/*', cors());
+if (!siteAccessConfig.vercel && !siteAuthRequired) cmsApp.use('/*', cors());
 cmsApp.use(trimTrailingSlash());
 cmsApp.use(compress());
 
