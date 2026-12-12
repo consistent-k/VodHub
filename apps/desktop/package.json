@@ -19,7 +19,7 @@
         "lint:fix": "eslint src scripts vite.config.ts --fix"
     },
     "devDependencies": {
-        "@types/node": "^26.2.0",
+        "@types/node": "^26.6.12",
         "electron": "^45.3.1",
         "electron-builder": "^26.18.0",
         "typescript": "^7.0.2",
