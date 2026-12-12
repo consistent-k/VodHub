@@ -226,7 +226,7 @@ class TvModel(application: Application) : AndroidViewModel(application) {
             val saved = if (password == null) sessions.read(url.toString()) else null
             val token = try {
                 if (password != null) DaoYingApi(Profile(url)).authenticate(password)
-                else saved.takeIf { url.isHttps }
+                else saved
             } catch (e: SitePasswordRejected) {
                 needsServicePassword = true
                 throw e
@@ -237,7 +237,6 @@ class TvModel(application: Application) : AndroidViewModel(application) {
                 needsServicePassword = true
                 if (url == server) { serviceToken = null; server = null }
                 if (saved != null) sessions.clear()
-                if (!url.isHttps) throw DaoYingException("请使用 Vercel 提供的 HTTPS 地址登录。")
                 throw e
             }
             if (url != server) {

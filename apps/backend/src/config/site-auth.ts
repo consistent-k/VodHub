@@ -5,7 +5,7 @@ const password = process.env.DAOYINGTV_SITE_PASSWORD ?? '';
 const secret = process.env.DAOYINGTV_AUTH_SECRET ?? '';
 const hasCredentials = Boolean(password || secret);
 const localPreview = !vercel && process.env.NODE_ENV !== 'production' && hasCredentials;
-const required = vercel ? hasCredentials : localPreview;
+const required = hasCredentials;
 
 export const siteAccessConfig = {
     vercel,

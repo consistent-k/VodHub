@@ -136,8 +136,7 @@ internal fun SettingsPage(model: TvModel, entry: FocusRequester) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(stringResource(R.string.service_title, stringResource(R.string.app_name)), color = p.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                         Text("请填写这台电视可访问的 HTTP 或 HTTPS 地址，公网建议使用 HTTPS。", color = p.secondary, fontSize = 13.sp)
-                        val expectsPassword = model.needsServicePassword && server.trim() == model.serverInput &&
-                            server.trim().startsWith("https://", ignoreCase = true)
+                        val expectsPassword = model.needsServicePassword && server.trim() == model.serverInput
                         val submit = {
                             keyboard?.hide()
                             model.connect(server, servicePassword.takeIf { expectsPassword && it.isNotEmpty() })
@@ -149,6 +148,9 @@ internal fun SettingsPage(model: TvModel, entry: FocusRequester) {
                                 enabled = !model.busy && (!expectsPassword || servicePassword.isNotEmpty()))
                         }
                         if (expectsPassword) {
+                            if (server.trim().startsWith("http://", ignoreCase = true)) {
+                                Text("HTTP 不会加密密码和会话，建议只在可信网络内使用。", color = p.secondary, fontSize = 13.sp)
+                            }
                             WebField("站点访问密码", servicePassword, { servicePassword = it }, type = KeyboardType.Password, onSubmit = submit)
                         }
                         model.error?.let { Text(it, color = p.error, fontSize = 13.sp) }

@@ -32,7 +32,11 @@ async function authenticated(token: string | undefined, kind: 'web' | 'tv') {
     }
 }
 
-const cookieOptions = { httpOnly: true, secure: siteAccessConfig.vercel, sameSite: 'Strict' as const, path: '/' };
+function cookieOptions(ctx: Context) {
+    // Browser Origin also describes the public scheme when an HTTPS proxy forwards over HTTP.
+    const secure = siteAccessConfig.vercel || new URL(ctx.req.url).protocol === 'https:' || ctx.req.header('Origin')?.startsWith('https://') === true;
+    return { httpOnly: true, secure, sameSite: 'Strict' as const, path: '/' };
+}
 
 function validBrowserAction(req: Request) {
     const site = req.headers.get('sec-fetch-site');
@@ -106,12 +110,12 @@ siteAuth.post('/login', bodyLimit({ maxSize: 4096 }), async (ctx) => {
     const exp = Math.floor(Date.now() / 1000) + lifetime;
     const token = await sign({ sub: body.client, iss: 'daoyingtv', exp }, secret, 'HS256');
     if (body.client === 'tv') return ctx.json({ token, expiresAt: exp });
-    setCookie(ctx, name, token, { ...cookieOptions, maxAge: lifetime });
+    setCookie(ctx, name, token, { ...cookieOptions(ctx), maxAge: lifetime });
     return ctx.json({ authenticated: true });
 });
 siteAuth.post('/logout', (ctx) => {
     if (!validBrowserAction(ctx.req.raw)) return ctx.json({ message: '请求来源不被允许。' }, 403);
-    setCookie(ctx, name, '', { ...cookieOptions, maxAge: 0 });
+    setCookie(ctx, name, '', { ...cookieOptions(ctx), maxAge: 0 });
     return ctx.json({ authenticated: false });
 });
 
