@@ -27,5 +27,5 @@ const guarded: AxiosRequestConfig = {
 export function cmsOutbound(raw: string): AxiosRequestConfig {
     const url = new URL(raw);
     if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new Error('Invalid CMS address');
-    return siteAccessConfig.required ? guarded : {};
+    return siteAccessConfig.vercel || siteAccessConfig.required ? guarded : {};
 }
